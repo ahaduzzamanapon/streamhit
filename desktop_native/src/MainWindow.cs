@@ -252,7 +252,12 @@ namespace NxlyDesktop
             try
             {
                 var sections = await _api.GetHomeFeedAsync();
-                var tv = await _api.GetLiveTvAsync();
+                await LoadMoviesHomeAsync();
+                await LoadEventsAsync(false);
+                await LoadTvAsync(false);
+                if (_moviesHomeStack.Children.Count == 0 || (_moviesHomeStack.Children[0] is TextBlock && Convert.ToString(((TextBlock)_moviesHomeStack.Children[0]).Text).StartsWith("Error:")))
+                    throw new Exception("MoviesHome UI error: " + (_moviesHomeStack.Children.Count > 0 ? ((TextBlock)_moviesHomeStack.Children[0]).Text : "empty"));
+                var tv = _allTv;
                 var narutoSearch = await _api.SearchCatalogAsync("Naruto Shippuden");
                 int dubSwitchCount = 0;
                 if (narutoSearch.Count > 0)
@@ -1657,7 +1662,7 @@ namespace NxlyDesktop
             };
             b.MouseEnter += delegate { b.Background = BrushHex("#2410B981"); b.BorderBrush = BrushHex("#10B981"); };
             b.MouseLeave += delegate { b.Background = BrushHex("#14FFFFFF"); b.BorderBrush = BrushHex("#24FFFFFF"); };
-            b.Click += onClick;
+            if (onClick != null) b.Click += onClick;
             return b;
         }
 
@@ -1672,7 +1677,7 @@ namespace NxlyDesktop
             };
             b.MouseEnter += delegate { b.Background = BrushHex("#34D399"); };
             b.MouseLeave += delegate { b.Background = BrushHex("#10B981"); };
-            b.Click += onClick;
+            if (onClick != null) b.Click += onClick;
             return b;
         }
 
