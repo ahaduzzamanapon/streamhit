@@ -410,8 +410,14 @@ function initHomeCategoryPills() {
     });
 }
 
+function isNxlyEditorialHost() {
+    return window.location.hostname.toLowerCase().includes("nxly");
+}
+
 async function initHomePage() {
-    renderContinueWatchingSection();
+    if (!isNxlyEditorialHost()) {
+        renderContinueWatchingSection();
+    }
     initHomeCategoryPills();
 
     // Setup auto-rotate on server-rendered hero slider if present
@@ -479,9 +485,11 @@ async function initHomePage() {
     setTimeout(() => {
         initCustomCategorySliders();
     }, 150);
-    setTimeout(() => {
-        initHomePageSportsAndTv();
-    }, 350);
+    if (!isNxlyEditorialHost()) {
+        setTimeout(() => {
+            initHomePageSportsAndTv();
+        }, 350);
+    }
 }
 
 let heroSliderInterval = null;
@@ -558,7 +566,7 @@ function renderHeroBanner(banners) {
                 </div>
                 <div class="hero-buttons">
                     <a href="${targetUrl}" class="btn-primary" style="text-decoration: none;">
-                        <i class="fa-solid fa-play"></i> Watch Now
+                        <i class="fa-solid fa-book-open"></i> ${isNxlyEditorialHost() ? 'Read Synopsis &amp; Review' : 'Watch Now'}
                     </a>
                 </div>
             </div>
@@ -1207,9 +1215,9 @@ async function initDetailsPage() {
             detailsGenresList.innerHTML = genres.map(g => `<span>${g.trim()}</span>`).join('');
         }
 
-        // Watch Online button click handler
+        // Primary Action button click handler (Official Trailer on NXLY editorial site)
         const btnDetailsPlay = document.getElementById("btnDetailsPlay");
-        if (btnDetailsPlay) {
+        if (btnDetailsPlay && !isNxlyEditorialHost()) {
             btnDetailsPlay.onclick = (e) => {
                 if (e && e.preventDefault) e.preventDefault();
                 const typeSegment = isTvSubject(detail) ? 'tv' : 'movie';
@@ -1228,6 +1236,15 @@ async function initDetailsPage() {
                 }
                 window.location.href = url;
             };
+        }
+
+        // Populate informational Audio / Localization tags on NXLY editorial site
+        const dubTagsList = document.getElementById("watchDubTagsList");
+        if (dubTagsList && detail.dubs && detail.dubs.length > 0) {
+            dubTagsList.innerHTML = detail.dubs.map(d => {
+                const nm = d.lanName || (d.original ? "Original Audio" : (d.lanCode ? d.lanCode.toUpperCase() : "International"));
+                return `<span style="background:rgba(0,245,212,0.1);border:1px solid rgba(0,245,212,0.25);color:#00f5d4;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;">${nm}</span>`;
+            }).join("");
         }
 
         // TV / Show episode selector
@@ -1339,6 +1356,10 @@ async function initDetailsPage() {
 }
 
 async function initWatchPage() {
+    if (isNxlyEditorialHost()) {
+        window.location.replace("/");
+        return;
+    }
     // Dynamic overflow visibility override to ensure CSS position: sticky functions correctly on mobile
     document.documentElement.style.overflow = 'visible';
     document.documentElement.style.overflowX = 'visible';
@@ -3066,8 +3087,13 @@ function renderEpisodes(season) {
                 urlParams.set("season", state.selectedSeason);
                 urlParams.set("episode", state.selectedEpisode);
 
-                // If on details page, redirect to watch page
+                // If on details page, keep purely informational on nxly.online (no /watch/ redirect)
                 if (!routes.isWatch) {
+                    if (isNxlyEditorialHost()) {
+                        grid.querySelectorAll(".episode-btn").forEach(b => b.classList.remove("active"));
+                        btn.classList.add("active");
+                        return;
+                    }
                     const typeSegment = (state.selectedSubject && state.selectedSubject.subjectType === 2) ? 'tv' : 'movie';
                     window.location.href = `/watch/${typeSegment}/${encodeURIComponent(_epSlug)}?${urlParams.toString()}`;
                     return;

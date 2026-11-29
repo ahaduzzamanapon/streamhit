@@ -1285,13 +1285,6 @@ async def build_master_sitemap_index(host: str = "") -> str:
         xml.append(f'    <lastmod>{latest_update}</lastmod>')
         xml.append('  </sitemap>')
 
-    # SEO Guides sitemaps
-    for p in range(1, seo_pages + 1):
-        xml.append('  <sitemap>')
-        xml.append(f'    <loc>{domain}/sitemaps/sitemap-seo-guides-{p}.xml</loc>')
-        xml.append(f'    <lastmod>{latest_update}</lastmod>')
-        xml.append('  </sitemap>')
-
     xml.append('</sitemapindex>')
     result = "\n".join(xml)
     _SITEMAP_CACHE[cache_key] = (now, result)
@@ -1314,9 +1307,13 @@ async def build_static_sitemap(host: str = "") -> str:
         ("", "1.0", "daily"),
         ("/movies", "0.9", "daily"),
         ("/tv", "0.9", "daily"),
-        ("/live-tv", "0.8", "daily"),
-        ("/download", "0.85", "weekly"),
-        ("/app", "0.85", "weekly")
+        ("/articles", "0.9", "weekly"),
+        ("/about", "0.6", "monthly"),
+        ("/contact", "0.6", "monthly"),
+        ("/privacy-policy", "0.5", "monthly"),
+        ("/terms-of-service", "0.5", "monthly"),
+        ("/dmca", "0.5", "monthly"),
+        ("/data-deletion", "0.5", "monthly")
     ]
 
     genres = ["Action", "Comedy", "Horror", "Animation", "Thriller", "Romance", "Sci-Fi", "Drama"]
@@ -1388,7 +1385,7 @@ async def build_movies_sitemap(page: int = 1, host: str = "") -> str:
         type_seg = "movie" if s_type == 1 else "tv"
 
         xml.append('  <url>')
-        xml.append(f'    <loc>{domain}/movie/{slug}</loc>')
+        xml.append(f'    <loc>{domain}/{type_seg}/{slug}</loc>')
         xml.append(f'    <lastmod>{up_date}</lastmod>')
         xml.append('    <changefreq>weekly</changefreq>')
         xml.append('    <priority>0.80</priority>')
@@ -1522,64 +1519,35 @@ async def sitemap_movies_endpoint(page: int, request: Request):
 
 @router.get("/sitemaps/sitemap-seo-guides-{page}.xml")
 async def sitemap_seo_guides_endpoint(page: int, request: Request):
-    """Paginated dynamic pSEO landing pages child sitemap."""
-    if page < 1:
-        raise HTTPException(status_code=404, detail="Invalid sitemap page")
-    host = request.headers.get("host", "")
-    xml_content = await build_seo_guides_sitemap(page=page, host=host)
-    return Response(
-        content=xml_content,
-        media_type="application/xml; charset=utf-8",
-        headers={
-            "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=3600"
-        }
-    )
+    """Retired piracy-intent pSEO sitemap removed for AdSense policy compliance."""
+    return Response(status_code=410, content="Gone", headers={"X-Robots-Tag": "noindex, nofollow"})
 
 
-# ── Dynamic Programmatic SEO (pSEO) Movie Landing Pages ─────────────────────
+# ── Retired pSEO Routes (Return 410 Gone to de-index thin/infringing URLs) ─
 
-async def handle_pseo_request(slug: str, intent_key: str, request: Request) -> HTMLResponse:
-    """Core controller for handling and rendering dynamic pSEO pages."""
-    if not slug:
-        raise HTTPException(status_code=404, detail="Movie slug not specified")
-
-    movie = await fetch_movie_by_slug(slug)
-    if not movie:
-        raise HTTPException(status_code=404, detail="Movie not found")
-
-    host = request.headers.get("host", "")
-    related = await fetch_related_movies(exclude_slug=slug, limit=8)
-    html_page = render_pseo_html(movie=movie, intent_key=intent_key, related=related, host=host)
-
+async def _retired_pseo_gone() -> HTMLResponse:
     return HTMLResponse(
-        content=html_page,
-        headers={
-            "Cache-Control": "public, max-age=86400, stale-while-revalidate=43200",
-            "X-Robots-Tag": "index, follow"
-        }
+        status_code=410,
+        content="<!DOCTYPE html><html><head><meta name='robots' content='noindex,nofollow'><title>410 Gone — NXLY</title></head><body style='background:#07090e;color:#e2e8f0;font-family:sans-serif;padding:48px;text-align:center;'><h1>Page Removed</h1><p>This URL is no longer available. Visit <a href='/' style='color:#00f5d4;'>NXLY Cinema Editorial &amp; Database</a>.</p></body></html>",
+        headers={"X-Robots-Tag": "noindex, nofollow"}
     )
 
 
 @router.get("/how-to-watch-{slug}-online", response_class=HTMLResponse)
 async def pseo_how_to_watch(slug: str, request: Request):
-    """Target: 'How to Watch {Movie} Online' search intent."""
-    return await handle_pseo_request(slug=slug, intent_key="watch_online", request=request)
+    return await _retired_pseo_gone()
 
 
 @router.get("/how-to-download-{slug}-in-hindi", response_class=HTMLResponse)
 async def pseo_how_to_download_hindi(slug: str, request: Request):
-    """Target: 'How to Download {Movie} in Hindi' search intent."""
-    return await handle_pseo_request(slug=slug, intent_key="download_hindi", request=request)
+    return await _retired_pseo_gone()
 
 
 @router.get("/watch-{slug}-full-movie-hd", response_class=HTMLResponse)
 async def pseo_watch_full_movie_hd(slug: str, request: Request):
-    """Target: 'Watch {Movie} Full Movie HD Free Online' search intent."""
-    return await handle_pseo_request(slug=slug, intent_key="full_movie_hd", request=request)
+    return await _retired_pseo_gone()
 
 
 @router.get("/{slug}-download-and-watch-online", response_class=HTMLResponse)
 async def pseo_download_and_watch_online(slug: str, request: Request):
-    """Target: '{Movie} Download and Watch Online' search intent."""
-    return await handle_pseo_request(slug=slug, intent_key="download_and_watch", request=request)
+    return await _retired_pseo_gone()

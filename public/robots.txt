@@ -3,5 +3,11 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /fetch
+Disallow: /watch/
+Disallow: /watch
+Disallow: /live-tv
+Disallow: /download
+Disallow: /sponsor
+Disallow: /reward
 
 Sitemap: https://nxly.online/sitemap.xml

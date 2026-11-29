@@ -2934,8 +2934,8 @@ def get_brand_config(host: str = "") -> dict:
 async def get_subject_meta(slug: str, host: str = ""):
     brand = get_brand_config(host)
     meta = {
-        "title": f"{brand['name']} - Watch Free Movies & TV Shows",
-        "description": f"{brand['name']} offers the best free high-quality streaming.",
+        "title": f"{brand['name']} — Cinema Database, Film Reviews & Media Guides",
+        "description": f"{brand['name']} provides film synopses, editorial reviews, cast guides, and cinema insights.",
         "cover": "https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=1200&q=80",
         "url": f"{brand['full_url']}/movie/{slug}",
         "schema": ""
@@ -2960,7 +2960,8 @@ async def get_subject_meta(slug: str, host: str = ""):
                 pass
 
     if inner and isinstance(inner, dict):
-        meta["title"] = f"Watch {inner.get('title', 'Movie')} - {brand['name']}"
+        is_nxly = "nxly" in (host or "").lower()
+        meta["title"] = f"{inner.get('title', 'Movie')} — Synopsis & Review | {brand['name']}" if is_nxly else f"{inner.get('title', 'Movie')} - {brand['name']}"
         meta["description"] = inner.get("description", meta["description"]).replace('"', '\\"')
         cover_val = inner.get("cover")
         if isinstance(cover_val, dict):
@@ -2969,16 +2970,14 @@ async def get_subject_meta(slug: str, host: str = ""):
             meta["cover"] = cover_val
         schema_obj = {
             "@context": "https://schema.org",
-            "@type": "VideoObject" if inner.get("subjectType") == 1 else "TVSeries",
+            "@type": "Movie" if inner.get("subjectType") == 1 else "TVSeries",
             "name": inner.get("title", ""),
             "description": inner.get("description", ""),
             "image": meta["cover"],
             "url": meta["url"],
         }
-        if inner.get("subjectType") == 1:
-            schema_obj["thumbnailUrl"] = [meta["cover"]]
-            schema_obj["uploadDate"] = inner.get("releaseDate", "2026-01-01")
-            schema_obj["duration"] = "PT120M"
+        if inner.get("releaseDate"):
+            schema_obj["datePublished"] = inner.get("releaseDate")
         
         meta["schema"] = f'<script type="application/ld+json">{json.dumps(schema_obj)}</script>'
         meta["subject"] = inner
@@ -3048,9 +3047,13 @@ async def render_home_hero_ssr_html(host: str = "") -> str:
             target_url = f"/{type_seg}/{dpath}"
             if sid:
                 target_url += f"?id={sid}"
-            watch_url = f"/watch/{type_seg}/{dpath}"
-            if sid:
-                watch_url += f"?id={sid}"
+
+            is_nxly = "nxly" in (host or "").lower()
+            trailer_q = urllib.parse.quote_plus(f"{raw_title if 'raw_title' in locals() else it.get('title') or ''} {year} official trailer")
+            primary_href = f"https://www.youtube.com/results?search_query={trailer_q}" if is_nxly else f"/watch/{type_seg}/{dpath}" + (f"?id={sid}" if sid else "")
+            primary_target = ' target="_blank" rel="noopener nofollow"' if is_nxly else ''
+            primary_label = '<i class="fa-brands fa-youtube"></i> Official Trailer' if is_nxly else '<i class="fa-solid fa-play"></i> Watch Now'
+            secondary_label = '<i class="fa-solid fa-book-open"></i> Read Synopsis &amp; Review' if is_nxly else '<i class="fa-solid fa-circle-info"></i> Details'
 
             active_cls = "active" if i == 0 else ""
             slides_html.append(f'''
@@ -3062,14 +3065,14 @@ async def render_home_hero_ssr_html(host: str = "") -> str:
                         <div class="hero-meta">
                             <span class="rating"><i class="fa-solid fa-star"></i> {rating}</span>
                             <span>{year}</span>
-                            <span style="color:#00F0FF; font-weight:700;">Ultra HD 4K</span>
+                            <span style="color:#00F0FF; font-weight:700;">Editorial Feature</span>
                         </div>
                         <div class="hero-buttons">
-                            <a href="{watch_url}" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-                                <i class="fa-solid fa-play"></i> Watch Now
+                            <a href="{target_url}" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                                {secondary_label}
                             </a>
-                            <a href="{target_url}" class="btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 12px 20px; border-radius: 8px; font-weight: 600;">
-                                <i class="fa-solid fa-circle-info"></i> Details
+                            <a href="{primary_href}"{primary_target} class="btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 12px 20px; border-radius: 8px; font-weight: 600;">
+                                {primary_label}
                             </a>
                         </div>
                     </div>
@@ -3288,8 +3291,7 @@ async def movies(request: Request):
     brand = get_brand_config(host)
     cards = await render_seo_cards_html(1)
     return serve_html("public/movies.html", {
-        "<title>Watch Free HD Movies Online — NXLY</title>": f"<title>Watch Free HD Movies Online — {brand['name']}</title>",
-        "<title>Explore Movies - Streamfit</title>": f"<title>Explore Movies - {brand['name']}</title>",
+        "<title>Cinema Catalog, Ratings &amp; Film Reviews — NXLY</title>": f"<title>Cinema Catalog, Ratings &amp; Film Reviews — {brand['name']}</title>",
         '<div class="content-grid" id="dynamicGrid"></div>': f'<div class="content-grid" id="dynamicGrid">\n{cards}\n</div>'
     }, host=host)
 
@@ -3299,32 +3301,39 @@ async def tv(request: Request):
     brand = get_brand_config(host)
     cards = await render_seo_cards_html(2)
     return serve_html("public/tv.html", {
-        "<title>Watch Free TV Series & Anime Online — NXLY</title>": f"<title>Watch Free TV Series & Anime Online — {brand['name']}</title>",
-        "<title>Explore TV Series - Streamfit</title>": f"<title>Explore TV Series - {brand['name']}</title>",
+        "<title>TV Series Catalog, Episode Guides &amp; Reviews — NXLY</title>": f"<title>TV Series Catalog, Episode Guides &amp; Reviews — {brand['name']}</title>",
         '<div class="content-grid" id="dynamicGrid"></div>': f'<div class="content-grid" id="dynamicGrid">\n{cards}\n</div>'
     }, host=host)
 
 @app.api_route("/live-tv", methods=["GET", "HEAD"])
 @app.api_route("/live-tv.html", methods=["GET", "HEAD"])
 async def livetv(request: Request):
-    return RedirectResponse(url="/download", status_code=302)
+    return RedirectResponse(url="/articles", status_code=301)
 
 @app.api_route("/download", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/download.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/app", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def download_page(request: Request):
     host = request.headers.get("host", "")
-    return serve_html("public/download.html", host=host)
+    resp = serve_html("public/download.html", host=host)
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+@app.api_route("/articles", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/articles.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def articles_page(request: Request):
+    host = request.headers.get("host", "")
+    return serve_html("public/articles.html", host=host)
 
 @app.api_route("/sponsor", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/sponsor.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/reward", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/reward.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
-@app.api_route("/articles", methods=["GET", "HEAD"], response_class=HTMLResponse)
-@app.api_route("/articles.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def sponsor_reward_page(request: Request):
     host = request.headers.get("host", "")
-    return serve_html("public/sponsor.html", host=host)
+    resp = serve_html("public/sponsor.html", host=host)
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 @app.api_route("/dmca", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/dmca.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -3435,7 +3444,7 @@ async def render_details_recommendations_html(subject_type: int = 1, exclude_id:
                     <img src="{cover}" alt="{title}" style="width:48px; height:68px; object-fit:cover; border-radius:6px; flex-shrink:0;" loading="lazy">
                     <div style="display:flex; flex-direction:column; justify-content:center; overflow:hidden;">
                         <strong style="font-size:13px; color:#fff; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{title}</strong>
-                        <span style="font-size:11px; color:#00F0FF; margin-top:4px;">Watch Full HD</span>
+                        <span style="font-size:11px; color:#00F0FF; margin-top:4px;">Read Synopsis &amp; Review</span>
                     </div>
                 </a>
             ''')
@@ -3455,17 +3464,22 @@ async def details(slug: str, request: Request):
 
     subject_type = 2 if "/tv/" in request.url.path else 1
     type_seg = "tv" if subject_type == 2 else "movie"
+    is_nxly = "nxly" in host.lower()
 
     sid = str(subject.get("subjectId") or "")
-    raw_title = str(subject.get("title") or meta.get("title") or "Movie")
+    raw_title = str(subject.get("title") or meta.get("title") or "Title")
     clean_title = html.escape(raw_title)
-    clean_desc = html.escape(str(subject.get("description") or meta.get("description") or f"Watch {raw_title} online in HD free."))
-    clean_cover = html.escape(meta.get("cover") or "/default-cover.png")
-
     rating_val = str(subject.get("imdbRatingValue") or subject.get("rating") or "--")
     year_val = str(subject.get("releaseDate") or "----").split("-")[0]
-    country_val = html.escape(str(subject.get("countryName") or "USA"))
+    country_val = html.escape(str(subject.get("countryName") or "Global"))
     duration_val = html.escape(str(subject.get("duration") or "-- min"))
+
+    default_desc = (
+        f"Explore synopsis, audience rating, genre breakdown, release overview, and editorial review for {raw_title} ({year_val}) on {brand['name']}."
+        if is_nxly else f"Explore {raw_title} details and metadata on {brand['name']}."
+    )
+    clean_desc = html.escape(str(subject.get("description") or meta.get("description") or default_desc))
+    clean_cover = html.escape(meta.get("cover") or "/default-cover.png")
 
     raw_genres = subject.get("genre") or []
     if isinstance(raw_genres, str):
@@ -3476,14 +3490,26 @@ async def details(slug: str, request: Request):
         genres_list = []
 
     genres_html = "".join([f"<span>{html.escape(g)}</span>" for g in genres_list])
+    genre_label = ", ".join(genres_list[:3]) if genres_list else ("Drama Series" if subject_type == 2 else "Feature Film")
     recs_html = await render_details_recommendations_html(subject_type, exclude_id=sid)
 
-    page_title = f"Watch {raw_title} Full Online Free HD — {brand['name']}"
-    watch_play_url = f"/watch/{type_seg}/{slug}"
-    if sid:
-        watch_play_url += f"?id={sid}"
+    if is_nxly:
+        page_title = f"{raw_title} ({year_val}) — Synopsis, Rating &amp; Review | {brand['name']}"
+        trailer_q = urllib.parse.quote_plus(f"{raw_title} {year_val} official trailer")
+        play_btn_html = f'<a href="https://www.youtube.com/results?search_query={trailer_q}" target="_blank" rel="noopener nofollow" class="btn-watch-now" id="btnDetailsPlay" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; gap:8px;"><i class="fa-brands fa-youtube"></i> Watch Official Trailer</a>'
+    else:
+        page_title = f"{raw_title} — Details &amp; Player | {brand['name']}"
+        watch_play_url = f"/watch/{type_seg}/{slug}" + (f"?id={sid}" if sid else "")
+        play_btn_html = f'<a href="{watch_play_url}" class="btn-watch-now" id="btnDetailsPlay" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none;"><i class="fa-solid fa-play"></i> Open Player</a>'
 
-    play_btn_html = f'<a href="{watch_play_url}" class="btn-watch-now" id="btnDetailsPlay" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none;"><i class="fa-solid fa-play"></i> Watch Online</a>'
+    editorial_guide_html = f'''
+      <div class="description-box" style="margin-top: 16px;">
+        <h3>Editorial Review &amp; Viewer Guide: {clean_title}</h3>
+        <p style="margin-bottom: 10px;"><strong>{clean_title}</strong> ({html.escape(year_val)}) is a notable {html.escape(genre_label)} release originating from {country_val}, currently holding an audience score of <strong>{html.escape(rating_val)} / 10</strong>. With a runtime profile of {duration_val}, it stands out for pacing, visual direction, and genre storytelling.</p>
+        <p style="margin-bottom: 10px;"><strong>What Makes It Worth Watching:</strong> Fans of {html.escape(genre_label)} appreciate how {clean_title} balances character development with cinematic atmosphere. Whether you follow international releases or classic studio productions, checking verified cast credits, age ratings, and official trailers helps set clear expectations before adding a title to your watchlist.</p>
+        <p><strong>Where to Watch Legally &amp; Format Guide:</strong> {brand['name']} operates purely as an informational cinema database and editorial publication—we do not host or stream copyrighted video files. Check licensed regional OTT platforms, digital storefronts, theatrical listings, or the official distributor trailer linked above for authorized high-definition playback and official subtitle tracks.</p>
+      </div>
+    '''
 
     reps = {
         '<!-- TITLE_PLACEHOLDER -->': page_title,
@@ -3504,6 +3530,7 @@ async def details(slug: str, request: Request):
         '<!-- SSR_DURATION -->': duration_val,
         '<!-- SSR_PLAY_BTN -->': play_btn_html,
         '<!-- SSR_DESCRIPTION -->': clean_desc,
+        '<!-- SSR_EDITORIAL_GUIDE -->': editorial_guide_html,
         '<!-- SSR_RECOMMENDATIONS -->': recs_html
     }
     return serve_html("public/details.html", reps, host=host)
@@ -3512,15 +3539,21 @@ async def details(slug: str, request: Request):
 @app.get("/watch/tv/{slug}", response_class=HTMLResponse)
 async def watch(slug: str, request: Request):
     host = request.headers.get("host", "")
+    if "nxly" in host.lower():
+        return HTMLResponse(
+            status_code=410,
+            content="<!DOCTYPE html><html><head><meta name='robots' content='noindex,nofollow'><title>410 Gone — NXLY</title></head><body style='background:#07090e;color:#e2e8f0;font-family:sans-serif;padding:48px;text-align:center;'><h1>Media Playback Not Hosted Here</h1><p>nxly.online is an informational cinema database and editorial review guide. Browse film reviews at <a href='/' style='color:#00f5d4;'>nxly.online</a>.</p></body></html>",
+            headers={"X-Robots-Tag": "noindex, nofollow"}
+        )
     brand = get_brand_config(host)
     meta = await get_subject_meta(slug, host=host)
     subject = meta.get("subject") or {}
 
     subject_type = 2 if "/tv/" in request.url.path else 1
     sid = str(subject.get("subjectId") or "")
-    raw_title = str(subject.get("title") or meta.get("title") or "Movie")
+    raw_title = str(subject.get("title") or meta.get("title") or "Title")
     clean_title = html.escape(raw_title)
-    clean_desc = html.escape(str(subject.get("description") or meta.get("description") or f"Watch {raw_title} online in HD free."))
+    clean_desc = html.escape(str(subject.get("description") or meta.get("description") or ""))
     clean_cover = html.escape(meta.get("cover") or "/default-cover.png")
 
     rating_val = str(subject.get("imdbRatingValue") or subject.get("rating") or "--")
@@ -3529,7 +3562,7 @@ async def watch(slug: str, request: Request):
     duration_val = html.escape(str(subject.get("duration") or "-- min"))
 
     recs_html = await render_details_recommendations_html(subject_type, exclude_id=sid)
-    page_title = f"Watch {raw_title} Full Online Free HD — {brand['name']}"
+    page_title = f"{raw_title} — Player | {brand['name']}"
 
     reps = {
         '<!-- TITLE_PLACEHOLDER -->': page_title,
@@ -3548,7 +3581,9 @@ async def watch(slug: str, request: Request):
         '<!-- SSR_DESCRIPTION -->': clean_desc,
         '<!-- SSR_RECOMMENDATIONS -->': recs_html
     }
-    return serve_html("public/watch.html", reps, host=host)
+    resp = serve_html("public/watch.html", reps, host=host)
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 # backward compatibility redirects
 @app.get("/details")
@@ -3558,8 +3593,17 @@ async def old_details(id: str = None, path: str = None):
 
 @app.get("/watch")
 async def old_watch(request: Request, id: str = None, path: str = None, type: str = None, season: int = None, episode: int = None):
+    host = request.headers.get("host", "")
+    if "nxly" in host.lower():
+        return HTMLResponse(
+            status_code=410,
+            content="<!DOCTYPE html><html><head><meta name='robots' content='noindex,nofollow'><title>410 Gone — NXLY</title></head><body style='background:#07090e;color:#e2e8f0;font-family:sans-serif;padding:48px;text-align:center;'><h1>Media Playback Not Hosted Here</h1><p>nxly.online is an informational cinema database and editorial review guide.</p></body></html>",
+            headers={"X-Robots-Tag": "noindex, nofollow"}
+        )
     if type in ["sports", "tv"] and not path:
-        return serve_html("public/watch.html")
+        resp = serve_html("public/watch.html", host=host)
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return resp
     if path:
         q_params = dict(request.query_params)
         is_tv = (season and season > 0) or (type == "tv")
