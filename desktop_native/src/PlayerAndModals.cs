@@ -55,7 +55,12 @@ namespace NxlyDesktop
         private Border _playerToastBorder;
         private TextBlock _playerToastTxt;
         private DispatcherTimer _playerToastTimer;
-        private Slider _seekSlider;
+        private Grid _seekTrackGrid;
+        private Border _seekBufferBorder;
+        private Border _seekFillBorder;
+        private Border _seekThumb;
+        private Popup _bufferPopup;
+        private TextBlock _bufferPopupTxt;
         private Slider _volSlider;
         private Button _btnPlayPause;
         private Button _btnQuality;
@@ -71,6 +76,9 @@ namespace NxlyDesktop
         private bool _isSeekingDrag = false;
         private bool _isFullscreen = false;
         private double _pendingSeekSeconds = 0;
+        private double _seekDuration = 0;
+        private double _seekPos = 0;
+        private double _seekBufferedEnd = 0;
         private WindowState _prevWinState;
         private WindowStyle _prevWinStyle;
 
@@ -85,7 +93,6 @@ namespace NxlyDesktop
         private string _playingProxyUrl = "";
         private string _playingLicenseKey = "";
         private Dictionary<string, string> _playingHeaders;
-        private bool _triedProxy = false;
         private int _selectedSubIdx = 0;
         private int _selectedAudioTrackId = -1;
         private List<StreamResourceItem> _playingResources = new List<StreamResourceItem>();
@@ -824,28 +831,35 @@ namespace NxlyDesktop
             DockPanel.SetDock(right, Dock.Right);
 
             _btnLanguage = MakeDarkButton("Audio / Lang ▾", delegate { OpenLanguageMenu(); });
+            _btnLanguage.Focusable = false;
             _btnLanguage.Margin = new Thickness(0, 0, 8, 0);
             right.Children.Add(_btnLanguage);
 
             _btnSubtitle = MakeDarkButton("CC Subtitles ▾", delegate { OpenSubtitleMenu(); });
+            _btnSubtitle.Focusable = false;
             _btnSubtitle.Margin = new Thickness(0, 0, 8, 0);
             right.Children.Add(_btnSubtitle);
 
             _btnQuality = MakeDarkButton("HD Quality ▾", delegate { OpenQualityMenu(); });
+            _btnQuality.Focusable = false;
             _btnQuality.Margin = new Thickness(0, 0, 8, 0);
             right.Children.Add(_btnQuality);
 
             _btnNextEp = MakeDarkButton("Next Ep ⏭", delegate { PlayNextEpisode(); });
+            _btnNextEp.Focusable = false;
             _btnNextEp.Margin = new Thickness(0, 0, 8, 0);
             _btnNextEp.Visibility = Visibility.Collapsed;
             right.Children.Add(_btnNextEp);
 
-            right.Children.Add(MakeDarkButton("⛶ Fullscreen", delegate { ToggleFullscreen(); }));
+            var fsBtn = MakeDarkButton("⛶ Fullscreen", delegate { ToggleFullscreen(); });
+            fsBtn.Focusable = false;
+            right.Children.Add(fsBtn);
             topDp.Children.Add(right);
 
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(left, Dock.Left);
             var backB = MakeDarkButton("← Back", delegate { ClosePlayer(); });
+            backB.Focusable = false;
             backB.Margin = new Thickness(0, 0, 14, 0);
             left.Children.Add(backB);
             var tStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -862,8 +876,10 @@ namespace NxlyDesktop
             // Center Video HWND + Status Toast + Popup Menu
             var centerContainer = new Grid { Background = Brushes.Black };
             _videoSurface = new System.Windows.Forms.Panel { BackColor = System.Drawing.Color.Black, Dock = System.Windows.Forms.DockStyle.Fill };
-            _videoSurface.Click += delegate { TogglePausePlayer(); };
-            _videoSurface.DoubleClick += delegate { ToggleFullscreen(); };
+            _videoSurface.MouseClick += delegate(object s, System.Windows.Forms.MouseEventArgs e)
+            {
+                if (e.Button == System.Windows.Forms.MouseButtons.Left) TogglePausePlayer();
+            };
             _videoHost = new WindowsFormsHost { Child = _videoSurface, Background = Brushes.Black };
             centerContainer.Children.Add(_videoHost);
 
@@ -915,6 +931,8 @@ namespace NxlyDesktop
             var botDp = new DockPanel();
 
             _btnPlayPause = MakeGreenButton("⏸ Pause", delegate { TogglePausePlayer(); });
+            _btnPlayPause.Focusable = false;
+            _btnPlayPause.MinWidth = 96;
             _btnPlayPause.Margin = new Thickness(0, 0, 12, 0);
             DockPanel.SetDock(_btnPlayPause, Dock.Left);
             botDp.Children.Add(_btnPlayPause);
@@ -922,7 +940,7 @@ namespace NxlyDesktop
             var volPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
             DockPanel.SetDock(volPanel, Dock.Right);
             volPanel.Children.Add(new TextBlock { Text = "Vol", FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#94A3B8"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            _volSlider = new Slider { Minimum = 0, Maximum = 100, Value = 100, Width = 86, VerticalAlignment = VerticalAlignment.Center };
+            _volSlider = new Slider { Minimum = 0, Maximum = 100, Value = 100, Width = 86, VerticalAlignment = VerticalAlignment.Center, IsMoveToPointEnabled = true, Focusable = false };
             _volSlider.ValueChanged += delegate { if (_mpv != null) _mpv.SetVolume((int)_volSlider.Value); };
             volPanel.Children.Add(_volSlider);
             botDp.Children.Add(volPanel);
@@ -931,19 +949,97 @@ namespace NxlyDesktop
             DockPanel.SetDock(_playerTimeTxt, Dock.Right);
             botDp.Children.Add(_playerTimeTxt);
 
-            _seekSlider = new Slider { Minimum = 0, Maximum = 100, Value = 0, VerticalAlignment = VerticalAlignment.Center };
-            _seekSlider.PreviewMouseDown += delegate { _isSeekingDrag = true; };
-            _seekSlider.PreviewMouseUp += delegate
+            // Custom Click/Drag Progress Bar + Buffer Indicator (jumps cleanly to exact clicked point anywhere on track)
+            _seekTrackGrid = new Grid { Height = 26, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            var bgTrack = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = BrushHex("#24FFFFFF"), VerticalAlignment = VerticalAlignment.Center };
+            _seekBufferBorder = new Border { Height = 6, Width = 0, CornerRadius = new CornerRadius(3), Background = BrushHex("#5538BDF8"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            _seekFillBorder = new Border { Height = 6, Width = 0, CornerRadius = new CornerRadius(3), Background = BrushHex("#10B981"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            _seekThumb = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = Brushes.White, BorderBrush = BrushHex("#10B981"), BorderThickness = new Thickness(2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0) };
+            _seekTrackGrid.Children.Add(bgTrack);
+            _seekTrackGrid.Children.Add(_seekBufferBorder);
+            _seekTrackGrid.Children.Add(_seekFillBorder);
+            _seekTrackGrid.Children.Add(_seekThumb);
+
+            // Centered Floating Buffer / Loading Indicator (renders on top of libmpv HWND)
+            _bufferPopupTxt = new TextBlock { Text = "Loading video stream...", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            var bufRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            bufRow.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = BrushHex("#10B981"), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+            bufRow.Children.Add(_bufferPopupTxt);
+            _bufferPopup = new Popup
             {
-                _isSeekingDrag = false;
-                if (_mpv != null) _mpv.SeekAbsolute(_seekSlider.Value);
+                AllowsTransparency = true,
+                StaysOpen = true,
+                PlacementTarget = _videoHost,
+                Placement = PlacementMode.Center,
+                Child = new Border
+                {
+                    CornerRadius = new CornerRadius(12),
+                    Background = BrushHex("#E60B1222"),
+                    BorderBrush = BrushHex("#6610B981"),
+                    BorderThickness = new Thickness(1.5),
+                    Padding = new Thickness(18, 11, 18, 11),
+                    Child = bufRow
+                }
             };
-            botDp.Children.Add(_seekSlider);
+
+            _seekTrackGrid.SizeChanged += delegate { UpdateProgressBarVisual(_seekPos, _seekDuration, _seekBufferedEnd); };
+            _seekTrackGrid.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
+            {
+                if (_seekDuration <= 0 || _mpv == null) return;
+                _isSeekingDrag = true;
+                _seekTrackGrid.CaptureMouse();
+                SeekFromMouseX(e.GetPosition(_seekTrackGrid).X, false);
+                e.Handled = true;
+            };
+            _seekTrackGrid.MouseMove += delegate(object s, MouseEventArgs e)
+            {
+                if (!_isSeekingDrag || _seekDuration <= 0) return;
+                SeekFromMouseX(e.GetPosition(_seekTrackGrid).X, false);
+            };
+            _seekTrackGrid.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+            {
+                if (!_isSeekingDrag) return;
+                _isSeekingDrag = false;
+                _seekTrackGrid.ReleaseMouseCapture();
+                SeekFromMouseX(e.GetPosition(_seekTrackGrid).X, true);
+                e.Handled = true;
+            };
+
+            botDp.Children.Add(_seekTrackGrid);
             bot.Child = botDp;
             Grid.SetRow(bot, 2);
             g.Children.Add(bot);
 
             return g;
+        }
+
+        private void SeekFromMouseX(double x, bool commit)
+        {
+            double w = _seekTrackGrid != null ? _seekTrackGrid.ActualWidth : 0;
+            if (w <= 1 || _seekDuration <= 0) return;
+            double ratio = Math.Max(0.0, Math.Min(1.0, x / w));
+            double target = ratio * _seekDuration;
+            _seekPos = target;
+            UpdateProgressBarVisual(target, _seekDuration, _seekBufferedEnd);
+            _playerTimeTxt.Text = string.Format("{0} / {1}", FmtSec(target), FmtSec(_seekDuration));
+            if (commit && _mpv != null)
+            {
+                _mpv.SeekAbsolute(target);
+            }
+        }
+
+        private void UpdateProgressBarVisual(double pos, double dur, double bufferedEndSec)
+        {
+            if (_seekTrackGrid == null || _seekFillBorder == null || _seekThumb == null || _seekBufferBorder == null) return;
+            double w = _seekTrackGrid.ActualWidth;
+            if (w <= 0) return;
+            double ratio = (dur > 0) ? Math.Max(0.0, Math.Min(1.0, pos / dur)) : 0.0;
+            double bufRatio = (dur > 0) ? Math.Max(ratio, Math.Min(1.0, bufferedEndSec / dur)) : 0.0;
+            double px = ratio * w;
+            _seekBufferBorder.Width = bufRatio * w;
+            _seekFillBorder.Width = px;
+            double leftMargin = Math.Max(0, Math.Min(w - 14, px - 7));
+            _seekThumb.Margin = new Thickness(leftMargin, 0, 0, 0);
         }
 
         private void ShowPlayerToast(string msg)
@@ -1254,7 +1350,6 @@ namespace NxlyDesktop
             _playingProxyUrl = proxyUrl;
             _playingLicenseKey = licenseKey ?? "";
             _playingHeaders = headers;
-            _triedProxy = false;
             _pendingSeekSeconds = 0;
             _playingResources = resources ?? new List<StreamResourceItem>();
             _playingSubjectId = subjectId ?? "";
@@ -1312,24 +1407,61 @@ namespace NxlyDesktop
         private void StartPlayerTimers()
         {
             if (_playerPollTimer != null) _playerPollTimer.Stop();
-            _playerPollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            _playerPollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _playerPollTimer.Tick += delegate
             {
                 if (_mpv == null || _playerOverlay.Visibility != Visibility.Visible) return;
                 double pos = _mpv.GetTimePos();
                 double dur = _mpv.GetDuration();
+                double bufAhead = _mpv.GetBufferedAheadSeconds();
+                bool isBuffering = _mpv.IsBuffering();
+                int bufPct = _mpv.GetBufferingPercent();
+                bool isPaused = _mpv.IsPaused();
+
                 if (dur > 0 && _pendingSeekSeconds > 2)
                 {
                     double target = Math.Min(dur - 1, _pendingSeekSeconds);
                     _pendingSeekSeconds = 0;
                     _mpv.SeekAbsolute(target);
                 }
+
+                _seekDuration = dur;
+                _seekBufferedEnd = pos + bufAhead;
                 if (dur > 0 && !_isSeekingDrag)
                 {
-                    _seekSlider.Maximum = dur;
-                    _seekSlider.Value = Math.Min(dur, Math.Max(0, pos));
+                    _seekPos = Math.Min(dur, Math.Max(0, pos));
+                    UpdateProgressBarVisual(_seekPos, dur, _seekBufferedEnd);
                 }
-                _playerTimeTxt.Text = string.Format("{0} / {1}", FmtSec(pos), dur > 0 ? FmtSec(dur) : "LIVE");
+                else if (dur <= 0)
+                {
+                    UpdateProgressBarVisual(0, 0, 0);
+                }
+
+                _playerTimeTxt.Text = string.Format("{0} / {1}", FmtSec(_isSeekingDrag ? _seekPos : pos), dur > 0 ? FmtSec(dur) : "LIVE");
+                _btnPlayPause.Content = isPaused ? "▶ Play" : "⏸ Pause";
+
+                string bufStr = bufAhead >= 1 ? string.Format("Buffer +{0}s", (int)Math.Round(bufAhead)) : "Buffering...";
+                bool showCenterLoader = (!isPaused && (dur <= 0 || isBuffering));
+                if (showCenterLoader)
+                {
+                    _playerTagTxt.Text = bufPct > 0
+                        ? string.Format("LOADING / BUFFERING {0}%", bufPct)
+                        : "LOADING VIDEO STREAM...";
+                    if (_bufferPopup != null && IsActive && _sponsorOverlay.Visibility != Visibility.Visible)
+                    {
+                        _bufferPopupTxt.Text = bufPct > 0
+                            ? string.Format("Buffering video... {0}%", bufPct)
+                            : "Loading video stream...";
+                        _bufferPopup.IsOpen = true;
+                    }
+                }
+                else
+                {
+                    if (_bufferPopup != null && _bufferPopup.IsOpen) _bufferPopup.IsOpen = false;
+                    if (isPaused) _playerTagTxt.Text = "⏸ PAUSED  •  " + bufStr;
+                    else if (_playingIsLive) _playerTagTxt.Text = "● LIVE  •  " + bufStr;
+                    else _playerTagTxt.Text = "▶ HD STREAM  •  " + bufStr;
+                }
             };
             _playerPollTimer.Start();
 
@@ -1346,6 +1478,7 @@ namespace NxlyDesktop
                     if (_lastAdUnlockUtc == DateTime.MinValue) _lastAdUnlockUtc = DateTime.UtcNow;
                     if ((DateTime.UtcNow - _lastAdUnlockUtc).TotalMinutes >= mins)
                     {
+                        if (_bufferPopup != null) _bufferPopup.IsOpen = false;
                         if (_mpv != null) _mpv.SetPaused(true);
                         CheckSponsorGate("player_interval", _playingTitle, delegate
                         {
@@ -1373,8 +1506,9 @@ namespace NxlyDesktop
         private void TogglePausePlayer()
         {
             if (_mpv == null) return;
-            _mpv.TogglePause();
-            _btnPlayPause.Content = _mpv.IsPaused() ? "▶ Play" : "⏸ Pause";
+            bool paused = _mpv.TogglePause();
+            _btnPlayPause.Content = paused ? "▶ Play" : "⏸ Pause";
+            ShowPlayerToast(paused ? "⏸ Paused" : "▶ Playing");
         }
 
         private void ToggleFullscreen()
@@ -1397,6 +1531,7 @@ namespace NxlyDesktop
 
         private void ClosePlayer()
         {
+            if (_bufferPopup != null) _bufferPopup.IsOpen = false;
             if (_playerMenuPopup != null) _playerMenuPopup.IsOpen = false;
             if (_isFullscreen) ToggleFullscreen();
             if (_playerPollTimer != null) _playerPollTimer.Stop();

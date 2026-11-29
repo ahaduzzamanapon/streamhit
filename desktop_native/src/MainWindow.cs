@@ -148,10 +148,68 @@ namespace NxlyDesktop
             };
 
             BuildLayout();
+            ApplyDarkScrollBarTheme();
             InitModalsAndPlayer();
             PreviewKeyDown += MainWindow_PreviewKeyDown;
+            Deactivated += delegate { if (_bufferPopup != null) _bufferPopup.IsOpen = false; };
             Closing += delegate { CleanupPlayer(); };
             Loaded += MainWindow_Loaded;
+        }
+
+        private void ApplyDarkScrollBarTheme()
+        {
+            try
+            {
+                const string xaml = @"
+<ResourceDictionary xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation""
+                    xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"">
+    <Style TargetType=""{x:Type ScrollBar}"">
+        <Setter Property=""Background"" Value=""Transparent""/>
+        <Setter Property=""BorderThickness"" Value=""0""/>
+        <Setter Property=""Width"" Value=""7""/>
+        <Setter Property=""MinWidth"" Value=""7""/>
+        <Setter Property=""Template"">
+            <Setter.Value>
+                <ControlTemplate TargetType=""{x:Type ScrollBar}"">
+                    <Grid Background=""Transparent"" Margin=""1"">
+                        <Track x:Name=""PART_Track"" IsDirectionReversed=""True"">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType=""{x:Type Thumb}"">
+                                            <Border x:Name=""bd"" CornerRadius=""3.5"" Background=""#28FFFFFF""/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property=""IsMouseOver"" Value=""True"">
+                                                    <Setter TargetName=""bd"" Property=""Background"" Value=""#8810B981""/>
+                                                </Trigger>
+                                                <Trigger Property=""IsDragging"" Value=""True"">
+                                                    <Setter TargetName=""bd"" Property=""Background"" Value=""#10B981""/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property=""Orientation"" Value=""Horizontal"">
+                            <Setter Property=""Width"" Value=""Auto""/>
+                            <Setter Property=""MinWidth"" Value=""0""/>
+                            <Setter Property=""Height"" Value=""6""/>
+                            <Setter Property=""MinHeight"" Value=""6""/>
+                            <Setter TargetName=""PART_Track"" Property=""IsDirectionReversed"" Value=""False""/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>";
+                var rd = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
+                Resources.MergedDictionaries.Add(rd);
+            }
+            catch { }
         }
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -207,8 +265,13 @@ namespace NxlyDesktop
                     }
                 }
                 var mpvTest = new MpvPlayer(_videoSurface.Handle);
+                mpvTest.SetPaused(true);
+                bool p1 = mpvTest.IsPaused();
+                bool p2 = mpvTest.TogglePause();
+                bool p3 = mpvTest.IsPaused();
                 mpvTest.Dispose();
-                string msg = string.Format("NATIVE_SMOKE_OK hubCards={0} sections={1} liveTv={2} dubSwitch={3} refCode={4} mpv=OK deviceId={5}",
+                if (!p1 || p2 || p3) throw new Exception(string.Format("Pause flag test failed: p1={0} p2={1} p3={2}", p1, p2, p3));
+                string msg = string.Format("NATIVE_SMOKE_OK hubCards={0} sections={1} liveTv={2} dubSwitch={3} pauseToggle=OK refCode={4} mpv=OK deviceId={5}",
                     _hubCards.Count, sections.Count, tv.Count, dubSwitchCount, _vipStatus.ReferralCode, _state.DeviceId);
                 File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "smoke_result.txt"), msg);
                 Application.Current.Shutdown(0);
@@ -628,12 +691,20 @@ namespace NxlyDesktop
                 _moviesLoaded = true;
                 _moviesHomeStack.Children.Clear();
 
+                var spotlight = BuildHeroSpotlight(sections);
+                if (spotlight != null) _moviesHomeStack.Children.Add(spotlight);
+
                 if (_state.WatchHistory.Count > 0)
                 {
                     var histItems = new List<MediaItem>();
                     foreach (var h in _state.WatchHistory)
                     {
-                        histItems.Add(new MediaItem { SubjectId = h.SubjectId, DetailPath = h.DetailPath, Title = h.Title, CoverUrl = h.CoverUrl, Rating = h.IsSeries ? ("S" + h.SeasonNum + "E" + h.EpisodeNum) : "Resume", Year = "History" });
+                        histItems.Add(new MediaItem
+                        {
+                            SubjectId = h.SubjectId, DetailPath = h.DetailPath, Title = h.Title, CoverUrl = h.CoverUrl,
+                            Rating = h.IsSeries ? ("S" + h.SeasonNum + "E" + h.EpisodeNum) : "Resume",
+                            Year = "History", SubjectType = h.IsSeries ? 2 : 1
+                        });
                     }
                     _moviesHomeStack.Children.Add(BuildCarouselRow("Continue Watching", histItems));
                 }
@@ -662,14 +733,142 @@ namespace NxlyDesktop
             ShowPlayerMenu(target, title, opts, current);
         }
 
+        private Border BuildHeroSpotlight(List<HomeSectionItem> sections)
+        {
+            var pool = new List<MediaItem>();
+            foreach (var sec in sections)
+            {
+                foreach (var it in sec.Subjects)
+                {
+                    if (!string.IsNullOrEmpty(it.CoverUrl) && pool.Count < 6 && !pool.Exists(x => x.SubjectId == it.SubjectId))
+                        pool.Add(it);
+                }
+                if (pool.Count >= 6) break;
+            }
+            if (pool.Count == 0) return null;
+
+            int curIdx = 0;
+            var heroCard = new Border
+            {
+                Height = 250,
+                CornerRadius = new CornerRadius(16),
+                Margin = new Thickness(0, 0, 0, 24),
+                BorderBrush = BrushHex("#24FFFFFF"),
+                BorderThickness = new Thickness(1),
+                Background = new LinearGradientBrush(Hex("#14223E"), Hex("#090E1B"), 25),
+                Padding = new Thickness(28, 22, 28, 22)
+            };
+
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+
+            var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var badgeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+            badgeRow.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(5), Background = BrushHex("#2810B981"), BorderBrush = BrushHex("#8010B981"), BorderThickness = new Thickness(1),
+                Padding = new Thickness(9, 3, 9, 3), Margin = new Thickness(0, 0, 10, 0),
+                Child = new TextBlock { Text = "FEATURED SPOTLIGHT", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#10B981") }
+            });
+            var metaTxt = new TextBlock { Text = "", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = BrushHex("#FFD700"), VerticalAlignment = VerticalAlignment.Center };
+            badgeRow.Children.Add(metaTxt);
+            left.Children.Add(badgeRow);
+
+            var titleTxt = new TextBlock { Text = "", FontSize = 26, FontWeight = FontWeights.Black, TextWrapping = TextWrapping.Wrap, MaxHeight = 76, TextTrimming = TextTrimming.CharacterEllipsis };
+            left.Children.Add(titleTxt);
+
+            var subTxt = new TextBlock { Text = "Stream in Full HD or switch dubbing language inside Details & Player.", FontSize = 13, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 8, 0, 16) };
+            left.Children.Add(subTxt);
+
+            var btnRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var watchBtn = MakeGreenButton("▶  Watch Now", delegate { OpenDetailsModal(pool[curIdx].DetailPath, pool[curIdx].SubjectId); });
+            watchBtn.Padding = new Thickness(18, 9, 18, 9);
+            watchBtn.Margin = new Thickness(0, 0, 10, 0);
+            btnRow.Children.Add(watchBtn);
+
+            var prevBtn = MakeDarkButton("◀", null);
+            prevBtn.Padding = new Thickness(11, 8, 11, 8);
+            prevBtn.Margin = new Thickness(0, 0, 6, 0);
+            var nextBtn = MakeDarkButton("▶", null);
+            nextBtn.Padding = new Thickness(11, 8, 11, 8);
+            btnRow.Children.Add(prevBtn);
+            btnRow.Children.Add(nextBtn);
+            left.Children.Add(btnRow);
+
+            Grid.SetColumn(left, 0);
+            g.Children.Add(left);
+
+            var posterBox = new Border { Width = 152, Height = 206, CornerRadius = new CornerRadius(12), Background = BrushHex("#0E1526"), BorderBrush = BrushHex("#28FFFFFF"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+            var posterGrid = new Grid();
+            ImageLoader.ApplyRoundedClip(posterGrid, 11);
+            var posterImg = new Image { Stretch = Stretch.UniformToFill };
+            posterGrid.Children.Add(posterImg);
+            posterBox.Child = posterGrid;
+            posterBox.MouseLeftButtonUp += delegate { OpenDetailsModal(pool[curIdx].DetailPath, pool[curIdx].SubjectId); };
+            Grid.SetColumn(posterBox, 2);
+            g.Children.Add(posterBox);
+
+            Action renderSlide = delegate
+            {
+                var item = pool[curIdx];
+                titleTxt.Text = item.Title;
+                metaTxt.Text = string.Format("★ {0}   •   {1}   •   {2}", item.Rating, item.Year, item.SubjectType == 2 ? "Series" : "Movie");
+                ImageLoader.Load(posterImg, item.CoverUrl, 210);
+            };
+            prevBtn.Click += delegate { curIdx = (curIdx - 1 + pool.Count) % pool.Count; renderSlide(); };
+            nextBtn.Click += delegate { curIdx = (curIdx + 1) % pool.Count; renderSlide(); };
+            renderSlide();
+
+            heroCard.Child = g;
+            return heroCard;
+        }
+
         private StackPanel BuildCarouselRow(string title, List<MediaItem> items)
         {
             var sec = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
-            sec.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 12) });
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             int count = Math.Min(16, items.Count);
             for (int i = 0; i < count; i++) row.Children.Add(BuildMediaCard(items[i]));
-            var hScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 0, 6), Content = row };
+
+            var hScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Padding = new Thickness(0, 0, 0, 6),
+                Content = row
+            };
+
+            // IMPORTANT: Nested ScrollViewer steals MouseWheel; forward vertical wheel directly to _moviesScroll!
+            hScroll.PreviewMouseWheel += delegate(object s, MouseWheelEventArgs e)
+            {
+                if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+                {
+                    hScroll.ScrollToHorizontalOffset(hScroll.HorizontalOffset - e.Delta);
+                    e.Handled = true;
+                }
+                else if (_moviesScroll != null)
+                {
+                    _moviesScroll.ScrollToVerticalOffset(_moviesScroll.VerticalOffset - e.Delta * 0.75);
+                    e.Handled = true;
+                }
+            };
+
+            var hdrDp = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var navBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(navBtns, Dock.Right);
+            var btnPrev = MakeDarkButton("◀", delegate { hScroll.ScrollToHorizontalOffset(Math.Max(0, hScroll.HorizontalOffset - 480)); });
+            btnPrev.Padding = new Thickness(9, 4, 9, 4);
+            btnPrev.Margin = new Thickness(0, 0, 6, 0);
+            var btnNext = MakeDarkButton("▶", delegate { hScroll.ScrollToHorizontalOffset(hScroll.HorizontalOffset + 480); });
+            btnNext.Padding = new Thickness(9, 4, 9, 4);
+            navBtns.Children.Add(btnPrev);
+            navBtns.Children.Add(btnNext);
+            hdrDp.Children.Add(navBtns);
+            hdrDp.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+
+            sec.Children.Add(hdrDp);
             sec.Children.Add(hScroll);
             return sec;
         }

@@ -8,6 +8,7 @@ namespace NxlyDesktop
     {
         private const string DllName = "libmpv-2.dll";
         private const int MpvFormatString = 1;
+        private const int MpvFormatFlag = 3;
         private const int MpvFormatInt64 = 4;
         private const int MpvFormatDouble = 5;
 
@@ -47,12 +48,19 @@ namespace NxlyDesktop
         private static extern int mpv_get_property(IntPtr ctx,
             [MarshalAs(UnmanagedType.LPStr)] string name,
             int format,
+            out int data);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern int mpv_get_property(IntPtr ctx,
+            [MarshalAs(UnmanagedType.LPStr)] string name,
+            int format,
             out long data);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         private static extern int mpv_command(IntPtr ctx, IntPtr[] args);
 
         private IntPtr _mpv = IntPtr.Zero;
+        private bool _paused = false;
 
         public MpvPlayer(IntPtr hwnd)
         {
@@ -150,29 +158,38 @@ namespace NxlyDesktop
             }
 
             DoCommand("loadfile", url, "replace");
-            mpv_set_property_string(_mpv, "pause", "no");
+            SetPaused(false);
         }
 
         public void SetPaused(bool paused)
         {
+            _paused = paused;
             if (_mpv != IntPtr.Zero) mpv_set_property_string(_mpv, "pause", paused ? "yes" : "no");
         }
 
         public bool IsPaused()
         {
             if (_mpv == IntPtr.Zero) return false;
-            long val;
-            if (mpv_get_property(_mpv, "pause", MpvFormatInt64, out val) >= 0) return val != 0;
-            return false;
+            int val;
+            if (mpv_get_property(_mpv, "pause", MpvFormatFlag, out val) >= 0)
+            {
+                _paused = (val != 0);
+                return _paused;
+            }
+            return _paused;
         }
 
-        public void TogglePause()
+        public bool TogglePause()
         {
-            SetPaused(!IsPaused());
+            bool next = !IsPaused();
+            SetPaused(next);
+            return next;
         }
 
         public void SeekAbsolute(double seconds)
         {
+            if (_mpv == IntPtr.Zero) return;
+            if (seconds < 0) seconds = 0;
             DoCommand("seek", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), "absolute");
         }
 
@@ -272,8 +289,29 @@ namespace NxlyDesktop
         public bool IsIdle()
         {
             if (_mpv == IntPtr.Zero) return true;
+            int v;
+            return mpv_get_property(_mpv, "core-idle", MpvFormatFlag, out v) >= 0 ? (v != 0) : false;
+        }
+
+        public double GetBufferedAheadSeconds()
+        {
+            if (_mpv == IntPtr.Zero) return 0;
+            double v;
+            return mpv_get_property(_mpv, "demuxer-cache-duration", MpvFormatDouble, out v) >= 0 ? Math.Max(0, v) : 0;
+        }
+
+        public bool IsBuffering()
+        {
+            if (_mpv == IntPtr.Zero) return false;
+            int v;
+            return mpv_get_property(_mpv, "paused-for-cache", MpvFormatFlag, out v) >= 0 ? (v != 0) : false;
+        }
+
+        public int GetBufferingPercent()
+        {
+            if (_mpv == IntPtr.Zero) return 0;
             long v;
-            return mpv_get_property(_mpv, "core-idle", MpvFormatInt64, out v) >= 0 ? (v != 0) : false;
+            return mpv_get_property(_mpv, "cache-buffering-state", MpvFormatInt64, out v) >= 0 ? (int)Math.Max(0, Math.Min(100, v)) : 0;
         }
 
         public void Stop()
