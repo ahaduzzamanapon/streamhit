@@ -3384,6 +3384,19 @@ async def download_beta_apk_endpoint():
         )
     return JSONResponse(status_code=404, content={"message": "APK not found"})
 
+@app.api_route("/download/windows", methods=["GET", "HEAD"])
+@app.api_route("/download/pc", methods=["GET", "HEAD"])
+@app.api_route("/NXLY-Stream-Setup.exe", methods=["GET", "HEAD"])
+async def download_windows_exe_endpoint():
+    exe_path = os.path.join(base_dir, "public", "uploads", "desktop", "NXLY-Stream-Setup.exe")
+    if os.path.exists(exe_path):
+        return FileResponse(
+            path=exe_path,
+            filename="NXLY-Stream-Setup.exe",
+            media_type="application/vnd.microsoft.portable-executable"
+        )
+    return JSONResponse(status_code=404, content={"message": "Windows Desktop installer not found"})
+
 @app.api_route("/sitemap.xml", methods=["GET", "HEAD"])
 async def sitemap_endpoint(request: Request):
     return await seo_engine.master_sitemap_index_endpoint(request)

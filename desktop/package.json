@@ -1,0 +1,57 @@
+{
+  "name": "nxly-stream-desktop",
+  "productName": "NXLY Stream",
+  "version": "1.0.36",
+  "description": "NXLY Stream Desktop App for Windows 10 & 11 — Watch HD Movies, TV Series, Live Sports & Live TV",
+  "main": "main.js",
+  "author": "NXLY Stream",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "dashjs": "^4.7.4",
+    "hls.js": "^1.5.17"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.nxly.stream.desktop",
+    "productName": "NXLY Stream",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NXLY Stream",
+      "artifactName": "NXLY-Stream-Setup.exe"
+    }
+  }
+}
+
