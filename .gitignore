@@ -39,7 +39,9 @@ public/reels/*.mp4
 public/reels/*.png
 public/reels/*.jpg
 
-# Desktop Electron build & binaries
+# Desktop Electron & Native build/binaries
 desktop/node_modules/
 desktop/dist/
+desktop_native/bin/
+desktop_native/dist/
 public/uploads/desktop/*.exe

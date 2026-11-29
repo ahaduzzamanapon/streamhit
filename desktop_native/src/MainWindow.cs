@@ -1,0 +1,1308 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Forms.Integration;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace NxlyDesktop
+{
+    public partial class MainWindow : Window
+    {
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        private readonly bool _smokeTest;
+        private readonly AppLocalState _state;
+        private readonly ApiClient _api;
+
+        private VipStatus _vipStatus = new VipStatus();
+        private AdConfigData _adConfig = new AdConfigData();
+        private DateTime _lastAdUnlockUtc = DateTime.MinValue;
+
+        // Navigation Screens
+        private Grid _rootGrid;
+        private Grid _splashOverlay;
+        private Grid _hubScreen;
+        private Grid _moviesScreen;
+        private Grid _eventsScreen;
+        private Grid _tvScreen;
+        private Grid _searchScreen;
+        private Grid _downloadsScreen;
+        private Grid _accountScreen;
+
+        // Hub Elements
+        private List<Border> _hubCards = new List<Border>();
+        private List<Border> _hubOkPills = new List<Border>();
+        private List<Border> _hubIconCircles = new List<Border>();
+        private int _focusedHubIndex = 0;
+        private TextBlock _clockText;
+        private Button _hubVipBtn;
+        private Button _hubDlBtn;
+
+        // Movies Screen
+        private StackPanel _moviesHomeStack;
+        private WrapPanel _moviesExploreWrap;
+        private ScrollViewer _moviesScroll;
+        private StackPanel _moviesFilterPanel;
+        private ComboBox _cbGenre;
+        private ComboBox _cbYear;
+        private ComboBox _cbSort;
+        private Button _btnMoreMovies;
+        private List<Button> _movieTabBtns = new List<Button>();
+        private string _activeMoviesTab = "home";
+        private bool _moviesLoaded = false;
+        private int _explorePage = 1;
+
+        // Sports Screen
+        private WrapPanel _eventsWrap;
+        private List<SportEventItem> _allSports = new List<SportEventItem>();
+        private string _sportsFilter = "All";
+        private List<Button> _sportsChips = new List<Button>();
+
+        // Live TV Screen
+        private WrapPanel _tvChannelsWrap;
+        private WrapPanel _tvCatWrap;
+        private TextBox _tvSearchBox;
+        private List<TvChannelItem> _allTv = new List<TvChannelItem>();
+        private string _tvCategory = "All";
+
+        // Search Screen
+        private TextBox _searchBox;
+        private WrapPanel _searchRecentWrap;
+        private WrapPanel _searchResultsWrap;
+
+        // Downloads & Account
+        private StackPanel _downloadsStack;
+        private TextBlock _accVipBadge;
+        private TextBlock _accVipTitle;
+        private TextBlock _accMyCode;
+        private TextBlock _accRefCount;
+        private TextBox _claimInput;
+        private TextBlock _claimStatus;
+
+        // Image Memory Cache (keeps RAM tiny & 60fps scrolling)
+        private readonly Dictionary<string, BitmapImage> _imgCache = new Dictionary<string, BitmapImage>();
+
+        // Timers
+        private DispatcherTimer _clockTimer;
+        private DispatcherTimer _heartbeatTimer;
+        private DispatcherTimer _configTimer;
+
+        // Colors
+        private static Color Hex(string h) { return (Color)ColorConverter.ConvertFromString(h); }
+        private static SolidColorBrush BrushHex(string h) { var b = new SolidColorBrush(Hex(h)); b.Freeze(); return b; }
+
+        public MainWindow(bool smokeTest = false)
+        {
+            _smokeTest = smokeTest;
+            _state = StateStore.Load();
+            _api = new ApiClient(_state.DeviceId);
+
+            Title = "NXLY Stream — PC Edition";
+            Width = 1280;
+            Height = 780;
+            MinWidth = 960;
+            MinHeight = 620;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Background = BrushHex("#04060C");
+            Foreground = Brushes.White;
+            FontFamily = new FontFamily("Segoe UI");
+
+            SourceInitialized += delegate
+            {
+                try
+                {
+                    IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                    int dark = 1;
+                    DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+                }
+                catch { }
+            };
+
+            BuildLayout();
+            InitModalsAndPlayer();
+            PreviewKeyDown += MainWindow_PreviewKeyDown;
+            Closing += delegate { CleanupPlayer(); };
+            Loaded += MainWindow_Loaded;
+        }
+
+        private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            // Fast 550ms splash fade
+            var splashTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(550) };
+            splashTimer.Tick += delegate
+            {
+                splashTimer.Stop();
+                _splashOverlay.Visibility = Visibility.Collapsed;
+            };
+            splashTimer.Start();
+
+            // Clock
+            UpdateClock();
+            _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+            _clockTimer.Tick += delegate { UpdateClock(); };
+            _clockTimer.Start();
+
+            // Sync configs in background
+            await SyncAllConfigsAsync();
+            _api.SendHeartbeatFireAndForget("", "", false);
+
+            _heartbeatTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _heartbeatTimer.Tick += delegate { SendCurrentHeartbeat(); };
+            _heartbeatTimer.Start();
+
+            _configTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(25) };
+            _configTimer.Tick += async delegate { await SyncAllConfigsAsync(); };
+            _configTimer.Start();
+
+            if (_smokeTest)
+            {
+                await RunSmokeTestAndExitAsync();
+            }
+        }
+
+        private async Task RunSmokeTestAndExitAsync()
+        {
+            try
+            {
+                var sections = await _api.GetHomeFeedAsync();
+                var mpvTest = new MpvPlayer(_videoSurface.Handle);
+                mpvTest.Dispose();
+                string msg = string.Format("NATIVE_SMOKE_OK hubCards={0} sections={1} refCode={2} mpv=OK deviceId={3}",
+                    _hubCards.Count, sections.Count, _vipStatus.ReferralCode, _state.DeviceId);
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "smoke_result.txt"), msg);
+                Application.Current.Shutdown(0);
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "smoke_result.txt"), "NATIVE_SMOKE_FAIL: " + ex.ToString());
+                Application.Current.Shutdown(1);
+            }
+        }
+
+        private async Task SyncAllConfigsAsync()
+        {
+            try { _vipStatus = await _api.SyncReferralAsync(); UpdateVipUi(); } catch { }
+            try { _adConfig = await _api.GetAdConfigAsync(); } catch { }
+            try
+            {
+                if (!_noticeShownOnce)
+                {
+                    var pop = await _api.GetPopupNoticeAsync();
+                    if (pop != null && pop.Enabled && (!string.IsNullOrEmpty(pop.Title) || !string.IsNullOrEmpty(pop.Message)))
+                    {
+                        _noticeShownOnce = true;
+                        ShowNoticePopup(pop);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private void UpdateClock()
+        {
+            if (_clockText != null) _clockText.Text = DateTime.Now.ToString("hh:mm tt");
+        }
+
+        private void SendCurrentHeartbeat()
+        {
+            bool watching = _playerOverlay != null && _playerOverlay.Visibility == Visibility.Visible;
+            _api.SendHeartbeatFireAndForget(watching ? _playingTitle : "", watching ? _playingDetailPath : "", watching);
+        }
+
+        private void BuildLayout()
+        {
+            _rootGrid = new Grid { Background = BrushHex("#04060C") };
+
+            _hubScreen = BuildHubScreen();
+            _moviesScreen = BuildMoviesScreen();
+            _eventsScreen = BuildEventsScreen();
+            _tvScreen = BuildTvScreen();
+            _searchScreen = BuildSearchScreen();
+            _downloadsScreen = BuildDownloadsScreen();
+            _accountScreen = BuildAccountScreen();
+
+            _moviesScreen.Visibility = Visibility.Collapsed;
+            _eventsScreen.Visibility = Visibility.Collapsed;
+            _tvScreen.Visibility = Visibility.Collapsed;
+            _searchScreen.Visibility = Visibility.Collapsed;
+            _downloadsScreen.Visibility = Visibility.Collapsed;
+            _accountScreen.Visibility = Visibility.Collapsed;
+
+            _rootGrid.Children.Add(_hubScreen);
+            _rootGrid.Children.Add(_moviesScreen);
+            _rootGrid.Children.Add(_eventsScreen);
+            _rootGrid.Children.Add(_tvScreen);
+            _rootGrid.Children.Add(_searchScreen);
+            _rootGrid.Children.Add(_downloadsScreen);
+            _rootGrid.Children.Add(_accountScreen);
+
+            _splashOverlay = BuildSplashOverlay();
+            _rootGrid.Children.Add(_splashOverlay);
+
+            Content = _rootGrid;
+        }
+
+        private Grid BuildSplashOverlay()
+        {
+            var g = new Grid
+            {
+                Background = new RadialGradientBrush(Hex("#0F231D"), Hex("#030509"))
+            };
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            var circle = new Border
+            {
+                Width = 112, Height = 112, CornerRadius = new CornerRadius(56),
+                BorderBrush = BrushHex("#10B981"), BorderThickness = new Thickness(2.5),
+                Background = BrushHex("#1A10B981"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Child = new TextBlock { Text = "▶", FontSize = 44, Foreground = BrushHex("#10B981"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) }
+            };
+            stack.Children.Add(circle);
+            stack.Children.Add(new TextBlock { Text = "NXLY STREAM", FontSize = 30, FontWeight = FontWeights.Black, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 20, 0, 6) });
+            stack.Children.Add(new TextBlock { Text = "Windows 10 & 11 Edition • 4K & Ultra HD", FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = BrushHex("#10B981"), HorizontalAlignment = HorizontalAlignment.Center });
+            g.Children.Add(stack);
+            return g;
+        }
+
+        // ── 1. ANDROID TV HUB (Exact TvPortalScreen.kt Layout) ───────────────
+        private Grid BuildHubScreen()
+        {
+            var g = new Grid
+            {
+                Background = new LinearGradientBrush(Hex("#090D1A"), Hex("#020306"), 90)
+            };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            // Top Bar
+            var topBar = new DockPanel { Margin = new Thickness(44, 26, 44, 10) };
+            var leftBrand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(leftBrand, Dock.Left);
+
+            var logoBox = new Border
+            {
+                Width = 36, Height = 36, CornerRadius = new CornerRadius(10),
+                Background = new LinearGradientBrush(Hex("#10B981"), Hex("#06B6D4"), 45),
+                Child = new TextBlock { Text = "▶", Foreground = BrushHex("#022C22"), FontSize = 17, FontWeight = FontWeights.Black, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) }
+            };
+            leftBrand.Children.Add(logoBox);
+            leftBrand.Children.Add(new TextBlock { Text = "NXLY STREAM", FontSize = 20, FontWeight = FontWeights.Black, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 10, 0) });
+            leftBrand.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Background = BrushHex("#3310B981"), BorderBrush = BrushHex("#8010B981"), BorderThickness = new Thickness(1),
+                Padding = new Thickness(8, 3, 8, 3), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = "DESKTOP EDITION", Foreground = BrushHex("#10B981"), FontSize = 11, FontWeight = FontWeights.Bold }
+            });
+            topBar.Children.Add(leftBrand);
+
+            var rightActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+            DockPanel.SetDock(rightActions, Dock.Right);
+
+            var searchBtn = MakeDarkButton("🔎 Search", delegate { OpenScreen(_searchScreen); });
+            searchBtn.Margin = new Thickness(0, 0, 8, 0);
+            rightActions.Children.Add(searchBtn);
+
+            _hubDlBtn = MakeDarkButton("📥 Downloads", delegate { RefreshDownloadsUi(); OpenScreen(_downloadsScreen); });
+            _hubDlBtn.Margin = new Thickness(0, 0, 8, 0);
+            rightActions.Children.Add(_hubDlBtn);
+
+            _hubVipBtn = MakeDarkButton("👑 Free VIP", delegate { OpenScreen(_accountScreen); });
+            _hubVipBtn.Foreground = BrushHex("#FFD700");
+            _hubVipBtn.BorderBrush = BrushHex("#66FFD700");
+            _hubVipBtn.Margin = new Thickness(0, 0, 14, 0);
+            rightActions.Children.Add(_hubVipBtn);
+
+            _clockText = new TextBlock { Text = "12:00 PM", FontSize = 15, FontWeight = FontWeights.Bold, Foreground = BrushHex("#94A3B8"), VerticalAlignment = VerticalAlignment.Center };
+            rightActions.Children.Add(_clockText);
+            topBar.Children.Add(rightActions);
+
+            Grid.SetRow(topBar, 0);
+            g.Children.Add(topBar);
+
+            // Center Content: 3 Massive Android TV Cards
+            var centerStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(44, 0, 44, 0) };
+            centerStack.Children.Add(new TextBlock { Text = "Select What You Want to Watch", FontSize = 26, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
+            centerStack.Children.Add(new TextBlock { Text = "Navigate with ◀ / ▶ or Mouse and press Enter", FontSize = 14, Foreground = BrushHex("#64748B"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 28) });
+
+            var tilesGrid = new Grid { MaxWidth = 1160 };
+            tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+            tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+            tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var c0 = CreateTvHubCard(0, "Movies & Series", "Thousands of HD Movies, Hollywood, Bollywood & Dubbed Cinema", "CINEMA & SERIES", "#3B82F6", "🎬", "#1E3A8A", "#0F172A", false, delegate { OpenMoviesBrowser(); });
+            Grid.SetColumn(c0, 0);
+            tilesGrid.Children.Add(c0);
+
+            var c1 = CreateTvHubCard(1, "Live Events", "Live Cricket, Football & Global Sports Streaming", "LIVE SPORTS", "#EF4444", "🏏", "#7F1D1D", "#1A0A0A", true, delegate { OpenEventsScreen(); });
+            Grid.SetColumn(c1, 2);
+            tilesGrid.Children.Add(c1);
+
+            var c2 = CreateTvHubCard(2, "Live TV", "All Local & International News, Sports & Entertainment", "LIVE NOW", "#10B981", "📺", "#064E3B", "#09141D", true, delegate { OpenLiveTvScreen(); });
+            Grid.SetColumn(c2, 4);
+            tilesGrid.Children.Add(c2);
+
+            centerStack.Children.Add(tilesGrid);
+            Grid.SetRow(centerStack, 1);
+            g.Children.Add(centerStack);
+
+            // Bottom Remote Key Hints
+            var hints = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 24) };
+            hints.Children.Add(MakeKeyHint("◄ ►", "Select"));
+            hints.Children.Add(MakeKeyHint("ENTER", "Open"));
+            hints.Children.Add(MakeKeyHint("ESC", "Back"));
+            hints.Children.Add(MakeKeyHint("CTRL+K", "Search"));
+            Grid.SetRow(hints, 2);
+            g.Children.Add(hints);
+
+            SetHubFocus(0);
+            return g;
+        }
+
+        private Border CreateTvHubCard(int index, string title, string subtitle, string badge, string badgeHex, string iconChar, string gradTopHex, string gradBotHex, bool isLive, Action onClick)
+        {
+            var card = new Border
+            {
+                Height = 245,
+                CornerRadius = new CornerRadius(22),
+                Padding = new Thickness(24),
+                BorderThickness = new Thickness(1.5),
+                BorderBrush = BrushHex("#14FFFFFF"),
+                Background = new LinearGradientBrush(Hex("#73" + gradTopHex.TrimStart('#')), Hex("#0B101D"), 90),
+                Cursor = Cursors.Hand,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1.0, 1.0),
+                Tag = new string[] { gradTopHex, gradBotHex }
+            };
+
+            var root = new DockPanel();
+
+            // Header row
+            var top = new DockPanel();
+            DockPanel.SetDock(top, Dock.Top);
+
+            var badgeStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            if (isLive)
+            {
+                badgeStack.Children.Add(new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = BrushHex(badgeHex), Margin = new Thickness(0, 0, 6, 0) });
+            }
+            badgeStack.Children.Add(new TextBlock { Text = badge, Foreground = BrushHex(badgeHex), FontSize = 11, FontWeight = FontWeights.Black });
+            var badgeBorder = new Border
+            {
+                CornerRadius = new CornerRadius(99),
+                Background = BrushHex("#33" + badgeHex.TrimStart('#')),
+                BorderBrush = BrushHex("#80" + badgeHex.TrimStart('#')),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 4, 10, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = badgeStack
+            };
+            DockPanel.SetDock(badgeBorder, Dock.Left);
+            top.Children.Add(badgeBorder);
+
+            var iconCircle = new Border
+            {
+                Width = 46, Height = 46, CornerRadius = new CornerRadius(23),
+                Background = BrushHex("#14FFFFFF"),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Child = new TextBlock { Text = iconChar, FontSize = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            };
+            DockPanel.SetDock(iconCircle, Dock.Right);
+            top.Children.Add(iconCircle);
+            root.Children.Add(top);
+
+            // Bottom content
+            var bot = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            DockPanel.SetDock(bot, Dock.Bottom);
+            bot.Children.Add(new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
+            bot.Children.Add(new TextBlock { Text = subtitle, FontSize = 13, Foreground = BrushHex("#94A3B8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 12) });
+
+            var okPill = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                Background = BrushHex("#10B981"),
+                Padding = new Thickness(12, 6, 12, 6),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Visibility = Visibility.Hidden,
+                Child = new TextBlock { Text = "▶ Click or Press Enter", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = BrushHex("#022C22") }
+            };
+            bot.Children.Add(okPill);
+            root.Children.Add(bot);
+
+            card.Child = root;
+            card.MouseEnter += delegate { SetHubFocus(index); };
+            card.MouseLeftButtonUp += delegate { onClick(); };
+
+            _hubCards.Add(card);
+            _hubOkPills.Add(okPill);
+            _hubIconCircles.Add(iconCircle);
+            return card;
+        }
+
+        private void SetHubFocus(int idx)
+        {
+            _focusedHubIndex = idx;
+            for (int i = 0; i < _hubCards.Count; i++)
+            {
+                bool active = (i == idx);
+                var card = _hubCards[i];
+                var grads = (string[])card.Tag;
+                var scale = (ScaleTransform)card.RenderTransform;
+                scale.ScaleX = active ? 1.04 : 1.0;
+                scale.ScaleY = active ? 1.04 : 1.0;
+                card.BorderThickness = new Thickness(active ? 3.0 : 1.5);
+                card.BorderBrush = active ? BrushHex("#10B981") : BrushHex("#14FFFFFF");
+                card.Background = new LinearGradientBrush(
+                    Hex((active ? "#F0" : "#73") + grads[0].TrimStart('#')),
+                    Hex(active ? grads[1] : "#0B101D"), 90);
+                _hubOkPills[i].Visibility = active ? Visibility.Visible : Visibility.Hidden;
+                _hubIconCircles[i].Background = active ? BrushHex("#10B981") : BrushHex("#14FFFFFF");
+            }
+        }
+
+        private StackPanel MakeKeyHint(string key, string desc)
+        {
+            var s = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            s.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Background = BrushHex("#1FFFFFFF"), BorderBrush = BrushHex("#33FFFFFF"), BorderThickness = new Thickness(1),
+                Padding = new Thickness(8, 2, 8, 2),
+                Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Brushes.White }
+            });
+            s.Children.Add(new TextBlock { Text = desc, FontSize = 12, Foreground = BrushHex("#64748B"), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            return s;
+        }
+
+        // ── 2. MOVIES & SERIES SCREEN ────────────────────────────────────────
+        private Grid BuildMoviesScreen()
+        {
+            var g = new Grid { Background = BrushHex("#04060C") };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var rightTabs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            string[] tabs = new string[] { "home:Trending Home", "1:Movies", "2:TV Series", "7:Anime" };
+            foreach (string t in tabs)
+            {
+                string[] parts = t.Split(':');
+                string key = parts[0];
+                string lbl = parts[1];
+                var btn = MakeTabPill(lbl, key == "home");
+                btn.Tag = key;
+                btn.Click += delegate { SwitchMoviesTab(key); };
+                _movieTabBtns.Add(btn);
+                rightTabs.Children.Add(btn);
+            }
+            var srch = MakeDarkButton("🔎 Search", delegate { OpenScreen(_searchScreen); });
+            srch.Margin = new Thickness(8, 0, 0, 0);
+            rightTabs.Children.Add(srch);
+
+            var hdr = MakeSubHeader("CINEMA & SERIES", "HD Movies, Web Series & Dubbed Content", rightTabs);
+            g.Children.Add(hdr);
+
+            var bodyStack = new StackPanel();
+            _moviesFilterPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16), Visibility = Visibility.Collapsed };
+            _cbGenre = MakeCombo(new string[] { "All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Horror", "Romance", "Sci-Fi", "Thriller" });
+            _cbYear = MakeCombo(new string[] { "All", "2026", "2025", "2024", "2023" });
+            _cbSort = MakeCombo(new string[] { "recommend", "hottest", "latest", "rating" });
+            _moviesFilterPanel.Children.Add(_cbGenre);
+            _moviesFilterPanel.Children.Add(_cbYear);
+            _moviesFilterPanel.Children.Add(_cbSort);
+            _moviesFilterPanel.Children.Add(MakeGreenButton("Apply", async delegate { await LoadExploreGridAsync(true); }));
+            bodyStack.Children.Add(_moviesFilterPanel);
+
+            _moviesHomeStack = new StackPanel();
+            bodyStack.Children.Add(_moviesHomeStack);
+
+            _moviesExploreWrap = new WrapPanel { Visibility = Visibility.Collapsed };
+            bodyStack.Children.Add(_moviesExploreWrap);
+
+            _btnMoreMovies = MakeDarkButton("Load More", async delegate { await LoadExploreGridAsync(false); });
+            _btnMoreMovies.Visibility = Visibility.Collapsed;
+            _btnMoreMovies.HorizontalAlignment = HorizontalAlignment.Center;
+            _btnMoreMovies.Margin = new Thickness(0, 14, 0, 14);
+            bodyStack.Children.Add(_btnMoreMovies);
+
+            _moviesScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 18, 28, 28), Content = bodyStack };
+            Grid.SetRow(_moviesScroll, 1);
+            g.Children.Add(_moviesScroll);
+            return g;
+        }
+
+        private async void OpenMoviesBrowser()
+        {
+            OpenScreen(_moviesScreen);
+            if (!_moviesLoaded) await LoadMoviesHomeAsync();
+        }
+
+        private async void SwitchMoviesTab(string tab)
+        {
+            _activeMoviesTab = tab;
+            foreach (var b in _movieTabBtns) StyleTabPill(b, (string)b.Tag == tab);
+            bool isHome = (tab == "home");
+            _moviesHomeStack.Visibility = isHome ? Visibility.Visible : Visibility.Collapsed;
+            _moviesFilterPanel.Visibility = isHome ? Visibility.Collapsed : Visibility.Visible;
+            _moviesExploreWrap.Visibility = isHome ? Visibility.Collapsed : Visibility.Visible;
+            _btnMoreMovies.Visibility = Visibility.Collapsed;
+            if (isHome) { if (!_moviesLoaded) await LoadMoviesHomeAsync(); }
+            else await LoadExploreGridAsync(true);
+        }
+
+        private async Task LoadMoviesHomeAsync()
+        {
+            _moviesHomeStack.Children.Clear();
+            _moviesHomeStack.Children.Add(new TextBlock { Text = "Loading catalog...", Foreground = BrushHex("#64748B"), Margin = new Thickness(0, 20, 0, 0) });
+            try
+            {
+                var sections = await _api.GetHomeFeedAsync();
+                _moviesLoaded = true;
+                _moviesHomeStack.Children.Clear();
+
+                if (_state.WatchHistory.Count > 0)
+                {
+                    var histItems = new List<MediaItem>();
+                    foreach (var h in _state.WatchHistory)
+                    {
+                        histItems.Add(new MediaItem { SubjectId = h.SubjectId, DetailPath = h.DetailPath, Title = h.Title, CoverUrl = h.CoverUrl, Rating = h.IsSeries ? ("S" + h.SeasonNum + "E" + h.EpisodeNum) : "Resume", Year = "History" });
+                    }
+                    _moviesHomeStack.Children.Add(BuildCarouselRow("🕒 Continue Watching", histItems));
+                }
+
+                int maxSec = Math.Min(10, sections.Count);
+                for (int i = 0; i < maxSec; i++)
+                {
+                    _moviesHomeStack.Children.Add(BuildCarouselRow(sections[i].Title, sections[i].Subjects));
+                }
+            }
+            catch (Exception ex)
+            {
+                _moviesHomeStack.Children.Clear();
+                _moviesHomeStack.Children.Add(new TextBlock { Text = "Error: " + ex.Message, Foreground = BrushHex("#EF4444") });
+            }
+        }
+
+        private StackPanel BuildCarouselRow(string title, List<MediaItem> items)
+        {
+            var sec = new StackPanel { Margin = new Thickness(0, 0, 0, 22) };
+            sec.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            int count = Math.Min(16, items.Count);
+            for (int i = 0; i < count; i++) row.Children.Add(BuildMediaCard(items[i]));
+            var hScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = row };
+            sec.Children.Add(hScroll);
+            return sec;
+        }
+
+        private async Task LoadExploreGridAsync(bool reset)
+        {
+            if (reset)
+            {
+                _explorePage = 1;
+                _moviesExploreWrap.Children.Clear();
+            }
+            int typeVal;
+            int.TryParse(_activeMoviesTab, out typeVal);
+            if (typeVal == 0) typeVal = 1;
+            string genre = Convert.ToString(_cbGenre.SelectedItem ?? "All");
+            string year = Convert.ToString(_cbYear.SelectedItem ?? "All");
+            string sort = Convert.ToString(_cbSort.SelectedItem ?? "recommend");
+            try
+            {
+                var items = await _api.FilterCatalogAsync(_explorePage, typeVal, genre, year, sort);
+                foreach (var it in items) _moviesExploreWrap.Children.Add(BuildMediaCard(it));
+                _explorePage++;
+                _btnMoreMovies.Visibility = items.Count >= 18 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch { }
+        }
+
+        private Border BuildMediaCard(MediaItem item)
+        {
+            var card = new Border
+            {
+                Width = 158,
+                CornerRadius = new CornerRadius(12),
+                Background = BrushHex("#0F1524"),
+                BorderBrush = BrushHex("#14FFFFFF"),
+                BorderThickness = new Thickness(1.5),
+                Margin = new Thickness(0, 0, 12, 12),
+                Cursor = Cursors.Hand
+            };
+            var stack = new StackPanel();
+            var imgGrid = new Grid { Height = 216, Background = BrushHex("#0B101D"), ClipToBounds = true };
+            var img = new Image { Stretch = Stretch.UniformToFill };
+            LoadImageAsync(img, item.CoverUrl);
+            imgGrid.Children.Add(img);
+            imgGrid.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(5), Background = BrushHex("#D9020408"),
+                Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6),
+                Child = new TextBlock { Text = "★ " + item.Rating, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#FFD700") }
+            });
+            stack.Children.Add(imgGrid);
+
+            var meta = new StackPanel { Margin = new Thickness(9, 8, 9, 9) };
+            meta.Children.Add(new TextBlock { Text = item.Title, FontSize = 12.5, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
+            meta.Children.Add(new TextBlock { Text = item.Year + " • " + (item.SubjectType == 2 ? "Series" : "Movie"), FontSize = 11, Foreground = BrushHex("#64748B"), Margin = new Thickness(0, 2, 0, 0) });
+            stack.Children.Add(meta);
+            card.Child = stack;
+
+            card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); };
+            card.MouseLeave += delegate { card.BorderBrush = BrushHex("#14FFFFFF"); };
+            card.MouseLeftButtonUp += delegate { OpenDetailsModal(item.DetailPath, item.SubjectId); };
+            return card;
+        }
+
+        // ── 3. LIVE EVENTS SCREEN ────────────────────────────────────────────
+        private Grid BuildEventsScreen()
+        {
+            var g = new Grid { Background = BrushHex("#020408") };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            string[] filters = new string[] { "All", "Live Now", "Cricket", "Football" };
+            foreach (string f in filters)
+            {
+                string flt = f;
+                var b = MakeTabPill(f, f == "All");
+                b.Tag = flt;
+                b.Click += delegate { _sportsFilter = flt; RenderEventsGrid(); };
+                _sportsChips.Add(b);
+                right.Children.Add(b);
+            }
+            var refBtn = MakeDarkButton("🔄 Refresh", async delegate { await LoadEventsAsync(true); });
+            refBtn.Margin = new Thickness(8, 0, 0, 0);
+            right.Children.Add(refBtn);
+
+            g.Children.Add(MakeSubHeader("LIVE & UPCOMING EVENTS", "Live Cricket, Football & Global Sports Streaming", right));
+
+            _eventsWrap = new WrapPanel();
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 18, 28, 28), Content = _eventsWrap };
+            Grid.SetRow(scroll, 1);
+            g.Children.Add(scroll);
+            return g;
+        }
+
+        private async void OpenEventsScreen()
+        {
+            OpenScreen(_eventsScreen);
+            if (_allSports.Count == 0) await LoadEventsAsync(false);
+        }
+
+        private async Task LoadEventsAsync(bool force)
+        {
+            _eventsWrap.Children.Clear();
+            _eventsWrap.Children.Add(new TextBlock { Text = "Loading live sports matches...", Foreground = BrushHex("#94A3B8") });
+            try
+            {
+                _allSports = await _api.GetLiveSportsAsync(force);
+                RenderEventsGrid();
+            }
+            catch (Exception ex)
+            {
+                _eventsWrap.Children.Clear();
+                _eventsWrap.Children.Add(new TextBlock { Text = "Error: " + ex.Message, Foreground = BrushHex("#EF4444") });
+            }
+        }
+
+        private void RenderEventsGrid()
+        {
+            foreach (var b in _sportsChips) StyleTabPill(b, (string)b.Tag == _sportsFilter);
+            _eventsWrap.Children.Clear();
+
+            foreach (var ev in _allSports)
+            {
+                string hay = (ev.League + " " + ev.Title).ToLower();
+                if (_sportsFilter == "Live Now" && !ev.IsLive) continue;
+                if (_sportsFilter == "Cricket" && !(hay.Contains("cricket") || hay.Contains("ipl") || hay.Contains("t20") || hay.Contains("odi") || hay.Contains("test") || hay.Contains("vs"))) continue;
+                if (_sportsFilter == "Football" && !(hay.Contains("football") || hay.Contains("soccer") || hay.Contains("epl") || hay.Contains("fc") || hay.Contains("uefa"))) continue;
+
+                var evCopy = ev;
+                var card = new Border
+                {
+                    Width = 360, CornerRadius = new CornerRadius(14), Padding = new Thickness(16),
+                    Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1.5),
+                    Margin = new Thickness(0, 0, 14, 14), Cursor = Cursors.Hand
+                };
+                var st = new StackPanel();
+                var top = new DockPanel();
+                var lg = new TextBlock { Text = evCopy.League, FontSize = 11.5, Foreground = BrushHex("#94A3B8"), VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(lg, Dock.Left);
+                top.Children.Add(lg);
+
+                var statusPill = new Border
+                {
+                    CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right,
+                    Background = evCopy.IsLive ? BrushHex("#38EF4444") : BrushHex("#2038BDF8"),
+                    Child = new TextBlock { Text = evCopy.IsLive ? "LIVE NOW" : evCopy.MatchTime, FontSize = 10, FontWeight = FontWeights.Black, Foreground = evCopy.IsLive ? BrushHex("#EF4444") : BrushHex("#38BDF8") }
+                };
+                DockPanel.SetDock(statusPill, Dock.Right);
+                top.Children.Add(statusPill);
+                st.Children.Add(top);
+
+                st.Children.Add(new TextBlock { Text = evCopy.Title, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 12), TextWrapping = TextWrapping.Wrap });
+
+                var foot = new DockPanel();
+                var srvTxt = new TextBlock { Text = evCopy.Servers.Count + " Server(s) Available", FontSize = 11.5, Foreground = BrushHex("#10B981"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(srvTxt, Dock.Left);
+                foot.Children.Add(srvTxt);
+                var playDot = new Border
+                {
+                    Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = BrushHex("#1E293B"), HorizontalAlignment = HorizontalAlignment.Right,
+                    Child = new TextBlock { Text = "▶", FontSize = 11, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                };
+                DockPanel.SetDock(playDot, Dock.Right);
+                foot.Children.Add(playDot);
+                st.Children.Add(foot);
+
+                card.Child = st;
+                card.MouseEnter += delegate { card.BorderBrush = BrushHex("#EF4444"); card.Background = BrushHex("#1E1424"); playDot.Background = BrushHex("#EF4444"); };
+                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#14FFFFFF"); card.Background = BrushHex("#0F1524"); playDot.Background = BrushHex("#1E293B"); };
+                card.MouseLeftButtonUp += delegate { OnPickLiveServers(evCopy.Title, evCopy.Servers); };
+                _eventsWrap.Children.Add(card);
+            }
+            if (_eventsWrap.Children.Count == 0)
+            {
+                _eventsWrap.Children.Add(new TextBlock { Text = "No live sports matches found.", Foreground = BrushHex("#64748B") });
+            }
+        }
+
+        // ── 4. LIVE TV SCREEN ────────────────────────────────────────────────
+        private Grid BuildTvScreen()
+        {
+            var g = new Grid { Background = BrushHex("#04060C") };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _tvSearchBox = new TextBox { Width = 200, Padding = new Thickness(10, 6, 10, 6), Background = BrushHex("#0F1524"), Foreground = Brushes.White, BorderBrush = BrushHex("#22FFFFFF"), CaretBrush = Brushes.White, Margin = new Thickness(0, 0, 8, 0) };
+            _tvSearchBox.TextChanged += delegate { RenderTvGrid(); };
+            right.Children.Add(_tvSearchBox);
+            right.Children.Add(MakeDarkButton("🔄 Refresh", async delegate { await LoadTvAsync(true); }));
+
+            g.Children.Add(MakeSubHeader("LIVE TV CHANNELS", "Bangla, Sports, News, Movies & Kids TV", right));
+
+            var stack = new StackPanel();
+            _tvCatWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+            stack.Children.Add(_tvCatWrap);
+            _tvChannelsWrap = new WrapPanel();
+            stack.Children.Add(_tvChannelsWrap);
+
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 18, 28, 28), Content = stack };
+            Grid.SetRow(scroll, 1);
+            g.Children.Add(scroll);
+            return g;
+        }
+
+        private async void OpenLiveTvScreen()
+        {
+            OpenScreen(_tvScreen);
+            if (_allTv.Count == 0) await LoadTvAsync(false);
+        }
+
+        private async Task LoadTvAsync(bool force)
+        {
+            _tvChannelsWrap.Children.Clear();
+            _tvChannelsWrap.Children.Add(new TextBlock { Text = "Loading Live TV channels...", Foreground = BrushHex("#94A3B8") });
+            try
+            {
+                _allTv = await _api.GetLiveTvAsync(force);
+                var cats = new List<string> { "All" };
+                foreach (var c in _allTv)
+                {
+                    if (!string.IsNullOrEmpty(c.Category) && !cats.Contains(c.Category)) cats.Add(c.Category);
+                }
+                _tvCatWrap.Children.Clear();
+                foreach (string cat in cats)
+                {
+                    string catCopy = cat;
+                    var b = MakeTabPill(cat, cat == _tvCategory);
+                    b.Click += delegate { _tvCategory = catCopy; RenderTvCatChips(cats); RenderTvGrid(); };
+                    _tvCatWrap.Children.Add(b);
+                }
+                RenderTvGrid();
+            }
+            catch (Exception ex)
+            {
+                _tvChannelsWrap.Children.Clear();
+                _tvChannelsWrap.Children.Add(new TextBlock { Text = "Error: " + ex.Message, Foreground = BrushHex("#EF4444") });
+            }
+        }
+
+        private void RenderTvCatChips(List<string> cats)
+        {
+            foreach (Button b in _tvCatWrap.Children) StyleTabPill(b, Convert.ToString(b.Content) == _tvCategory);
+        }
+
+        private void RenderTvGrid()
+        {
+            _tvChannelsWrap.Children.Clear();
+            string q = (_tvSearchBox.Text ?? "").Trim().ToLower();
+            foreach (var ch in _allTv)
+            {
+                if (_tvCategory != "All" && !string.Equals(ch.Category, _tvCategory, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.IsNullOrEmpty(q) && !ch.Name.ToLower().Contains(q)) continue;
+
+                var chCopy = ch;
+                var card = new Border
+                {
+                    Width = 172, CornerRadius = new CornerRadius(14), Padding = new Thickness(14),
+                    Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1.5),
+                    Margin = new Thickness(0, 0, 12, 12), Cursor = Cursors.Hand
+                };
+                var st = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                var logoBox = new Border { Width = 62, Height = 62, CornerRadius = new CornerRadius(10), Background = BrushHex("#0BFFFFFF"), Padding = new Thickness(6), HorizontalAlignment = HorizontalAlignment.Center };
+                var img = new Image { Stretch = Stretch.Uniform };
+                LoadImageAsync(img, chCopy.Logo);
+                logoBox.Child = img;
+                st.Children.Add(logoBox);
+                st.Children.Add(new TextBlock { Text = chCopy.Name, FontSize = 13.5, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 10, 0, 3), TextTrimming = TextTrimming.CharacterEllipsis });
+                st.Children.Add(new TextBlock { Text = chCopy.Category, FontSize = 11, Foreground = BrushHex("#10B981"), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center });
+                card.Child = st;
+
+                card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#0B1E1A"); };
+                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#14FFFFFF"); card.Background = BrushHex("#0F1524"); };
+                card.MouseLeftButtonUp += delegate { OnPickLiveServers(chCopy.Name, chCopy.Servers); };
+                _tvChannelsWrap.Children.Add(card);
+            }
+        }
+
+        // ── 5. SEARCH, 6. DOWNLOADS, 7. ACCOUNT SCREENS ──────────────────────
+        private Grid BuildSearchScreen()
+        {
+            var g = new Grid { Background = BrushHex("#04060C") };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.Children.Add(MakeSubHeader("SEARCH CATALOG", "Search any movie, series, or anime", null));
+
+            var stack = new StackPanel();
+            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+            var goBtn = MakeGreenButton("Search", async delegate { await ExecuteSearchAsync(); });
+            DockPanel.SetDock(goBtn, Dock.Right);
+            goBtn.Margin = new Thickness(10, 0, 0, 0);
+            bar.Children.Add(goBtn);
+
+            _searchBox = new TextBox { Padding = new Thickness(14, 10, 14, 10), FontSize = 14, Background = BrushHex("#0F1524"), Foreground = Brushes.White, BorderBrush = BrushHex("#22FFFFFF"), CaretBrush = Brushes.White };
+            _searchBox.KeyDown += async delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) await ExecuteSearchAsync(); };
+            bar.Children.Add(_searchBox);
+            stack.Children.Add(bar);
+
+            _searchRecentWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+            stack.Children.Add(_searchRecentWrap);
+            RefreshRecentSearchUi();
+
+            _searchResultsWrap = new WrapPanel();
+            stack.Children.Add(_searchResultsWrap);
+
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 18, 28, 28), Content = stack };
+            Grid.SetRow(scroll, 1);
+            g.Children.Add(scroll);
+            return g;
+        }
+
+        private async Task ExecuteSearchAsync()
+        {
+            string q = (_searchBox.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(q)) return;
+            _state.SearchHistory.RemoveAll(x => x.Equals(q, StringComparison.OrdinalIgnoreCase));
+            _state.SearchHistory.Insert(0, q);
+            if (_state.SearchHistory.Count > 12) _state.SearchHistory.RemoveRange(12, _state.SearchHistory.Count - 12);
+            StateStore.Save(_state);
+            RefreshRecentSearchUi();
+
+            _searchResultsWrap.Children.Clear();
+            _searchResultsWrap.Children.Add(new TextBlock { Text = "Searching...", Foreground = BrushHex("#94A3B8") });
+            try
+            {
+                var list = await _api.SearchCatalogAsync(q);
+                _searchResultsWrap.Children.Clear();
+                if (list.Count == 0) _searchResultsWrap.Children.Add(new TextBlock { Text = "No results found.", Foreground = BrushHex("#64748B") });
+                else foreach (var it in list) _searchResultsWrap.Children.Add(BuildMediaCard(it));
+            }
+            catch (Exception ex)
+            {
+                _searchResultsWrap.Children.Clear();
+                _searchResultsWrap.Children.Add(new TextBlock { Text = "Error: " + ex.Message, Foreground = BrushHex("#EF4444") });
+            }
+        }
+
+        private void RefreshRecentSearchUi()
+        {
+            _searchRecentWrap.Children.Clear();
+            foreach (string kw in _state.SearchHistory)
+            {
+                string kwCopy = kw;
+                var b = MakeTabPill("🕒 " + kw, false);
+                b.Click += async delegate { _searchBox.Text = kwCopy; await ExecuteSearchAsync(); };
+                _searchRecentWrap.Children.Add(b);
+            }
+        }
+
+        private Grid BuildDownloadsScreen()
+        {
+            var g = new Grid { Background = BrushHex("#04060C") };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var openDir = MakeDarkButton("📂 Open Folder", delegate { Process.Start("explorer.exe", StateStore.DownloadsDir); });
+            g.Children.Add(MakeSubHeader("OFFLINE DOWNLOADS", "Saved in: " + StateStore.DownloadsDir, openDir));
+
+            _downloadsStack = new StackPanel();
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(28, 18, 28, 28), Content = _downloadsStack };
+            Grid.SetRow(scroll, 1);
+            g.Children.Add(scroll);
+            RefreshDownloadsUi();
+            return g;
+        }
+
+        private void RefreshDownloadsUi()
+        {
+            Dispatcher.Invoke(delegate
+            {
+                _downloadsStack.Children.Clear();
+                if (_state.Downloads.Count == 0)
+                {
+                    _downloadsStack.Children.Add(new TextBlock { Text = "No downloads yet. Open any Movie or Series to download MP4!", Foreground = BrushHex("#64748B") });
+                    return;
+                }
+                foreach (var dl in _state.Downloads)
+                {
+                    var dlCopy = dl;
+                    var row = new Border { Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14), Margin = new Thickness(0, 0, 0, 10) };
+                    var dp = new DockPanel();
+                    var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                    DockPanel.SetDock(btns, Dock.Right);
+                    if (dlCopy.Status == "completed" && File.Exists(dlCopy.FilePath))
+                    {
+                        var playBtn = MakeGreenButton("▶ Play Offline", delegate { PlayUrlDirectly(dlCopy.Title + " (Offline)", dlCopy.FilePath, "", null, false); });
+                        playBtn.Margin = new Thickness(0, 0, 8, 0);
+                        btns.Children.Add(playBtn);
+                    }
+                    btns.Children.Add(MakeDarkButton("Delete", delegate
+                    {
+                        try { if (File.Exists(dlCopy.FilePath)) File.Delete(dlCopy.FilePath); } catch { }
+                        _state.Downloads.Remove(dlCopy);
+                        StateStore.Save(_state);
+                        RefreshDownloadsUi();
+                    }));
+                    dp.Children.Add(btns);
+
+                    var info = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
+                    info.Children.Add(new TextBlock { Text = dlCopy.Title + " (" + dlCopy.Quality + ")", FontSize = 14, FontWeight = FontWeights.Bold });
+                    string stTxt = dlCopy.Status == "completed" ? "✅ Ready Offline" : (dlCopy.Status == "failed" ? "⚠️ " + dlCopy.Error : string.Format("⬇ {0}%", dlCopy.Progress));
+                    info.Children.Add(new TextBlock { Text = stTxt, FontSize = 12, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 3, 0, 4) });
+                    if (dlCopy.Status == "downloading")
+                    {
+                        info.Children.Add(new ProgressBar { Value = dlCopy.Progress, Maximum = 100, Height = 6, Foreground = BrushHex("#10B981"), Background = BrushHex("#1E293B") });
+                    }
+                    dp.Children.Add(info);
+                    row.Child = dp;
+                    _downloadsStack.Children.Add(row);
+                }
+            });
+        }
+
+        private Grid BuildAccountScreen()
+        {
+            var g = new Grid { Background = BrushHex("#04060C") };
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var syncBtn = MakeDarkButton("🔄 Sync VIP", async delegate { await SyncAllConfigsAsync(); });
+            g.Children.Add(MakeSubHeader("VIP PASS & ACCOUNT", "Ad-Free VIP status synced with NXLY Server", syncBtn));
+
+            var grid = new Grid { Margin = new Thickness(28, 22, 28, 28), VerticalAlignment = VerticalAlignment.Top };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // Left VIP Card
+            var leftCard = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(22), Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#55FFD700"), BorderThickness = new Thickness(1.5) };
+            var ls = new StackPanel();
+            _accVipBadge = new TextBlock { Text = "FREE PLAN", FontSize = 11, FontWeight = FontWeights.Black, Foreground = BrushHex("#FFD700") };
+            ls.Children.Add(_accVipBadge);
+            _accVipTitle = new TextBlock { Text = "Unlock 3-Day Ad-Free VIP", FontSize = 20, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 6, 0, 6) };
+            ls.Children.Add(_accVipTitle);
+            ls.Children.Add(new TextBlock { Text = "Share your code or send this code to Admin to unlock VIP:", FontSize = 12.5, Foreground = BrushHex("#94A3B8"), TextWrapping = TextWrapping.Wrap });
+
+            var codeBox = new Border { CornerRadius = new CornerRadius(10), Background = BrushHex("#55000000"), BorderBrush = BrushHex("#44FFD700"), BorderThickness = new Thickness(1), Padding = new Thickness(14), Margin = new Thickness(0, 14, 0, 12) };
+            var cdp = new DockPanel();
+            var cpBtn = MakeGreenButton("📋 Copy", delegate { if (!string.IsNullOrEmpty(_vipStatus.ReferralCode)) Clipboard.SetText(_vipStatus.ReferralCode); });
+            DockPanel.SetDock(cpBtn, Dock.Right);
+            cdp.Children.Add(cpBtn);
+            _accMyCode = new TextBlock { Text = "------", FontFamily = new FontFamily("Consolas"), FontSize = 24, FontWeight = FontWeights.Black, Foreground = BrushHex("#FFD700"), VerticalAlignment = VerticalAlignment.Center };
+            cdp.Children.Add(_accMyCode);
+            codeBox.Child = cdp;
+            ls.Children.Add(codeBox);
+
+            _accRefCount = new TextBlock { Text = "Total Friends Invited: 0", FontSize = 12.5, Foreground = BrushHex("#94A3B8") };
+            ls.Children.Add(_accRefCount);
+            leftCard.Child = ls;
+            Grid.SetColumn(leftCard, 0);
+            grid.Children.Add(leftCard);
+
+            // Right Claim + Telemetry Card
+            var rightCard = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(22), Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1) };
+            var rs = new StackPanel();
+            rs.Children.Add(new TextBlock { Text = "🎁 Claim Friend's Code", FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 6) });
+            var claimDp = new DockPanel();
+            var claimBtn = MakeGreenButton("Claim VIP", async delegate
+            {
+                string c = (_claimInput.Text ?? "").Trim().ToUpper();
+                if (c.Length < 4) { _claimStatus.Text = "Enter valid 6-digit code."; return; }
+                string r = await _api.ClaimReferralAsync(c);
+                _claimStatus.Text = r.StartsWith("OK:") ? r.Substring(3) : r.Substring(4);
+                _claimStatus.Foreground = r.StartsWith("OK:") ? BrushHex("#10B981") : BrushHex("#EF4444");
+                await SyncAllConfigsAsync();
+            });
+            DockPanel.SetDock(claimBtn, Dock.Right);
+            claimBtn.Margin = new Thickness(10, 0, 0, 0);
+            claimDp.Children.Add(claimBtn);
+            _claimInput = new TextBox { Padding = new Thickness(10, 8, 10, 8), FontSize = 14, FontFamily = new FontFamily("Consolas"), Background = BrushHex("#060913"), Foreground = Brushes.White, BorderBrush = BrushHex("#22FFFFFF"), CaretBrush = Brushes.White };
+            claimDp.Children.Add(_claimInput);
+            rs.Children.Add(claimDp);
+
+            _claimStatus = new TextBlock { Text = "", FontSize = 12.5, Margin = new Thickness(0, 8, 0, 14), TextWrapping = TextWrapping.Wrap };
+            rs.Children.Add(_claimStatus);
+
+            rs.Children.Add(new TextBlock { Text = "💻 Windows Device Telemetry", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#10B981"), Margin = new Thickness(0, 8, 0, 6) });
+            rs.Children.Add(new TextBlock { Text = "Model: " + _api.DeviceModel, FontSize = 12, Foreground = BrushHex("#CBD5E1") });
+            rs.Children.Add(new TextBlock { Text = "OS: " + _api.OsVersion, FontSize = 12, Foreground = BrushHex("#CBD5E1") });
+            rs.Children.Add(new TextBlock { Text = "App: " + _api.AppVersionLabel, FontSize = 12, Foreground = BrushHex("#CBD5E1") });
+            rs.Children.Add(new TextBlock { Text = "ID: " + _state.DeviceId, FontSize = 11.5, Foreground = BrushHex("#64748B") });
+            rightCard.Child = rs;
+            Grid.SetColumn(rightCard, 2);
+            grid.Children.Add(rightCard);
+
+            Grid.SetRow(grid, 1);
+            g.Children.Add(grid);
+            return g;
+        }
+
+        private void UpdateVipUi()
+        {
+            if (_vipStatus == null) return;
+            _accMyCode.Text = _vipStatus.ReferralCode;
+            _accRefCount.Text = "Total Friends Invited: " + _vipStatus.TotalReferrals;
+            if (_vipStatus.IsPremium)
+            {
+                _hubVipBtn.Content = string.Format("👑 VIP ({0}d)", _vipStatus.DaysLeft);
+                _accVipBadge.Text = string.Format("👑 VIP ACTIVE ({0} DAYS LEFT)", _vipStatus.DaysLeft);
+                _accVipTitle.Text = "Ad-Free VIP Experience Active";
+            }
+            else
+            {
+                _hubVipBtn.Content = _vipStatus.ReferralCode != "------" ? "CODE: " + _vipStatus.ReferralCode : "👑 Free VIP";
+                _accVipBadge.Text = "FREE PLAN";
+                _accVipTitle.Text = "Unlock 3-Day Ad-Free VIP";
+            }
+        }
+
+        // ── NAVIGATION & UI FACTORIES ────────────────────────────────────────
+        private void OpenScreen(Grid target)
+        {
+            _hubScreen.Visibility = Visibility.Collapsed;
+            _moviesScreen.Visibility = Visibility.Collapsed;
+            _eventsScreen.Visibility = Visibility.Collapsed;
+            _tvScreen.Visibility = Visibility.Collapsed;
+            _searchScreen.Visibility = Visibility.Collapsed;
+            _downloadsScreen.Visibility = Visibility.Collapsed;
+            _accountScreen.Visibility = Visibility.Collapsed;
+            target.Visibility = Visibility.Visible;
+        }
+
+        private Border MakeSubHeader(string title, string sub, UIElement rightEl)
+        {
+            var border = new Border { Background = BrushHex("#060913"), BorderBrush = BrushHex("#12FFFFFF"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(28, 14, 28, 14) };
+            var dp = new DockPanel();
+            var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(left, Dock.Left);
+            var back = MakeDarkButton("← Hub", delegate { OpenScreen(_hubScreen); });
+            back.Margin = new Thickness(0, 0, 14, 0);
+            left.Children.Add(back);
+            var ts = new StackPanel();
+            ts.Children.Add(new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeights.Black });
+            ts.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = BrushHex("#94A3B8") });
+            left.Children.Add(ts);
+            dp.Children.Add(left);
+
+            if (rightEl != null)
+            {
+                DockPanel.SetDock(rightEl, Dock.Right);
+                var wrap = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+                wrap.Children.Add(rightEl);
+                dp.Children.Add(wrap);
+            }
+            border.Child = dp;
+            Grid.SetRow(border, 0);
+            return border;
+        }
+
+        private static ControlTemplate BuildFlatButtonTemplate(double radius)
+        {
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
+
+            var cpFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+            cpFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cpFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            borderFactory.AppendChild(cpFactory);
+
+            var tpl = new ControlTemplate(typeof(Button));
+            tpl.VisualTree = borderFactory;
+            return tpl;
+        }
+
+        private Button MakeDarkButton(string text, RoutedEventHandler onClick)
+        {
+            var b = new Button
+            {
+                Content = text, Background = BrushHex("#14FFFFFF"), Foreground = BrushHex("#E2E8F0"),
+                BorderBrush = BrushHex("#24FFFFFF"), BorderThickness = new Thickness(1),
+                Padding = new Thickness(13, 7, 13, 7), FontSize = 12.5, FontWeight = FontWeights.SemiBold,
+                Cursor = Cursors.Hand, Template = BuildFlatButtonTemplate(8)
+            };
+            b.MouseEnter += delegate { b.Background = BrushHex("#2410B981"); b.BorderBrush = BrushHex("#10B981"); };
+            b.MouseLeave += delegate { b.Background = BrushHex("#14FFFFFF"); b.BorderBrush = BrushHex("#24FFFFFF"); };
+            b.Click += onClick;
+            return b;
+        }
+
+        private Button MakeGreenButton(string text, RoutedEventHandler onClick)
+        {
+            var b = new Button
+            {
+                Content = text, Background = BrushHex("#10B981"), Foreground = BrushHex("#022C22"),
+                BorderBrush = BrushHex("#10B981"), BorderThickness = new Thickness(0),
+                Padding = new Thickness(15, 8, 15, 8), FontSize = 12.5, FontWeight = FontWeights.Bold,
+                Cursor = Cursors.Hand, Template = BuildFlatButtonTemplate(8)
+            };
+            b.MouseEnter += delegate { b.Background = BrushHex("#34D399"); };
+            b.MouseLeave += delegate { b.Background = BrushHex("#10B981"); };
+            b.Click += onClick;
+            return b;
+        }
+
+        private Button MakeTabPill(string text, bool active)
+        {
+            var b = new Button
+            {
+                Content = text, Padding = new Thickness(13, 6, 13, 6), FontSize = 12, FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
+                Template = BuildFlatButtonTemplate(99)
+            };
+            StyleTabPill(b, active);
+            return b;
+        }
+
+        private void StyleTabPill(Button b, bool active)
+        {
+            b.Background = active ? BrushHex("#10B981") : BrushHex("#0F1524");
+            b.Foreground = active ? BrushHex("#022C22") : BrushHex("#94A3B8");
+            b.BorderBrush = active ? BrushHex("#10B981") : BrushHex("#18FFFFFF");
+        }
+
+        private ComboBox MakeCombo(string[] items)
+        {
+            var cb = new ComboBox { Width = 130, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 5, 8, 5) };
+            foreach (string it in items) cb.Items.Add(it);
+            cb.SelectedIndex = 0;
+            return cb;
+        }
+
+        private void LoadImageAsync(Image target, string url)
+        {
+            if (string.IsNullOrEmpty(url)) return;
+            BitmapImage cached;
+            if (_imgCache.TryGetValue(url, out cached))
+            {
+                target.Source = cached;
+                return;
+            }
+            Task.Run(delegate
+            {
+                try
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(url, UriKind.Absolute);
+                    bmp.DecodePixelWidth = 175;
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(delegate
+                    {
+                        if (_imgCache.Count < 350) _imgCache[url] = bmp;
+                        target.Source = bmp;
+                    }));
+                }
+                catch { }
+            });
+        }
+
+        private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && e.Key == Key.K)
+            {
+                OpenScreen(_searchScreen);
+                _searchBox.Focus();
+                e.Handled = true;
+                return;
+            }
+
+            if (_playerOverlay != null && _playerOverlay.Visibility == Visibility.Visible)
+            {
+                if (e.Key == Key.Escape) { ClosePlayer(); e.Handled = true; }
+                else if (e.Key == Key.Space) { TogglePausePlayer(); e.Handled = true; }
+                else if (e.Key == Key.Right && _mpv != null) { _mpv.SeekRelative(10); e.Handled = true; }
+                else if (e.Key == Key.Left && _mpv != null) { _mpv.SeekRelative(-10); e.Handled = true; }
+                else if (e.Key == Key.F) { ToggleFullscreen(); e.Handled = true; }
+                return;
+            }
+
+            if (e.Key == Key.Escape)
+            {
+                if (_pickerOverlay.Visibility == Visibility.Visible) { _pickerOverlay.Visibility = Visibility.Collapsed; e.Handled = true; }
+                else if (_detailsOverlay.Visibility == Visibility.Visible) { _detailsOverlay.Visibility = Visibility.Collapsed; e.Handled = true; }
+                else if (_hubScreen.Visibility != Visibility.Visible) { OpenScreen(_hubScreen); e.Handled = true; }
+                return;
+            }
+
+            if (_hubScreen.Visibility == Visibility.Visible && _detailsOverlay.Visibility != Visibility.Visible)
+            {
+                if (e.Key == Key.Right) { SetHubFocus((_focusedHubIndex + 1) % 3); e.Handled = true; }
+                else if (e.Key == Key.Left) { SetHubFocus((_focusedHubIndex + 2) % 3); e.Handled = true; }
+                else if (e.Key == Key.Enter)
+                {
+                    if (_focusedHubIndex == 0) OpenMoviesBrowser();
+                    else if (_focusedHubIndex == 1) OpenEventsScreen();
+                    else OpenLiveTvScreen();
+                    e.Handled = true;
+                }
+            }
+        }
+    }
+}
+

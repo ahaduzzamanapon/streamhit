@@ -889,91 +889,51 @@
         <div class="main-card">
             <div class="card-top-shine"></div>
 
-            <!-- Big Glowing Download Button -->
-            <a href="/app.apk" class="btn-download-big" id="primary-dl-btn">
-                <i class="fa-brands fa-android btn-icon-pulse"></i>
-                <div class="btn-content">
-                    <span class="btn-primary-text" id="dl-title-text">ডাউনলোড করুন (Download APK)</span>
-                    <span class="btn-secondary-text">👉 ফোন ও অ্যান্ড্রয়েড টিভির জন্য সরাসরি ডাউনলোড</span>
-                </div>
-                <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
-            </a>
+            <!-- 3 Uniform Platform Download Buttons (Same Color & Same Design) -->
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <!-- 1. Android Phone -->
+                <a href="/app.apk" class="btn-download-big dl-btn-trigger" id="primary-dl-btn">
+                    <i class="fa-brands fa-android btn-icon-pulse"></i>
+                    <div class="btn-content">
+                        <span class="btn-primary-text" id="dl-title-text">Android Phone (v1.0.36)</span>
+                        <span class="btn-secondary-text">👉 অ্যান্ড্রয়েড মোবাইলের জন্য সরাসরি ডাউনলোড (APK • ১৫ MB)</span>
+                    </div>
+                    <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
+                </a>
+
+                <!-- 2. Android / Google TV -->
+                <a href="/download/tv" class="btn-download-big dl-btn-trigger" title="Download Android TV / Google TV APK">
+                    <i class="fa-solid fa-tv btn-icon-pulse"></i>
+                    <div class="btn-content">
+                        <span class="btn-primary-text">Android / Google TV</span>
+                        <span class="btn-secondary-text">👉 স্মার্ট টিভি ও টিভি বক্সের রিমোট ফ্রেন্ডলি অ্যাপ (APK)</span>
+                    </div>
+                    <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
+                </a>
+
+                <!-- 3. Desktop / Laptop (Windows 10 & 11) -->
+                <a href="/download/windows" class="btn-download-big dl-btn-trigger" id="windows-dl-btn" title="Download Windows 10 & 11 Desktop App (.exe)">
+                    <i class="fa-brands fa-windows btn-icon-pulse"></i>
+                    <div class="btn-content">
+                        <span class="btn-primary-text">Desktop / Laptop (Windows 10 & 11)</span>
+                        <span class="btn-secondary-text">👉 পিসি ও ল্যাপটপের জন্য অফিসিয়াল EXE অ্যাপ (Movies, Live Sports & TV)</span>
+                    </div>
+                    <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
+                </a>
+            </div>
 
             <!-- Download Triggered Success Banner -->
             <div id="download-alert">
                 <strong><i class="fa-solid fa-circle-check"></i> ডাউনলোড শুরু হয়েছে!</strong><br>
-                ফাইলটি সেভ হওয়ার পর ওপেন করে ইন্সটল করুন। কোনো সমস্যা হলে নিচের ৩টি সহজ ধাপ দেখুন 👇
+                ফাইলটি সেভ হওয়ার পর ওপেন করে ইন্সটল করুন। পিসিতে <em>"Windows protected your PC"</em> দেখালে <strong>More info → Run anyway</strong> চাপুন 👇
             </div>
 
             <!-- Specs Grid -->
             <div class="specs-grid">
                 <div class="spec-item"><i class="fa-solid fa-microchip"></i> <span id="ver-badge">ভার্সন 1.0.36</span></div>
-                <div class="spec-item"><i class="fa-solid fa-file-zipper"></i> সাইজ: মাত্র ১৫ MB</div>
-                <div class="spec-item"><i class="fa-solid fa-mobile-screen"></i> Android Phone & Google TV</div>
+                <div class="spec-item"><i class="fa-solid fa-mobile-screen"></i> Android Phone & TV</div>
+                <div class="spec-item"><i class="fa-brands fa-windows"></i> Windows 10 & 11 PC</div>
                 <div class="spec-item"><i class="fa-solid fa-shield-halved"></i> ১০০% নিরাপদ ও অফিসিয়াল</div>
-            </div>
-
-            <!-- Alternate Action Download Buttons Grid -->
-            <div class="download-actions-grid">
-                <!-- 1. Android TV / Google TV -->
-                <a href="/download/tv" class="action-dl-card card-tv" title="Download Android TV / Google TV APK">
-                    <div class="action-icon-box">
-                        <i class="fa-solid fa-tv"></i>
-                    </div>
-                    <div class="action-info">
-                        <span class="action-title">Android / Google TV</span>
-                        <span class="action-desc">স্মার্ট টিভি ও রিমোট ফ্রেন্ডলি</span>
-                    </div>
-                    <i class="fa-solid fa-arrow-down-to-line action-arrow"></i>
-                </a>
-
-                <!-- 2. Mirror Server 2 -->
-                <a href="/uploads/apks/NXLY-Stream.apk" class="action-dl-card card-mirror" title="Download from Mirror Server 2">
-                    <div class="action-icon-box">
-                        <i class="fa-solid fa-cloud-arrow-down"></i>
-                    </div>
-                    <div class="action-info">
-                        <span class="action-title">Mirror Server 2</span>
-                        <span class="action-desc">সরাসরি ডাইরেক্ট ডাউনলোড</span>
-                    </div>
-                    <i class="fa-solid fa-arrow-down-to-line action-arrow"></i>
-                </a>
-
-                <!-- 3. Beta Edition -->
-                <a href="/download/beta" class="action-dl-card card-beta" title="Download Beta Edition APK">
-                    <div class="action-icon-box">
-                        <i class="fa-solid fa-flask"></i>
-                    </div>
-                    <div class="action-info">
-                        <span class="action-title">Beta Edition</span>
-                        <span class="action-desc">আর্লি এক্সেস ও নতুন ফিচার</span>
-                    </div>
-                    <i class="fa-solid fa-arrow-down-to-line action-arrow"></i>
-                </a>
-
-                <!-- 4. Fast Direct Mirror -->
-                <a href="/app.apk" class="action-dl-card card-direct" title="Download Standard Phone APK">
-                    <div class="action-icon-box">
-                        <i class="fa-solid fa-bolt"></i>
-                    </div>
-                    <div class="action-info">
-                        <span class="action-title">Fast Server 1</span>
-                        <span class="action-desc">হাই-স্পিড অল্টারনেটিভ লিংক</span>
-                    </div>
-                    <i class="fa-solid fa-arrow-down-to-line action-arrow"></i>
-                </a>
-
-                <!-- 5. Windows 10 & 11 PC / Laptop App -->
-                <a href="/download/windows" class="action-dl-card card-tv" style="grid-column: 1 / -1; border-color: rgba(0, 198, 255, 0.35); background: linear-gradient(135deg, rgba(0, 198, 255, 0.1), rgba(1, 100, 255, 0.08));" title="Download Windows 10 & 11 Desktop App (.exe)">
-                    <div class="action-icon-box" style="background: rgba(0, 198, 255, 0.18); color: #00C6FF;">
-                        <i class="fa-brands fa-windows"></i>
-                    </div>
-                    <div class="action-info">
-                        <span class="action-title">Windows 10 & 11 (PC / Laptop App)</span>
-                        <span class="action-desc">কম্পিউটার ও ল্যাপটপের জন্য অফিসিয়াল EXE অ্যাপ (Movies, Live Sports & TV)</span>
-                    </div>
-                    <i class="fa-solid fa-arrow-down-to-line action-arrow"></i>
-                </a>
             </div>
         </div>
 
@@ -1099,6 +1059,11 @@
             </div>
 
             <div class="faq-row">
+                <div class="faq-question"><i class="fa-solid fa-chevron-right"></i> পিসিতে "Windows protected your PC" লেখা আসলে কী করবো?</div>
+                <div class="faq-answer">অফিসিয়াল প্লে স্টোর/মাইক্রোসফট স্টোরের বাইরের যেকোনো নতুন Windows .exe ফাইলে এটি দেখায়। পপ-আপটির বাম পাশে <strong>More info</strong>-তে ক্লিক করে নিচে থাকা <strong>Run anyway</strong> বাটনে চাপলেই অ্যাপ ইন্সটল হয়ে যাবে। এটি ১০০% নিরাপদ।</div>
+            </div>
+
+            <div class="faq-row">
                 <div class="faq-question"><i class="fa-solid fa-chevron-right"></i> Android 10, 11 বা 15 ফোনে কি চলবে?</div>
                 <div class="faq-answer">হ্যাঁ, Nxly Stream Android অ্যাপটিতে ইউনিভার্সাল SSL সিকিউরিটি ও অফলাইন সিডিএন ক্যাশিং রয়েছে, ফলে Android 8 থেকে 15 পর্যন্ত যেকোনো ফোনে স্মুথ চলবে।</div>
             </div>
@@ -1182,7 +1147,9 @@
                 }
             }
 
-            if (primaryBtn) primaryBtn.addEventListener("click", handleDownloadClick);
+            document.querySelectorAll(".dl-btn-trigger").forEach(btn => {
+                btn.addEventListener("click", handleDownloadClick);
+            });
             if (stickyBtn) stickyBtn.addEventListener("click", handleDownloadClick);
 
             // Fetch dynamic version if available
@@ -1193,7 +1160,7 @@
                         const ver = res.version.versionName || "1.0.30";
                         const url = res.version.apkUrl || "/uploads/apks/NXLY-Stream.apk";
                         if (verBadge) verBadge.textContent = "ভার্সন " + ver;
-                        if (dlTitleText) dlTitleText.textContent = "ডাউনলোড করুন (v" + ver + ")";
+                        if (dlTitleText) dlTitleText.textContent = "Android Phone (v" + ver + ")";
                         if (primaryBtn) primaryBtn.href = url;
                         if (stickyBtn) stickyBtn.href = url;
                     }
