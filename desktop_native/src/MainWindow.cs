@@ -750,25 +750,42 @@ namespace NxlyDesktop
             int curIdx = 0;
             var heroCard = new Border
             {
-                Height = 250,
+                Height = 278,
                 CornerRadius = new CornerRadius(16),
                 Margin = new Thickness(0, 0, 0, 24),
-                BorderBrush = BrushHex("#24FFFFFF"),
+                BorderBrush = BrushHex("#28FFFFFF"),
                 BorderThickness = new Thickness(1),
-                Background = new LinearGradientBrush(Hex("#14223E"), Hex("#090E1B"), 25),
-                Padding = new Thickness(28, 22, 28, 22)
+                Background = BrushHex("#080D19")
             };
 
-            var g = new Grid();
+            var root = new Grid();
+            ImageLoader.ApplyRoundedClip(root, 15);
+
+            // Atmospheric faded ambient backdrop + dark cinema vignette
+            var bgImg = new Image { Stretch = Stretch.UniformToFill, Opacity = 0.24 };
+            root.Children.Add(bgImg);
+            var vignette = new Border
+            {
+                Background = new LinearGradientBrush(
+                    new GradientStopCollection
+                    {
+                        new GradientStop(Hex("#FA060A14"), 0.0),
+                        new GradientStop(Hex("#CC0A1121"), 0.55),
+                        new GradientStop(Hex("#EA060A14"), 1.0)
+                    }, 0)
+            };
+            root.Children.Add(vignette);
+
+            var g = new Grid { Margin = new Thickness(28, 22, 28, 22) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(168) });
 
             var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var badgeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
             badgeRow.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(5), Background = BrushHex("#2810B981"), BorderBrush = BrushHex("#8010B981"), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5), Background = BrushHex("#3010B981"), BorderBrush = BrushHex("#8010B981"), BorderThickness = new Thickness(1),
                 Padding = new Thickness(9, 3, 9, 3), Margin = new Thickness(0, 0, 10, 0),
                 Child = new TextBlock { Text = "FEATURED SPOTLIGHT", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#10B981") }
             });
@@ -776,31 +793,47 @@ namespace NxlyDesktop
             badgeRow.Children.Add(metaTxt);
             left.Children.Add(badgeRow);
 
-            var titleTxt = new TextBlock { Text = "", FontSize = 26, FontWeight = FontWeights.Black, TextWrapping = TextWrapping.Wrap, MaxHeight = 76, TextTrimming = TextTrimming.CharacterEllipsis };
+            var titleTxt = new TextBlock { Text = "", FontSize = 27, FontWeight = FontWeights.Black, TextWrapping = TextWrapping.Wrap, MaxHeight = 76, TextTrimming = TextTrimming.CharacterEllipsis };
             left.Children.Add(titleTxt);
 
-            var subTxt = new TextBlock { Text = "Stream in Full HD or switch dubbing language inside Details & Player.", FontSize = 13, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 8, 0, 16) };
+            var subTxt = new TextBlock { Text = "Ultra HD stream with multi-language dubbing & custom subtitle support.", FontSize = 13, Foreground = BrushHex("#CBD5E1"), Margin = new Thickness(0, 8, 0, 16) };
             left.Children.Add(subTxt);
 
-            var btnRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var btnRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var watchBtn = MakeGreenButton("▶  Watch Now", delegate { OpenDetailsModal(pool[curIdx].DetailPath, pool[curIdx].SubjectId); });
-            watchBtn.Padding = new Thickness(18, 9, 18, 9);
-            watchBtn.Margin = new Thickness(0, 0, 10, 0);
+            watchBtn.Padding = new Thickness(20, 10, 20, 10);
+            watchBtn.Margin = new Thickness(0, 0, 12, 0);
             btnRow.Children.Add(watchBtn);
 
             var prevBtn = MakeDarkButton("◀", null);
-            prevBtn.Padding = new Thickness(11, 8, 11, 8);
+            prevBtn.Padding = new Thickness(11, 9, 11, 9);
             prevBtn.Margin = new Thickness(0, 0, 6, 0);
             var nextBtn = MakeDarkButton("▶", null);
-            nextBtn.Padding = new Thickness(11, 8, 11, 8);
+            nextBtn.Padding = new Thickness(11, 9, 11, 9);
+            nextBtn.Margin = new Thickness(0, 0, 12, 0);
             btnRow.Children.Add(prevBtn);
             btnRow.Children.Add(nextBtn);
+
+            var dotsPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var dots = new List<Border>();
+            for (int i = 0; i < pool.Count; i++)
+            {
+                var d = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = BrushHex("#38FFFFFF"), Margin = new Thickness(0, 0, 6, 0) };
+                dots.Add(d);
+                dotsPanel.Children.Add(d);
+            }
+            btnRow.Children.Add(dotsPanel);
             left.Children.Add(btnRow);
 
             Grid.SetColumn(left, 0);
             g.Children.Add(left);
 
-            var posterBox = new Border { Width = 152, Height = 206, CornerRadius = new CornerRadius(12), Background = BrushHex("#0E1526"), BorderBrush = BrushHex("#28FFFFFF"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+            var posterBox = new Border
+            {
+                Width = 160, Height = 230, CornerRadius = new CornerRadius(12),
+                Background = BrushHex("#0E1526"), BorderBrush = BrushHex("#4410B981"), BorderThickness = new Thickness(1.5),
+                Cursor = Cursors.Hand
+            };
             var posterGrid = new Grid();
             ImageLoader.ApplyRoundedClip(posterGrid, 11);
             var posterImg = new Image { Stretch = Stretch.UniformToFill };
@@ -809,19 +842,37 @@ namespace NxlyDesktop
             posterBox.MouseLeftButtonUp += delegate { OpenDetailsModal(pool[curIdx].DetailPath, pool[curIdx].SubjectId); };
             Grid.SetColumn(posterBox, 2);
             g.Children.Add(posterBox);
+            root.Children.Add(g);
 
             Action renderSlide = delegate
             {
                 var item = pool[curIdx];
                 titleTxt.Text = item.Title;
                 metaTxt.Text = string.Format("★ {0}   •   {1}   •   {2}", item.Rating, item.Year, item.SubjectType == 2 ? "Series" : "Movie");
-                ImageLoader.Load(posterImg, item.CoverUrl, 210);
+                for (int i = 0; i < dots.Count; i++)
+                {
+                    dots[i].Width = (i == curIdx) ? 20 : 8;
+                    dots[i].Background = (i == curIdx) ? BrushHex("#10B981") : BrushHex("#38FFFFFF");
+                }
+                ImageLoader.Load(bgImg, item.CoverUrl, 120);
+                ImageLoader.Load(posterImg, item.CoverUrl, 220);
             };
             prevBtn.Click += delegate { curIdx = (curIdx - 1 + pool.Count) % pool.Count; renderSlide(); };
             nextBtn.Click += delegate { curIdx = (curIdx + 1) % pool.Count; renderSlide(); };
             renderSlide();
 
-            heroCard.Child = g;
+            var autoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+            autoTimer.Tick += delegate
+            {
+                if (_moviesScreen.Visibility == Visibility.Visible && _activeMoviesTab == "home" && _detailsOverlay.Visibility != Visibility.Visible)
+                {
+                    curIdx = (curIdx + 1) % pool.Count;
+                    renderSlide();
+                }
+            };
+            autoTimer.Start();
+
+            heroCard.Child = root;
             return heroCard;
         }
 
@@ -897,16 +948,18 @@ namespace NxlyDesktop
         {
             var card = new Border
             {
-                Width = 164,
+                Width = 166,
                 CornerRadius = new CornerRadius(12),
-                Background = BrushHex("#0F1524"),
-                BorderBrush = BrushHex("#16FFFFFF"),
+                Background = BrushHex("#0D1322"),
+                BorderBrush = BrushHex("#1AFFFFFF"),
                 BorderThickness = new Thickness(1.5),
-                Margin = new Thickness(0, 0, 14, 14),
-                Cursor = Cursors.Hand
+                Margin = new Thickness(0, 4, 14, 12),
+                Cursor = Cursors.Hand,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1.0, 1.0)
             };
             var stack = new StackPanel();
-            var imgGrid = new Grid { Height = 224, Background = BrushHex("#131C31") };
+            var imgGrid = new Grid { Height = 232, Background = BrushHex("#131C31") };
             ImageLoader.ApplyRoundedClip(imgGrid, 10);
 
             var phTxt = new TextBlock
@@ -926,22 +979,57 @@ namespace NxlyDesktop
             ImageLoader.Load(img, item.CoverUrl, 210, phTxt);
             imgGrid.Children.Add(img);
 
+            // Bottom dark vignette inside poster for smooth transition
             imgGrid.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(5), Background = BrushHex("#D9020408"),
+                Height = 54,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Background = new LinearGradientBrush(Colors.Transparent, Hex("#D90D1322"), 90)
+            });
+
+            // Top-left Type badge
+            bool isSeries = (item.SubjectType == 2);
+            imgGrid.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Background = isSeries ? BrushHex("#CC059669") : BrushHex("#CC1D4ED8"),
+                Padding = new Thickness(6, 2, 6, 2),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(7),
+                Child = new TextBlock { Text = isSeries ? "SERIES" : "MOVIE", FontSize = 9.5, FontWeight = FontWeights.Black, Foreground = Brushes.White }
+            });
+
+            // Top-right Rating pill
+            imgGrid.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(5), Background = BrushHex("#E6060913"),
+                BorderBrush = BrushHex("#55FFD700"), BorderThickness = new Thickness(1),
                 Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7),
-                Child = new TextBlock { Text = "★ " + item.Rating, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#FFD700") }
+                Child = new TextBlock { Text = "★ " + item.Rating, FontSize = 10, FontWeight = FontWeights.Bold, Foreground = BrushHex("#FFD700") }
             });
             stack.Children.Add(imgGrid);
 
-            var meta = new StackPanel { Margin = new Thickness(10, 9, 10, 10) };
+            var meta = new StackPanel { Margin = new Thickness(10, 8, 10, 10) };
             meta.Children.Add(new TextBlock { Text = item.Title, FontSize = 12.5, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            meta.Children.Add(new TextBlock { Text = item.Year + " • " + (item.SubjectType == 2 ? "Series" : "Movie"), FontSize = 11, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 2, 0, 0) });
+            meta.Children.Add(new TextBlock { Text = item.Year + "  •  " + (isSeries ? "Series" : "Movie"), FontSize = 11, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 2, 0, 0) });
             stack.Children.Add(meta);
             card.Child = stack;
 
-            card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#131E33"); };
-            card.MouseLeave += delegate { card.BorderBrush = BrushHex("#16FFFFFF"); card.Background = BrushHex("#0F1524"); };
+            card.MouseEnter += delegate
+            {
+                var sc = (ScaleTransform)card.RenderTransform;
+                sc.ScaleX = 1.03; sc.ScaleY = 1.03;
+                card.BorderBrush = BrushHex("#10B981");
+                card.Background = BrushHex("#141F38");
+            };
+            card.MouseLeave += delegate
+            {
+                var sc = (ScaleTransform)card.RenderTransform;
+                sc.ScaleX = 1.0; sc.ScaleY = 1.0;
+                card.BorderBrush = BrushHex("#1AFFFFFF");
+                card.Background = BrushHex("#0D1322");
+            };
             card.MouseLeftButtonUp += delegate { OpenDetailsModal(item.DetailPath, item.SubjectId); };
             return card;
         }
@@ -1013,46 +1101,60 @@ namespace NxlyDesktop
                 if (_sportsFilter == "Football" && !(hay.Contains("football") || hay.Contains("soccer") || hay.Contains("epl") || hay.Contains("fc") || hay.Contains("uefa"))) continue;
 
                 var evCopy = ev;
+                string accentHex = evCopy.IsLive ? "#EF4444" : "#38BDF8";
                 var card = new Border
                 {
-                    Width = 360, CornerRadius = new CornerRadius(14), Padding = new Thickness(16),
-                    Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1.5),
+                    Width = 368, CornerRadius = new CornerRadius(14),
+                    Background = BrushHex("#0D1322"), BorderBrush = BrushHex("#1CFFFFFF"), BorderThickness = new Thickness(1.5),
                     Margin = new Thickness(0, 0, 14, 14), Cursor = Cursors.Hand
                 };
-                var st = new StackPanel();
+                var outerStack = new StackPanel();
+                outerStack.Children.Add(new Border
+                {
+                    Height = 3, CornerRadius = new CornerRadius(14, 14, 0, 0),
+                    Background = BrushHex(accentHex), Margin = new Thickness(12, 0, 12, 0)
+                });
+
+                var st = new StackPanel { Margin = new Thickness(16, 13, 16, 15) };
                 var top = new DockPanel();
-                var lg = new TextBlock { Text = evCopy.League, FontSize = 11.5, Foreground = BrushHex("#94A3B8"), VerticalAlignment = VerticalAlignment.Center };
+                var lg = new Border
+                {
+                    CornerRadius = new CornerRadius(5), Background = BrushHex("#14FFFFFF"), Padding = new Thickness(8, 3, 8, 3),
+                    Child = new TextBlock { Text = evCopy.League, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = BrushHex("#CBD5E1") }
+                };
                 DockPanel.SetDock(lg, Dock.Left);
                 top.Children.Add(lg);
 
                 var statusPill = new Border
                 {
-                    CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right,
+                    CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 3, 8, 3), HorizontalAlignment = HorizontalAlignment.Right,
                     Background = evCopy.IsLive ? BrushHex("#38EF4444") : BrushHex("#2038BDF8"),
-                    Child = new TextBlock { Text = evCopy.IsLive ? "LIVE NOW" : evCopy.MatchTime, FontSize = 10, FontWeight = FontWeights.Black, Foreground = evCopy.IsLive ? BrushHex("#EF4444") : BrushHex("#38BDF8") }
+                    BorderBrush = BrushHex("#55" + accentHex.TrimStart('#')), BorderThickness = new Thickness(1),
+                    Child = new TextBlock { Text = evCopy.IsLive ? "● LIVE NOW" : evCopy.MatchTime, FontSize = 10, FontWeight = FontWeights.Black, Foreground = BrushHex(accentHex) }
                 };
                 DockPanel.SetDock(statusPill, Dock.Right);
                 top.Children.Add(statusPill);
                 st.Children.Add(top);
 
-                st.Children.Add(new TextBlock { Text = evCopy.Title, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 12), TextWrapping = TextWrapping.Wrap });
+                st.Children.Add(new TextBlock { Text = evCopy.Title, FontSize = 15.5, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 12, 0, 14), TextWrapping = TextWrapping.Wrap, MinHeight = 42 });
 
                 var foot = new DockPanel();
-                var srvTxt = new TextBlock { Text = evCopy.Servers.Count + " Server(s) Available", FontSize = 11.5, Foreground = BrushHex("#10B981"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                var srvTxt = new TextBlock { Text = evCopy.Servers.Count + " Server(s) Available", FontSize = 11.5, Foreground = BrushHex("#94A3B8"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(srvTxt, Dock.Left);
                 foot.Children.Add(srvTxt);
-                var playDot = new Border
+                var watchPill = new Border
                 {
-                    Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = BrushHex("#1E293B"), HorizontalAlignment = HorizontalAlignment.Right,
-                    Child = new TextBlock { Text = "▶", FontSize = 11, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                    CornerRadius = new CornerRadius(7), Background = BrushHex("#1E293B"), Padding = new Thickness(11, 5, 11, 5), HorizontalAlignment = HorizontalAlignment.Right,
+                    Child = new TextBlock { Text = "▶ Watch", FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White }
                 };
-                DockPanel.SetDock(playDot, Dock.Right);
-                foot.Children.Add(playDot);
+                DockPanel.SetDock(watchPill, Dock.Right);
+                foot.Children.Add(watchPill);
                 st.Children.Add(foot);
+                outerStack.Children.Add(st);
 
-                card.Child = st;
-                card.MouseEnter += delegate { card.BorderBrush = BrushHex("#EF4444"); card.Background = BrushHex("#1E1424"); playDot.Background = BrushHex("#EF4444"); };
-                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#14FFFFFF"); card.Background = BrushHex("#0F1524"); playDot.Background = BrushHex("#1E293B"); };
+                card.Child = outerStack;
+                card.MouseEnter += delegate { card.BorderBrush = BrushHex(accentHex); card.Background = BrushHex("#141C30"); watchPill.Background = BrushHex("#10B981"); ((TextBlock)watchPill.Child).Foreground = BrushHex("#022C22"); };
+                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#1CFFFFFF"); card.Background = BrushHex("#0D1322"); watchPill.Background = BrushHex("#1E293B"); ((TextBlock)watchPill.Child).Foreground = Brushes.White; };
                 card.MouseLeftButtonUp += delegate { OnPickLiveServers(evCopy.Title, evCopy.Servers); };
                 _eventsWrap.Children.Add(card);
             }
@@ -1192,39 +1294,62 @@ namespace NxlyDesktop
                 var chCopy = ch;
                 var card = new Border
                 {
-                    Width = 176, CornerRadius = new CornerRadius(12), Padding = new Thickness(14),
-                    Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#16FFFFFF"), BorderThickness = new Thickness(1.5),
-                    Margin = new Thickness(0, 0, 12, 12), Cursor = Cursors.Hand
+                    Width = 178, CornerRadius = new CornerRadius(14), Padding = new Thickness(14),
+                    Background = BrushHex("#0D1322"), BorderBrush = BrushHex("#1CFFFFFF"), BorderThickness = new Thickness(1.5),
+                    Margin = new Thickness(0, 4, 12, 12), Cursor = Cursors.Hand,
+                    RenderTransformOrigin = new Point(0.5, 0.5),
+                    RenderTransform = new ScaleTransform(1.0, 1.0)
                 };
-                var st = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                var cardStack = new StackPanel();
+                var topRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                var livePill = new Border
+                {
+                    CornerRadius = new CornerRadius(4), Background = BrushHex("#22EF4444"), Padding = new Thickness(6, 2, 6, 2),
+                    Child = new TextBlock { Text = "● LIVE", FontSize = 9, FontWeight = FontWeights.Black, Foreground = BrushHex("#EF4444") }
+                };
+                DockPanel.SetDock(livePill, Dock.Left);
+                topRow.Children.Add(livePill);
+                if (chCopy.Servers.Count > 1)
+                {
+                    var srvPill = new Border
+                    {
+                        CornerRadius = new CornerRadius(4), Background = BrushHex("#18FFFFFF"), Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right,
+                        Child = new TextBlock { Text = chCopy.Servers.Count + " srv", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = BrushHex("#94A3B8") }
+                    };
+                    DockPanel.SetDock(srvPill, Dock.Right);
+                    topRow.Children.Add(srvPill);
+                }
+                cardStack.Children.Add(topRow);
 
+                var st = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
                 var logoBox = new Border
                 {
-                    Width = 66, Height = 66, CornerRadius = new CornerRadius(12),
-                    Background = BrushHex("#182236"), BorderBrush = BrushHex("#1AFFFFFF"), BorderThickness = new Thickness(1),
+                    Width = 70, Height = 70, CornerRadius = new CornerRadius(14),
+                    Background = BrushHex("#17233B"), BorderBrush = BrushHex("#24FFFFFF"), BorderThickness = new Thickness(1),
                     Padding = new Thickness(7), HorizontalAlignment = HorizontalAlignment.Center
                 };
                 var logoGrid = new Grid();
-                ImageLoader.ApplyRoundedClip(logoGrid, 8);
+                ImageLoader.ApplyRoundedClip(logoGrid, 10);
                 string init = chCopy.Name.Length >= 2 ? chCopy.Name.Substring(0, 2).ToUpper() : "TV";
-                var initTxt = new TextBlock { Text = init, FontSize = 18, FontWeight = FontWeights.Black, Foreground = BrushHex("#10B981"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                var initTxt = new TextBlock { Text = init, FontSize = 19, FontWeight = FontWeights.Black, Foreground = BrushHex("#10B981"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 logoGrid.Children.Add(initTxt);
                 var img = new Image { Stretch = Stretch.Uniform };
-                ImageLoader.Load(img, chCopy.Logo, 120, initTxt);
+                ImageLoader.Load(img, chCopy.Logo, 130, initTxt);
                 logoGrid.Children.Add(img);
                 logoBox.Child = logoGrid;
                 st.Children.Add(logoBox);
 
-                st.Children.Add(new TextBlock { Text = chCopy.Name, FontSize = 13, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 10, 0, 4), TextTrimming = TextTrimming.CharacterEllipsis });
+                st.Children.Add(new TextBlock { Text = chCopy.Name, FontSize = 13, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 10, 0, 3), TextTrimming = TextTrimming.CharacterEllipsis });
                 st.Children.Add(new TextBlock
                 {
-                    Text = chCopy.Category + (chCopy.Servers.Count > 1 ? (" • " + chCopy.Servers.Count + " srv") : ""),
+                    Text = chCopy.Category,
                     FontSize = 10.5, Foreground = BrushHex("#10B981"), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
                 });
-                card.Child = st;
+                cardStack.Children.Add(st);
+                card.Child = cardStack;
 
-                card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#0D211D"); };
-                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#16FFFFFF"); card.Background = BrushHex("#0F1524"); };
+                card.MouseEnter += delegate { var sc = (ScaleTransform)card.RenderTransform; sc.ScaleX = 1.03; sc.ScaleY = 1.03; card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#0F2420"); };
+                card.MouseLeave += delegate { var sc = (ScaleTransform)card.RenderTransform; sc.ScaleX = 1.0; sc.ScaleY = 1.0; card.BorderBrush = BrushHex("#1CFFFFFF"); card.Background = BrushHex("#0D1322"); };
                 card.MouseLeftButtonUp += delegate { OnPickLiveServers(chCopy.Name, chCopy.Servers); };
                 _tvChannelsWrap.Children.Add(card);
             }

@@ -268,18 +268,29 @@ namespace NxlyDesktop
             bool isSeries = (d.SubjectType == 2 || d.Seasons.Count > 0);
             _detailsTypeBadge.Text = isSeries ? "TV SERIES / ANIME" : "HD MOVIE";
 
-            var topGrid = new Grid();
-            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+            var topBanner = new Border { CornerRadius = new CornerRadius(14), Background = BrushHex("#0E1526"), BorderBrush = BrushHex("#16FFFFFF"), BorderThickness = new Thickness(1) };
+            var bannerWrap = new Grid();
+            ImageLoader.ApplyRoundedClip(bannerWrap, 13);
+            var bgBackdrop = new Image { Stretch = Stretch.UniformToFill, Opacity = 0.16 };
+            ImageLoader.Load(bgBackdrop, d.CoverUrl, 120);
+            bannerWrap.Children.Add(bgBackdrop);
+            bannerWrap.Children.Add(new Border
+            {
+                Background = new LinearGradientBrush(Hex("#E00A101E"), Hex("#F20B101D"), 90)
+            });
+
+            var topGrid = new Grid { Margin = new Thickness(18) };
+            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
+            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
             topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             var posterBorder = new Border
             {
-                Width = 210, Height = 304,
+                Width = 204, Height = 294,
                 CornerRadius = new CornerRadius(12),
                 Background = BrushHex("#131C31"),
-                BorderBrush = BrushHex("#1EFFFFFF"),
-                BorderThickness = new Thickness(1),
+                BorderBrush = BrushHex("#4010B981"),
+                BorderThickness = new Thickness(1.5),
                 VerticalAlignment = VerticalAlignment.Top
             };
             var posterGrid = new Grid();
@@ -365,7 +376,9 @@ namespace NxlyDesktop
 
             Grid.SetColumn(info, 2);
             topGrid.Children.Add(info);
-            _detailsContent.Children.Add(topGrid);
+            bannerWrap.Children.Add(topGrid);
+            topBanner.Child = bannerWrap;
+            _detailsContent.Children.Add(topBanner);
 
             if (isSeries && d.Seasons.Count > 0)
             {
@@ -930,12 +943,27 @@ namespace NxlyDesktop
             var bot = new Border { Background = BrushHex("#090E1A"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(18, 10, 18, 12) };
             var botDp = new DockPanel();
 
+            var transportLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            DockPanel.SetDock(transportLeft, Dock.Left);
+
+            var btnBack10 = MakeDarkButton("↺ 10s", delegate { if (_mpv != null) _mpv.SeekRelative(-10); });
+            btnBack10.Focusable = false;
+            btnBack10.Padding = new Thickness(10, 8, 10, 8);
+            btnBack10.Margin = new Thickness(0, 0, 6, 0);
+            transportLeft.Children.Add(btnBack10);
+
             _btnPlayPause = MakeGreenButton("⏸ Pause", delegate { TogglePausePlayer(); });
             _btnPlayPause.Focusable = false;
             _btnPlayPause.MinWidth = 96;
-            _btnPlayPause.Margin = new Thickness(0, 0, 12, 0);
-            DockPanel.SetDock(_btnPlayPause, Dock.Left);
-            botDp.Children.Add(_btnPlayPause);
+            _btnPlayPause.Margin = new Thickness(0, 0, 6, 0);
+            transportLeft.Children.Add(_btnPlayPause);
+
+            var btnFwd10 = MakeDarkButton("10s ↻", delegate { if (_mpv != null) _mpv.SeekRelative(10); });
+            btnFwd10.Focusable = false;
+            btnFwd10.Padding = new Thickness(10, 8, 10, 8);
+            transportLeft.Children.Add(btnFwd10);
+
+            botDp.Children.Add(transportLeft);
 
             var volPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
             DockPanel.SetDock(volPanel, Dock.Right);
@@ -993,6 +1021,12 @@ namespace NxlyDesktop
             };
             _seekTrackGrid.MouseMove += delegate(object s, MouseEventArgs e)
             {
+                double w = _seekTrackGrid.ActualWidth;
+                if (_seekDuration > 0 && w > 1)
+                {
+                    double hoverSec = Math.Max(0, Math.Min(1, e.GetPosition(_seekTrackGrid).X / w)) * _seekDuration;
+                    _seekTrackGrid.ToolTip = FmtSec(hoverSec);
+                }
                 if (!_isSeekingDrag || _seekDuration <= 0) return;
                 SeekFromMouseX(e.GetPosition(_seekTrackGrid).X, false);
             };
