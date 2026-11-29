@@ -55,9 +55,12 @@ namespace NxlyDesktop
         private WrapPanel _moviesExploreWrap;
         private ScrollViewer _moviesScroll;
         private StackPanel _moviesFilterPanel;
-        private ComboBox _cbGenre;
-        private ComboBox _cbYear;
-        private ComboBox _cbSort;
+        private Button _btnFilterGenre;
+        private Button _btnFilterYear;
+        private Button _btnFilterSort;
+        private string _filterGenre = "All";
+        private string _filterYear = "All";
+        private string _filterSort = "recommend";
         private Button _btnMoreMovies;
         private List<Button> _movieTabBtns = new List<Button>();
         private string _activeMoviesTab = "home";
@@ -74,6 +77,7 @@ namespace NxlyDesktop
         private WrapPanel _tvChannelsWrap;
         private WrapPanel _tvCatWrap;
         private TextBox _tvSearchBox;
+        private TextBlock _tvCountBadge;
         private List<TvChannelItem> _allTv = new List<TvChannelItem>();
         private string _tvCategory = "All";
 
@@ -91,17 +95,29 @@ namespace NxlyDesktop
         private TextBox _claimInput;
         private TextBlock _claimStatus;
 
-        // Image Memory Cache (keeps RAM tiny & 60fps scrolling)
-        private readonly Dictionary<string, BitmapImage> _imgCache = new Dictionary<string, BitmapImage>();
-
         // Timers
         private DispatcherTimer _clockTimer;
         private DispatcherTimer _heartbeatTimer;
         private DispatcherTimer _configTimer;
 
-        // Colors
+        // Colors & Vector Icons
         private static Color Hex(string h) { return (Color)ColorConverter.ConvertFromString(h); }
         private static SolidColorBrush BrushHex(string h) { var b = new SolidColorBrush(Hex(h)); b.Freeze(); return b; }
+
+        private static UIElement MakeSvgIcon(string pathData, string hexColor, double size)
+        {
+            var p = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(pathData),
+                Fill = BrushHex(hexColor),
+                Stretch = Stretch.Uniform,
+                Width = size,
+                Height = size,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            return p;
+        }
 
         public MainWindow(bool smokeTest = false)
         {
@@ -109,11 +125,12 @@ namespace NxlyDesktop
             _state = StateStore.Load();
             _api = new ApiClient(_state.DeviceId);
 
+            var wa = SystemParameters.WorkArea;
             Title = "NXLY Stream — PC Edition";
-            Width = 1280;
-            Height = 780;
-            MinWidth = 960;
-            MinHeight = 620;
+            Width = Math.Min(1200, Math.Max(860, wa.Width * 0.90));
+            Height = Math.Min(720, Math.Max(560, wa.Height * 0.90));
+            MinWidth = 840;
+            MinHeight = 540;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = BrushHex("#04060C");
             Foreground = Brushes.White;
@@ -177,10 +194,22 @@ namespace NxlyDesktop
             try
             {
                 var sections = await _api.GetHomeFeedAsync();
+                var tv = await _api.GetLiveTvAsync();
+                var narutoSearch = await _api.SearchCatalogAsync("Naruto Shippuden");
+                int dubSwitchCount = 0;
+                if (narutoSearch.Count > 0)
+                {
+                    var d0 = await _api.GetDetailAsync(narutoSearch[0].DetailPath, narutoSearch[0].SubjectId);
+                    if (d0 != null && d0.Dubs.Count > 1)
+                    {
+                        var dDub = await _api.GetDetailAsync(d0.Dubs[1].DetailPath ?? "", d0.Dubs[1].SubjectId);
+                        if (dDub != null) dubSwitchCount = 1;
+                    }
+                }
                 var mpvTest = new MpvPlayer(_videoSurface.Handle);
                 mpvTest.Dispose();
-                string msg = string.Format("NATIVE_SMOKE_OK hubCards={0} sections={1} refCode={2} mpv=OK deviceId={3}",
-                    _hubCards.Count, sections.Count, _vipStatus.ReferralCode, _state.DeviceId);
+                string msg = string.Format("NATIVE_SMOKE_OK hubCards={0} sections={1} liveTv={2} dubSwitch={3} refCode={4} mpv=OK deviceId={5}",
+                    _hubCards.Count, sections.Count, tv.Count, dubSwitchCount, _vipStatus.ReferralCode, _state.DeviceId);
                 File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "smoke_result.txt"), msg);
                 Application.Current.Shutdown(0);
             }
@@ -312,15 +341,15 @@ namespace NxlyDesktop
             var rightActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
             DockPanel.SetDock(rightActions, Dock.Right);
 
-            var searchBtn = MakeDarkButton("🔎 Search", delegate { OpenScreen(_searchScreen); });
+            var searchBtn = MakeDarkButton("Search", delegate { OpenScreen(_searchScreen); });
             searchBtn.Margin = new Thickness(0, 0, 8, 0);
             rightActions.Children.Add(searchBtn);
 
-            _hubDlBtn = MakeDarkButton("📥 Downloads", delegate { RefreshDownloadsUi(); OpenScreen(_downloadsScreen); });
+            _hubDlBtn = MakeDarkButton("↓ Downloads", delegate { RefreshDownloadsUi(); OpenScreen(_downloadsScreen); });
             _hubDlBtn.Margin = new Thickness(0, 0, 8, 0);
             rightActions.Children.Add(_hubDlBtn);
 
-            _hubVipBtn = MakeDarkButton("👑 Free VIP", delegate { OpenScreen(_accountScreen); });
+            _hubVipBtn = MakeDarkButton("★ Free VIP", delegate { OpenScreen(_accountScreen); });
             _hubVipBtn.Foreground = BrushHex("#FFD700");
             _hubVipBtn.BorderBrush = BrushHex("#66FFD700");
             _hubVipBtn.Margin = new Thickness(0, 0, 14, 0);
@@ -338,22 +367,26 @@ namespace NxlyDesktop
             centerStack.Children.Add(new TextBlock { Text = "Select What You Want to Watch", FontSize = 26, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
             centerStack.Children.Add(new TextBlock { Text = "Navigate with ◀ / ▶ or Mouse and press Enter", FontSize = 14, Foreground = BrushHex("#64748B"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 28) });
 
-            var tilesGrid = new Grid { MaxWidth = 1160 };
+            var tilesGrid = new Grid { MaxWidth = 1140 };
             tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
             tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
             tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var c0 = CreateTvHubCard(0, "Movies & Series", "Thousands of HD Movies, Hollywood, Bollywood & Dubbed Cinema", "CINEMA & SERIES", "#3B82F6", "🎬", "#1E3A8A", "#0F172A", false, delegate { OpenMoviesBrowser(); });
+            const string svgFilm = "M18,4L20,8H17L15,4H13L15,8H12L10,4H8L10,8H7L5,4H4C2.9,4 2,4.9 2,6V18C2,19.1 2.9,20 4,20H20C21.1,20 22,19.1 22,18V4H18Z";
+            const string svgTrophy = "M19,5H17V3H7V5H5C3.9,5 3,5.9 3,7V8C3,10.55 4.92,12.63 7.39,12.94C8.02,14.44 9.37,15.57 11,15.9V19H7V21H17V19H13V15.9C14.63,15.57 15.98,14.44 16.61,12.94C19.08,12.63 21,10.55 21,8V7C21,5.9 20.1,5 19,5ZM5,8V7H7V10.82C5.84,10.4 5,9.3 5,8ZM19,8C19,9.3 18.16,10.4 17,10.82V7H19V8Z";
+            const string svgTv = "M21,3H3C1.9,3 1,3.9 1,5V17C1,18.1 1.9,19 3,19H8V21H16V19H21C22.1,19 23,18.1 23,17V5C23,3.9 22.1,3 21,3ZM21,17H3V5H21V17Z";
+
+            var c0 = CreateTvHubCard(0, "Movies & Series", "Thousands of HD Movies, Hollywood, Bollywood & Dubbed Cinema", "CINEMA & SERIES", "#3B82F6", svgFilm, "#1E3A8A", "#0F172A", false, delegate { OpenMoviesBrowser(); });
             Grid.SetColumn(c0, 0);
             tilesGrid.Children.Add(c0);
 
-            var c1 = CreateTvHubCard(1, "Live Events", "Live Cricket, Football & Global Sports Streaming", "LIVE SPORTS", "#EF4444", "🏏", "#7F1D1D", "#1A0A0A", true, delegate { OpenEventsScreen(); });
+            var c1 = CreateTvHubCard(1, "Live Events", "Live Cricket, Football & Global Sports Streaming", "LIVE SPORTS", "#EF4444", svgTrophy, "#7F1D1D", "#1A0A0A", true, delegate { OpenEventsScreen(); });
             Grid.SetColumn(c1, 2);
             tilesGrid.Children.Add(c1);
 
-            var c2 = CreateTvHubCard(2, "Live TV", "All Local & International News, Sports & Entertainment", "LIVE NOW", "#10B981", "📺", "#064E3B", "#09141D", true, delegate { OpenLiveTvScreen(); });
+            var c2 = CreateTvHubCard(2, "Live TV", "All Local & International News, Sports & Entertainment", "LIVE NOW", "#10B981", svgTv, "#064E3B", "#09141D", true, delegate { OpenLiveTvScreen(); });
             Grid.SetColumn(c2, 4);
             tilesGrid.Children.Add(c2);
 
@@ -374,12 +407,12 @@ namespace NxlyDesktop
             return g;
         }
 
-        private Border CreateTvHubCard(int index, string title, string subtitle, string badge, string badgeHex, string iconChar, string gradTopHex, string gradBotHex, bool isLive, Action onClick)
+        private Border CreateTvHubCard(int index, string title, string subtitle, string badge, string badgeHex, string svgPath, string gradTopHex, string gradBotHex, bool isLive, Action onClick)
         {
             var card = new Border
             {
                 Height = 245,
-                CornerRadius = new CornerRadius(22),
+                CornerRadius = new CornerRadius(20),
                 Padding = new Thickness(24),
                 BorderThickness = new Thickness(1.5),
                 BorderBrush = BrushHex("#14FFFFFF"),
@@ -399,12 +432,12 @@ namespace NxlyDesktop
             var badgeStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             if (isLive)
             {
-                badgeStack.Children.Add(new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = BrushHex(badgeHex), Margin = new Thickness(0, 0, 6, 0) });
+                badgeStack.Children.Add(new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5), Background = BrushHex(badgeHex), Margin = new Thickness(0, 0, 6, 0) });
             }
-            badgeStack.Children.Add(new TextBlock { Text = badge, Foreground = BrushHex(badgeHex), FontSize = 11, FontWeight = FontWeights.Black });
+            badgeStack.Children.Add(new TextBlock { Text = badge, Foreground = BrushHex(badgeHex), FontSize = 11, FontWeight = FontWeights.Bold });
             var badgeBorder = new Border
             {
-                CornerRadius = new CornerRadius(99),
+                CornerRadius = new CornerRadius(6),
                 Background = BrushHex("#33" + badgeHex.TrimStart('#')),
                 BorderBrush = BrushHex("#80" + badgeHex.TrimStart('#')),
                 BorderThickness = new Thickness(1),
@@ -417,10 +450,10 @@ namespace NxlyDesktop
 
             var iconCircle = new Border
             {
-                Width = 46, Height = 46, CornerRadius = new CornerRadius(23),
+                Width = 44, Height = 44, CornerRadius = new CornerRadius(12),
                 Background = BrushHex("#14FFFFFF"),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Child = new TextBlock { Text = iconChar, FontSize = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                Child = MakeSvgIcon(svgPath, "#FFFFFF", 20)
             };
             DockPanel.SetDock(iconCircle, Dock.Right);
             top.Children.Add(iconCircle);
@@ -504,13 +537,14 @@ namespace NxlyDesktop
                 string key = parts[0];
                 string lbl = parts[1];
                 var btn = MakeTabPill(lbl, key == "home");
+                btn.Margin = new Thickness(0, 0, 8, 0);
                 btn.Tag = key;
                 btn.Click += delegate { SwitchMoviesTab(key); };
                 _movieTabBtns.Add(btn);
                 rightTabs.Children.Add(btn);
             }
-            var srch = MakeDarkButton("🔎 Search", delegate { OpenScreen(_searchScreen); });
-            srch.Margin = new Thickness(8, 0, 0, 0);
+            var srch = MakeDarkButton("Search", delegate { OpenScreen(_searchScreen); });
+            srch.Margin = new Thickness(4, 0, 0, 0);
             rightTabs.Children.Add(srch);
 
             var hdr = MakeSubHeader("CINEMA & SERIES", "HD Movies, Web Series & Dubbed Content", rightTabs);
@@ -518,13 +552,33 @@ namespace NxlyDesktop
 
             var bodyStack = new StackPanel();
             _moviesFilterPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16), Visibility = Visibility.Collapsed };
-            _cbGenre = MakeCombo(new string[] { "All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Horror", "Romance", "Sci-Fi", "Thriller" });
-            _cbYear = MakeCombo(new string[] { "All", "2026", "2025", "2024", "2023" });
-            _cbSort = MakeCombo(new string[] { "recommend", "hottest", "latest", "rating" });
-            _moviesFilterPanel.Children.Add(_cbGenre);
-            _moviesFilterPanel.Children.Add(_cbYear);
-            _moviesFilterPanel.Children.Add(_cbSort);
-            _moviesFilterPanel.Children.Add(MakeGreenButton("Apply", async delegate { await LoadExploreGridAsync(true); }));
+
+            _btnFilterGenre = MakeDarkButton("Genre: All ▾", delegate
+            {
+                ShowFilterPopup(_btnFilterGenre, "Select Genre",
+                    new string[] { "All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Horror", "Romance", "Sci-Fi", "Thriller" },
+                    _filterGenre, async delegate(string val) { _filterGenre = val; _btnFilterGenre.Content = "Genre: " + val + " ▾"; await LoadExploreGridAsync(true); });
+            });
+            _btnFilterGenre.Margin = new Thickness(0, 0, 8, 0);
+
+            _btnFilterYear = MakeDarkButton("Year: All ▾", delegate
+            {
+                ShowFilterPopup(_btnFilterYear, "Release Year",
+                    new string[] { "All", "2026", "2025", "2024", "2023", "2022" },
+                    _filterYear, async delegate(string val) { _filterYear = val; _btnFilterYear.Content = "Year: " + val + " ▾"; await LoadExploreGridAsync(true); });
+            });
+            _btnFilterYear.Margin = new Thickness(0, 0, 8, 0);
+
+            _btnFilterSort = MakeDarkButton("Sort: recommend ▾", delegate
+            {
+                ShowFilterPopup(_btnFilterSort, "Sort By",
+                    new string[] { "recommend", "hottest", "latest", "rating" },
+                    _filterSort, async delegate(string val) { _filterSort = val; _btnFilterSort.Content = "Sort: " + val + " ▾"; await LoadExploreGridAsync(true); });
+            });
+
+            _moviesFilterPanel.Children.Add(_btnFilterGenre);
+            _moviesFilterPanel.Children.Add(_btnFilterYear);
+            _moviesFilterPanel.Children.Add(_btnFilterSort);
             bodyStack.Children.Add(_moviesFilterPanel);
 
             _moviesHomeStack = new StackPanel();
@@ -581,7 +635,7 @@ namespace NxlyDesktop
                     {
                         histItems.Add(new MediaItem { SubjectId = h.SubjectId, DetailPath = h.DetailPath, Title = h.Title, CoverUrl = h.CoverUrl, Rating = h.IsSeries ? ("S" + h.SeasonNum + "E" + h.EpisodeNum) : "Resume", Year = "History" });
                     }
-                    _moviesHomeStack.Children.Add(BuildCarouselRow("🕒 Continue Watching", histItems));
+                    _moviesHomeStack.Children.Add(BuildCarouselRow("Continue Watching", histItems));
                 }
 
                 int maxSec = Math.Min(10, sections.Count);
@@ -597,14 +651,25 @@ namespace NxlyDesktop
             }
         }
 
+        private void ShowFilterPopup(UIElement target, string title, string[] options, string current, Action<string> onPick)
+        {
+            var opts = new List<PickerOpt>();
+            foreach (string op in options)
+            {
+                string val = op;
+                opts.Add(new PickerOpt { Left = val, Right = "", Action = delegate { onPick(val); } });
+            }
+            ShowPlayerMenu(target, title, opts, current);
+        }
+
         private StackPanel BuildCarouselRow(string title, List<MediaItem> items)
         {
-            var sec = new StackPanel { Margin = new Thickness(0, 0, 0, 22) };
-            sec.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
+            var sec = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
+            sec.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 12) });
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             int count = Math.Min(16, items.Count);
             for (int i = 0; i < count; i++) row.Children.Add(BuildMediaCard(items[i]));
-            var hScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = row };
+            var hScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 0, 6), Content = row };
             sec.Children.Add(hScroll);
             return sec;
         }
@@ -619,12 +684,9 @@ namespace NxlyDesktop
             int typeVal;
             int.TryParse(_activeMoviesTab, out typeVal);
             if (typeVal == 0) typeVal = 1;
-            string genre = Convert.ToString(_cbGenre.SelectedItem ?? "All");
-            string year = Convert.ToString(_cbYear.SelectedItem ?? "All");
-            string sort = Convert.ToString(_cbSort.SelectedItem ?? "recommend");
             try
             {
-                var items = await _api.FilterCatalogAsync(_explorePage, typeVal, genre, year, sort);
+                var items = await _api.FilterCatalogAsync(_explorePage, typeVal, _filterGenre, _filterYear, _filterSort);
                 foreach (var it in items) _moviesExploreWrap.Children.Add(BuildMediaCard(it));
                 _explorePage++;
                 _btnMoreMovies.Visibility = items.Count >= 18 ? Visibility.Visible : Visibility.Collapsed;
@@ -636,35 +698,51 @@ namespace NxlyDesktop
         {
             var card = new Border
             {
-                Width = 158,
+                Width = 164,
                 CornerRadius = new CornerRadius(12),
                 Background = BrushHex("#0F1524"),
-                BorderBrush = BrushHex("#14FFFFFF"),
+                BorderBrush = BrushHex("#16FFFFFF"),
                 BorderThickness = new Thickness(1.5),
-                Margin = new Thickness(0, 0, 12, 12),
+                Margin = new Thickness(0, 0, 14, 14),
                 Cursor = Cursors.Hand
             };
             var stack = new StackPanel();
-            var imgGrid = new Grid { Height = 216, Background = BrushHex("#0B101D"), ClipToBounds = true };
+            var imgGrid = new Grid { Height = 224, Background = BrushHex("#131C31") };
+            ImageLoader.ApplyRoundedClip(imgGrid, 10);
+
+            var phTxt = new TextBlock
+            {
+                Text = item.Title,
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrushHex("#64748B"),
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12)
+            };
+            imgGrid.Children.Add(phTxt);
+
             var img = new Image { Stretch = Stretch.UniformToFill };
-            LoadImageAsync(img, item.CoverUrl);
+            ImageLoader.Load(img, item.CoverUrl, 210, phTxt);
             imgGrid.Children.Add(img);
+
             imgGrid.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(5), Background = BrushHex("#D9020408"),
-                Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6),
+                Padding = new Thickness(6, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7),
                 Child = new TextBlock { Text = "★ " + item.Rating, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#FFD700") }
             });
             stack.Children.Add(imgGrid);
 
-            var meta = new StackPanel { Margin = new Thickness(9, 8, 9, 9) };
+            var meta = new StackPanel { Margin = new Thickness(10, 9, 10, 10) };
             meta.Children.Add(new TextBlock { Text = item.Title, FontSize = 12.5, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            meta.Children.Add(new TextBlock { Text = item.Year + " • " + (item.SubjectType == 2 ? "Series" : "Movie"), FontSize = 11, Foreground = BrushHex("#64748B"), Margin = new Thickness(0, 2, 0, 0) });
+            meta.Children.Add(new TextBlock { Text = item.Year + " • " + (item.SubjectType == 2 ? "Series" : "Movie"), FontSize = 11, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 2, 0, 0) });
             stack.Children.Add(meta);
             card.Child = stack;
 
-            card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); };
-            card.MouseLeave += delegate { card.BorderBrush = BrushHex("#14FFFFFF"); };
+            card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#131E33"); };
+            card.MouseLeave += delegate { card.BorderBrush = BrushHex("#16FFFFFF"); card.Background = BrushHex("#0F1524"); };
             card.MouseLeftButtonUp += delegate { OpenDetailsModal(item.DetailPath, item.SubjectId); };
             return card;
         }
@@ -682,13 +760,14 @@ namespace NxlyDesktop
             {
                 string flt = f;
                 var b = MakeTabPill(f, f == "All");
+                b.Margin = new Thickness(0, 0, 8, 0);
                 b.Tag = flt;
                 b.Click += delegate { _sportsFilter = flt; RenderEventsGrid(); };
                 _sportsChips.Add(b);
                 right.Children.Add(b);
             }
-            var refBtn = MakeDarkButton("🔄 Refresh", async delegate { await LoadEventsAsync(true); });
-            refBtn.Margin = new Thickness(8, 0, 0, 0);
+            var refBtn = MakeDarkButton("↻ Refresh", async delegate { await LoadEventsAsync(true); });
+            refBtn.Margin = new Thickness(4, 0, 0, 0);
             right.Children.Add(refBtn);
 
             g.Children.Add(MakeSubHeader("LIVE & UPCOMING EVENTS", "Live Cricket, Football & Global Sports Streaming", right));
@@ -792,15 +871,32 @@ namespace NxlyDesktop
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            _tvSearchBox = new TextBox { Width = 200, Padding = new Thickness(10, 6, 10, 6), Background = BrushHex("#0F1524"), Foreground = Brushes.White, BorderBrush = BrushHex("#22FFFFFF"), CaretBrush = Brushes.White, Margin = new Thickness(0, 0, 8, 0) };
-            _tvSearchBox.TextChanged += delegate { RenderTvGrid(); };
-            right.Children.Add(_tvSearchBox);
-            right.Children.Add(MakeDarkButton("🔄 Refresh", async delegate { await LoadTvAsync(true); }));
+            var searchWrap = new Border
+            {
+                Width = 220, CornerRadius = new CornerRadius(8),
+                Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#24FFFFFF"), BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            var searchGrid = new Grid();
+            var ph = new TextBlock { Text = "Search channels...", Foreground = BrushHex("#64748B"), FontSize = 12.5, Margin = new Thickness(11, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+            _tvSearchBox = new TextBox { Padding = new Thickness(10, 6, 10, 6), FontSize = 12.5, Background = Brushes.Transparent, Foreground = Brushes.White, BorderThickness = new Thickness(0), CaretBrush = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            _tvSearchBox.TextChanged += delegate
+            {
+                ph.Visibility = string.IsNullOrEmpty(_tvSearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+                RenderTvGrid();
+            };
+            searchGrid.Children.Add(ph);
+            searchGrid.Children.Add(_tvSearchBox);
+            searchWrap.Child = searchGrid;
+            right.Children.Add(searchWrap);
+            right.Children.Add(MakeDarkButton("↻ Refresh", async delegate { await LoadTvAsync(true); }));
 
-            g.Children.Add(MakeSubHeader("LIVE TV CHANNELS", "Bangla, Sports, News, Movies & Kids TV", right));
+            g.Children.Add(MakeSubHeader("LIVE TV CHANNELS", "Bangla, Sports, Movies, News & Entertainment", right));
 
             var stack = new StackPanel();
-            _tvCatWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+            _tvCountBadge = new TextBlock { Text = "", FontSize = 12, Foreground = BrushHex("#64748B"), Margin = new Thickness(0, 0, 0, 10) };
+            stack.Children.Add(_tvCountBadge);
+            _tvCatWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
             stack.Children.Add(_tvCatWrap);
             _tvChannelsWrap = new WrapPanel();
             stack.Children.Add(_tvChannelsWrap);
@@ -820,15 +916,22 @@ namespace NxlyDesktop
         private async Task LoadTvAsync(bool force)
         {
             _tvChannelsWrap.Children.Clear();
+            _tvCountBadge.Text = "Fetching channel playlist...";
             _tvChannelsWrap.Children.Add(new TextBlock { Text = "Loading Live TV channels...", Foreground = BrushHex("#94A3B8") });
             try
             {
                 _allTv = await _api.GetLiveTvAsync(force);
-                var cats = new List<string> { "All" };
+                var uniqueCats = new List<string>();
                 foreach (var c in _allTv)
                 {
-                    if (!string.IsNullOrEmpty(c.Category) && !cats.Contains(c.Category)) cats.Add(c.Category);
+                    if (!string.IsNullOrEmpty(c.Category) && !uniqueCats.Contains(c.Category)) uniqueCats.Add(c.Category);
                 }
+                uniqueCats.Sort(StringComparer.OrdinalIgnoreCase);
+                var cats = new List<string> { "All" };
+                cats.AddRange(uniqueCats);
+
+                if (!cats.Contains(_tvCategory)) _tvCategory = "All";
+
                 _tvCatWrap.Children.Clear();
                 foreach (string cat in cats)
                 {
@@ -855,30 +958,74 @@ namespace NxlyDesktop
         {
             _tvChannelsWrap.Children.Clear();
             string q = (_tvSearchBox.Text ?? "").Trim().ToLower();
+            var filtered = new List<TvChannelItem>();
+            bool searchingAll = false;
+
             foreach (var ch in _allTv)
             {
                 if (_tvCategory != "All" && !string.Equals(ch.Category, _tvCategory, StringComparison.OrdinalIgnoreCase)) continue;
                 if (!string.IsNullOrEmpty(q) && !ch.Name.ToLower().Contains(q)) continue;
+                filtered.Add(ch);
+            }
 
+            // User-friendly search: if typing search while in a category yielded 0 hits, search across All categories!
+            if (filtered.Count == 0 && !string.IsNullOrEmpty(q) && _tvCategory != "All")
+            {
+                searchingAll = true;
+                foreach (var ch in _allTv)
+                {
+                    if (ch.Name.ToLower().Contains(q)) filtered.Add(ch);
+                }
+            }
+
+            _tvCountBadge.Text = searchingAll
+                ? string.Format("No '{0}' in {1} — showing {2} match(es) from All Categories", q, _tvCategory, filtered.Count)
+                : string.Format("{0} channel(s) available ({1})", filtered.Count, _tvCategory);
+
+            if (filtered.Count == 0)
+            {
+                _tvChannelsWrap.Children.Add(new TextBlock { Text = "No channels matched your search.", Foreground = BrushHex("#64748B"), Margin = new Thickness(0, 12, 0, 0) });
+                return;
+            }
+
+            foreach (var ch in filtered)
+            {
                 var chCopy = ch;
                 var card = new Border
                 {
-                    Width = 172, CornerRadius = new CornerRadius(14), Padding = new Thickness(14),
-                    Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1.5),
+                    Width = 176, CornerRadius = new CornerRadius(12), Padding = new Thickness(14),
+                    Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#16FFFFFF"), BorderThickness = new Thickness(1.5),
                     Margin = new Thickness(0, 0, 12, 12), Cursor = Cursors.Hand
                 };
                 var st = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                var logoBox = new Border { Width = 62, Height = 62, CornerRadius = new CornerRadius(10), Background = BrushHex("#0BFFFFFF"), Padding = new Thickness(6), HorizontalAlignment = HorizontalAlignment.Center };
+
+                var logoBox = new Border
+                {
+                    Width = 66, Height = 66, CornerRadius = new CornerRadius(12),
+                    Background = BrushHex("#182236"), BorderBrush = BrushHex("#1AFFFFFF"), BorderThickness = new Thickness(1),
+                    Padding = new Thickness(7), HorizontalAlignment = HorizontalAlignment.Center
+                };
+                var logoGrid = new Grid();
+                ImageLoader.ApplyRoundedClip(logoGrid, 8);
+                string init = chCopy.Name.Length >= 2 ? chCopy.Name.Substring(0, 2).ToUpper() : "TV";
+                var initTxt = new TextBlock { Text = init, FontSize = 18, FontWeight = FontWeights.Black, Foreground = BrushHex("#10B981"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                logoGrid.Children.Add(initTxt);
                 var img = new Image { Stretch = Stretch.Uniform };
-                LoadImageAsync(img, chCopy.Logo);
-                logoBox.Child = img;
+                ImageLoader.Load(img, chCopy.Logo, 120, initTxt);
+                logoGrid.Children.Add(img);
+                logoBox.Child = logoGrid;
                 st.Children.Add(logoBox);
-                st.Children.Add(new TextBlock { Text = chCopy.Name, FontSize = 13.5, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 10, 0, 3), TextTrimming = TextTrimming.CharacterEllipsis });
-                st.Children.Add(new TextBlock { Text = chCopy.Category, FontSize = 11, Foreground = BrushHex("#10B981"), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center });
+
+                st.Children.Add(new TextBlock { Text = chCopy.Name, FontSize = 13, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 10, 0, 4), TextTrimming = TextTrimming.CharacterEllipsis });
+                st.Children.Add(new TextBlock
+                {
+                    Text = chCopy.Category + (chCopy.Servers.Count > 1 ? (" • " + chCopy.Servers.Count + " srv") : ""),
+                    FontSize = 10.5, Foreground = BrushHex("#10B981"), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
+                });
                 card.Child = st;
 
-                card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#0B1E1A"); };
-                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#14FFFFFF"); card.Background = BrushHex("#0F1524"); };
+                card.MouseEnter += delegate { card.BorderBrush = BrushHex("#10B981"); card.Background = BrushHex("#0D211D"); };
+                card.MouseLeave += delegate { card.BorderBrush = BrushHex("#16FFFFFF"); card.Background = BrushHex("#0F1524"); };
                 card.MouseLeftButtonUp += delegate { OnPickLiveServers(chCopy.Name, chCopy.Servers); };
                 _tvChannelsWrap.Children.Add(card);
             }
@@ -949,7 +1096,7 @@ namespace NxlyDesktop
             foreach (string kw in _state.SearchHistory)
             {
                 string kwCopy = kw;
-                var b = MakeTabPill("🕒 " + kw, false);
+                var b = MakeTabPill(kw, false);
                 b.Click += async delegate { _searchBox.Text = kwCopy; await ExecuteSearchAsync(); };
                 _searchRecentWrap.Children.Add(b);
             }
@@ -961,7 +1108,7 @@ namespace NxlyDesktop
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            var openDir = MakeDarkButton("📂 Open Folder", delegate { Process.Start("explorer.exe", StateStore.DownloadsDir); });
+            var openDir = MakeDarkButton("Open Folder", delegate { Process.Start("explorer.exe", StateStore.DownloadsDir); });
             g.Children.Add(MakeSubHeader("OFFLINE DOWNLOADS", "Saved in: " + StateStore.DownloadsDir, openDir));
 
             _downloadsStack = new StackPanel();
@@ -1006,7 +1153,7 @@ namespace NxlyDesktop
 
                     var info = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
                     info.Children.Add(new TextBlock { Text = dlCopy.Title + " (" + dlCopy.Quality + ")", FontSize = 14, FontWeight = FontWeights.Bold });
-                    string stTxt = dlCopy.Status == "completed" ? "✅ Ready Offline" : (dlCopy.Status == "failed" ? "⚠️ " + dlCopy.Error : string.Format("⬇ {0}%", dlCopy.Progress));
+                    string stTxt = dlCopy.Status == "completed" ? "✓ Ready Offline" : (dlCopy.Status == "failed" ? "! " + dlCopy.Error : string.Format("↓ {0}%", dlCopy.Progress));
                     info.Children.Add(new TextBlock { Text = stTxt, FontSize = 12, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 3, 0, 4) });
                     if (dlCopy.Status == "downloading")
                     {
@@ -1025,7 +1172,7 @@ namespace NxlyDesktop
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            var syncBtn = MakeDarkButton("🔄 Sync VIP", async delegate { await SyncAllConfigsAsync(); });
+            var syncBtn = MakeDarkButton("↻ Sync VIP", async delegate { await SyncAllConfigsAsync(); });
             g.Children.Add(MakeSubHeader("VIP PASS & ACCOUNT", "Ad-Free VIP status synced with NXLY Server", syncBtn));
 
             var grid = new Grid { Margin = new Thickness(28, 22, 28, 28), VerticalAlignment = VerticalAlignment.Top };
@@ -1044,7 +1191,7 @@ namespace NxlyDesktop
 
             var codeBox = new Border { CornerRadius = new CornerRadius(10), Background = BrushHex("#55000000"), BorderBrush = BrushHex("#44FFD700"), BorderThickness = new Thickness(1), Padding = new Thickness(14), Margin = new Thickness(0, 14, 0, 12) };
             var cdp = new DockPanel();
-            var cpBtn = MakeGreenButton("📋 Copy", delegate { if (!string.IsNullOrEmpty(_vipStatus.ReferralCode)) Clipboard.SetText(_vipStatus.ReferralCode); });
+            var cpBtn = MakeGreenButton("Copy Code", delegate { if (!string.IsNullOrEmpty(_vipStatus.ReferralCode)) Clipboard.SetText(_vipStatus.ReferralCode); });
             DockPanel.SetDock(cpBtn, Dock.Right);
             cdp.Children.Add(cpBtn);
             _accMyCode = new TextBlock { Text = "------", FontFamily = new FontFamily("Consolas"), FontSize = 24, FontWeight = FontWeights.Black, Foreground = BrushHex("#FFD700"), VerticalAlignment = VerticalAlignment.Center };
@@ -1061,7 +1208,7 @@ namespace NxlyDesktop
             // Right Claim + Telemetry Card
             var rightCard = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(22), Background = BrushHex("#0F1524"), BorderBrush = BrushHex("#14FFFFFF"), BorderThickness = new Thickness(1) };
             var rs = new StackPanel();
-            rs.Children.Add(new TextBlock { Text = "🎁 Claim Friend's Code", FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 6) });
+            rs.Children.Add(new TextBlock { Text = "★ Claim Friend's Code", FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) });
             var claimDp = new DockPanel();
             var claimBtn = MakeGreenButton("Claim VIP", async delegate
             {
@@ -1082,7 +1229,7 @@ namespace NxlyDesktop
             _claimStatus = new TextBlock { Text = "", FontSize = 12.5, Margin = new Thickness(0, 8, 0, 14), TextWrapping = TextWrapping.Wrap };
             rs.Children.Add(_claimStatus);
 
-            rs.Children.Add(new TextBlock { Text = "💻 Windows Device Telemetry", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#10B981"), Margin = new Thickness(0, 8, 0, 6) });
+            rs.Children.Add(new TextBlock { Text = "Windows Device Telemetry", FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#10B981"), Margin = new Thickness(0, 8, 0, 6) });
             rs.Children.Add(new TextBlock { Text = "Model: " + _api.DeviceModel, FontSize = 12, Foreground = BrushHex("#CBD5E1") });
             rs.Children.Add(new TextBlock { Text = "OS: " + _api.OsVersion, FontSize = 12, Foreground = BrushHex("#CBD5E1") });
             rs.Children.Add(new TextBlock { Text = "App: " + _api.AppVersionLabel, FontSize = 12, Foreground = BrushHex("#CBD5E1") });
@@ -1103,13 +1250,13 @@ namespace NxlyDesktop
             _accRefCount.Text = "Total Friends Invited: " + _vipStatus.TotalReferrals;
             if (_vipStatus.IsPremium)
             {
-                _hubVipBtn.Content = string.Format("👑 VIP ({0}d)", _vipStatus.DaysLeft);
-                _accVipBadge.Text = string.Format("👑 VIP ACTIVE ({0} DAYS LEFT)", _vipStatus.DaysLeft);
+                _hubVipBtn.Content = string.Format("★ VIP ({0}d)", _vipStatus.DaysLeft);
+                _accVipBadge.Text = string.Format("★ VIP ACTIVE ({0} DAYS LEFT)", _vipStatus.DaysLeft);
                 _accVipTitle.Text = "Ad-Free VIP Experience Active";
             }
             else
             {
-                _hubVipBtn.Content = _vipStatus.ReferralCode != "------" ? "CODE: " + _vipStatus.ReferralCode : "👑 Free VIP";
+                _hubVipBtn.Content = _vipStatus.ReferralCode != "------" ? "CODE: " + _vipStatus.ReferralCode : "★ Free VIP";
                 _accVipBadge.Text = "FREE PLAN";
                 _accVipTitle.Text = "Unlock 3-Day Ad-Free VIP";
             }
@@ -1130,26 +1277,27 @@ namespace NxlyDesktop
 
         private Border MakeSubHeader(string title, string sub, UIElement rightEl)
         {
-            var border = new Border { Background = BrushHex("#060913"), BorderBrush = BrushHex("#12FFFFFF"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(28, 14, 28, 14) };
+            var border = new Border { Background = BrushHex("#060913"), BorderBrush = BrushHex("#12FFFFFF"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(24, 14, 24, 14) };
             var dp = new DockPanel();
+            if (rightEl != null)
+            {
+                var wrap = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+                wrap.Children.Add(rightEl);
+                DockPanel.SetDock(wrap, Dock.Right);
+                dp.Children.Add(wrap);
+            }
+
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(left, Dock.Left);
             var back = MakeDarkButton("← Hub", delegate { OpenScreen(_hubScreen); });
             back.Margin = new Thickness(0, 0, 14, 0);
             left.Children.Add(back);
-            var ts = new StackPanel();
-            ts.Children.Add(new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeights.Black });
-            ts.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = BrushHex("#94A3B8") });
+            var ts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            ts.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Black });
+            ts.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = BrushHex("#94A3B8"), TextTrimming = TextTrimming.CharacterEllipsis });
             left.Children.Add(ts);
             dp.Children.Add(left);
 
-            if (rightEl != null)
-            {
-                DockPanel.SetDock(rightEl, Dock.Right);
-                var wrap = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-                wrap.Children.Add(rightEl);
-                dp.Children.Add(wrap);
-            }
             border.Child = dp;
             Grid.SetRow(border, 0);
             return border;
@@ -1208,58 +1356,21 @@ namespace NxlyDesktop
         {
             var b = new Button
             {
-                Content = text, Padding = new Thickness(13, 6, 13, 6), FontSize = 12, FontWeight = FontWeights.Bold,
-                Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
-                Template = BuildFlatButtonTemplate(99)
+                Content = text, Padding = new Thickness(14, 6, 14, 6), FontSize = 12, FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 8, 8), Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
+                Template = BuildFlatButtonTemplate(8)
             };
             StyleTabPill(b, active);
+            b.MouseEnter += delegate { if (b.Foreground != BrushHex("#022C22")) b.BorderBrush = BrushHex("#8010B981"); };
+            b.MouseLeave += delegate { if (b.Foreground != BrushHex("#022C22")) b.BorderBrush = BrushHex("#18FFFFFF"); };
             return b;
         }
 
         private void StyleTabPill(Button b, bool active)
         {
-            b.Background = active ? BrushHex("#10B981") : BrushHex("#0F1524");
-            b.Foreground = active ? BrushHex("#022C22") : BrushHex("#94A3B8");
+            b.Background = active ? BrushHex("#10B981") : BrushHex("#11192C");
+            b.Foreground = active ? BrushHex("#022C22") : BrushHex("#CBD5E1");
             b.BorderBrush = active ? BrushHex("#10B981") : BrushHex("#18FFFFFF");
-        }
-
-        private ComboBox MakeCombo(string[] items)
-        {
-            var cb = new ComboBox { Width = 130, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 5, 8, 5) };
-            foreach (string it in items) cb.Items.Add(it);
-            cb.SelectedIndex = 0;
-            return cb;
-        }
-
-        private void LoadImageAsync(Image target, string url)
-        {
-            if (string.IsNullOrEmpty(url)) return;
-            BitmapImage cached;
-            if (_imgCache.TryGetValue(url, out cached))
-            {
-                target.Source = cached;
-                return;
-            }
-            Task.Run(delegate
-            {
-                try
-                {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.UriSource = new Uri(url, UriKind.Absolute);
-                    bmp.DecodePixelWidth = 175;
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(delegate
-                    {
-                        if (_imgCache.Count < 350) _imgCache[url] = bmp;
-                        target.Source = bmp;
-                    }));
-                }
-                catch { }
-            });
         }
 
         private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)

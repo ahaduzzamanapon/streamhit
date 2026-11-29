@@ -244,9 +244,13 @@ namespace NxlyDesktop
                     if (dd == null) continue;
                     string dName = JsonHelper.Str(dd, "lanName");
                     if (string.IsNullOrEmpty(dName)) dName = JsonHelper.Str(dd, "name", JsonHelper.Str(dd, "language", "Audio"));
+                    string dLang = JsonHelper.Str(dd, "language", dName);
+                    bool isOrig = JsonHelper.BoolVal(dd, "original", dName.ToLower().Contains("original"));
                     detail.Dubs.Add(new DubData
                     {
                         Name = dName,
+                        Language = dLang,
+                        IsOriginal = isOrig,
                         SubjectId = JsonHelper.Str(dd, "subjectId"),
                         DetailPath = JsonHelper.Str(dd, "detailPath")
                     });
@@ -330,13 +334,46 @@ namespace NxlyDesktop
             return res;
         }
 
+        private const string AndroidTvM3uUrl = "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u";
+        private const string WorldSportsJsonUrl = "https://raw.githubusercontent.com/sportlive18/Sportlink-Live/main/api/world-sports.json";
+
+        private async Task<string> GetExternalStringAsync(string url, string ua = "Mozilla/5.0 (Linux; Android 14)")
+        {
+            var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.TryAddWithoutValidation("User-Agent", ua);
+            var resp = await _http.SendAsync(req);
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadAsStringAsync();
+        }
+
         public async Task<List<SportEventItem>> GetLiveSportsAsync(bool forceRefresh = false)
         {
             if (!forceRefresh && _cachedSports != null && _cachedSports.Count > 0) return _cachedSports;
-            string json = await GetStringAsync("/api/sports/live");
-            var root = JsonHelper.ParseDict(json);
             var outList = new List<SportEventItem>();
 
+            // Try primary Android World Sports feed + NXLY API
+            string json = "";
+            try { json = await GetStringAsync("/api/sports/live"); } catch { }
+            ParseSportsJsonInto(json, outList);
+
+            if (outList.Count == 0)
+            {
+                try
+                {
+                    string wsJson = await GetExternalStringAsync(WorldSportsJsonUrl);
+                    ParseSportsJsonInto(wsJson, outList);
+                }
+                catch { }
+            }
+
+            _cachedSports = outList;
+            return outList;
+        }
+
+        private void ParseSportsJsonInto(string json, List<SportEventItem> outList)
+        {
+            if (string.IsNullOrEmpty(json)) return;
+            var root = JsonHelper.ParseDict(json);
             var arr = JsonHelper.Arr(root, "list");
             if (arr != null)
             {
@@ -396,38 +433,173 @@ namespace NxlyDesktop
                     });
                 }
             }
-            _cachedSports = outList;
-            return outList;
         }
 
         public async Task<List<TvChannelItem>> GetLiveTvAsync(bool forceRefresh = false)
         {
             if (!forceRefresh && _cachedTv != null && _cachedTv.Count > 0) return _cachedTv;
-            string json = await GetStringAsync("/api/tv/channels");
-            var root = JsonHelper.ParseDict(json);
-            var arr = JsonHelper.Arr(root, "list");
             var outList = new List<TvChannelItem>();
-            if (arr != null)
+
+            // Exact same primary M3U feed as Android LiveTvRepository.kt
+            try
             {
-                foreach (object obj in arr)
+                string m3u = await GetExternalStringAsync(AndroidTvM3uUrl);
+                var parsed = ParseM3uPlaylist(m3u);
+                if (parsed.Count > 0) outList = parsed;
+            }
+            catch { }
+
+            // Fallback to /api/tv/channels if GitHub M3U unavailable
+            if (outList.Count == 0)
+            {
+                try
                 {
-                    var cd = obj as Dictionary<string, object>;
-                    if (cd == null) continue;
-                    var sArr = JsonHelper.Arr(cd, "servers") ?? JsonHelper.Arr(cd, "streamLinks");
-                    var servers = ParseServers(sArr, "");
-                    if (servers.Count == 0) continue;
-                    outList.Add(new TvChannelItem
+                    string json = await GetStringAsync("/api/tv/channels");
+                    var root = JsonHelper.ParseDict(json);
+                    var arr = JsonHelper.Arr(root, "list");
+                    if (arr != null)
                     {
-                        Id = JsonHelper.Str(cd, "id"),
-                        Name = JsonHelper.Str(cd, "name", "Live TV"),
-                        Logo = JsonHelper.Str(cd, "logo"),
-                        Category = JsonHelper.Str(cd, "category", "General"),
+                        foreach (object obj in arr)
+                        {
+                            var cd = obj as Dictionary<string, object>;
+                            if (cd == null) continue;
+                            var sArr = JsonHelper.Arr(cd, "servers") ?? JsonHelper.Arr(cd, "streamLinks");
+                            var servers = ParseServers(sArr, "");
+                            if (servers.Count == 0) continue;
+                            outList.Add(new TvChannelItem
+                            {
+                                Id = JsonHelper.Str(cd, "id"),
+                                Name = JsonHelper.Str(cd, "name", "Live TV"),
+                                Logo = JsonHelper.Str(cd, "logo"),
+                                Category = JsonHelper.Str(cd, "category", "General"),
+                                Servers = servers
+                            });
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (outList.Count > 0) _cachedTv = outList;
+            return outList;
+        }
+
+        private class RawM3uCh
+        {
+            public string Name;
+            public string Logo;
+            public string Category;
+            public string Url;
+        }
+
+        private static string ExtractM3uAttr(string line, string attr)
+        {
+            string key = attr + "=\"";
+            int idx = line.IndexOf(key, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return "";
+            int start = idx + key.Length;
+            int end = line.IndexOf('"', start);
+            if (end <= start) return "";
+            return line.Substring(start, end - start).Trim();
+        }
+
+        private static List<TvChannelItem> ParseM3uPlaylist(string content)
+        {
+            var result = new List<TvChannelItem>();
+            if (string.IsNullOrEmpty(content)) return result;
+
+            string[] lines = content.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var rawList = new List<RawM3uCh>();
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (!line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase)) continue;
+
+                string cat = ExtractM3uAttr(line, "group-title");
+                if (string.IsNullOrEmpty(cat)) cat = "General";
+                string logo = ExtractM3uAttr(line, "tvg-logo");
+                string tvgName = ExtractM3uAttr(line, "tvg-name");
+                int commaIdx = line.LastIndexOf(',');
+                string commaName = commaIdx >= 0 && commaIdx + 1 < line.Length ? line.Substring(commaIdx + 1).Trim() : "";
+                string chName = !string.IsNullOrEmpty(tvgName) ? tvgName : (!string.IsNullOrEmpty(commaName) ? commaName : "Live Channel");
+
+                string streamUrl = "";
+                for (int j = i + 1; j < lines.Length; j++)
+                {
+                    string nl = lines[j].Trim();
+                    if (!string.IsNullOrEmpty(nl) && !nl.StartsWith("#"))
+                    {
+                        streamUrl = nl;
+                        i = j;
+                        break;
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(streamUrl))
+                {
+                    rawList.Add(new RawM3uCh { Name = chName, Logo = logo, Category = cat, Url = streamUrl });
+                }
+            }
+
+            // Group channels with identical names into Server 1, Server 2, etc. (matching LiveTvRepository.kt)
+            var grouped = new Dictionary<string, List<RawM3uCh>>();
+            var orderKeys = new List<string>();
+            foreach (var r in rawList)
+            {
+                string k = r.Name.ToLower().Trim();
+                List<RawM3uCh> bucket;
+                if (!grouped.TryGetValue(k, out bucket))
+                {
+                    bucket = new List<RawM3uCh>();
+                    grouped[k] = bucket;
+                    orderKeys.Add(k);
+                }
+                bucket.Add(r);
+            }
+
+            foreach (string k in orderKeys)
+            {
+                var grp = grouped[k];
+                var first = grp[0];
+                string bestLogo = "";
+                string bestCat = first.Category;
+                var seenUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var servers = new List<StreamServerItem>();
+
+                foreach (var item in grp)
+                {
+                    if (string.IsNullOrEmpty(bestLogo) && !string.IsNullOrEmpty(item.Logo)) bestLogo = item.Logo;
+                    if (!string.IsNullOrEmpty(item.Category) &&
+                        !item.Category.Equals("Backup", StringComparison.OrdinalIgnoreCase) &&
+                        !item.Category.Equals("General", StringComparison.OrdinalIgnoreCase))
+                    {
+                        bestCat = item.Category;
+                    }
+                    string u = item.Url.Trim();
+                    if (!string.IsNullOrEmpty(u) && seenUrls.Add(u))
+                    {
+                        servers.Add(new StreamServerItem
+                        {
+                            Label = "Server " + (servers.Count + 1),
+                            Url = u
+                        });
+                    }
+                }
+
+                if (servers.Count > 0)
+                {
+                    result.Add(new TvChannelItem
+                    {
+                        Id = first.Name.GetHashCode().ToString(),
+                        Name = first.Name,
+                        Logo = bestLogo,
+                        Category = bestCat,
                         Servers = servers
                     });
                 }
             }
-            _cachedTv = outList;
-            return outList;
+            return result;
         }
 
         private List<StreamServerItem> ParseServers(ArrayList arr, string fallbackDrm)

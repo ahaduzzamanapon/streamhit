@@ -31,6 +31,13 @@ namespace NxlyDesktop
             [MarshalAs(UnmanagedType.LPStr)] string data);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr mpv_get_property_string(IntPtr ctx,
+            [MarshalAs(UnmanagedType.LPStr)] string name);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern void mpv_free(IntPtr data);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         private static extern int mpv_get_property(IntPtr ctx,
             [MarshalAs(UnmanagedType.LPStr)] string name,
             int format,
@@ -185,6 +192,62 @@ namespace NxlyDesktop
             {
                 DoCommand("sub-add", url, "select");
             }
+        }
+
+        public class TrackItem
+        {
+            public int Id { get; set; }
+            public string Type { get; set; }
+            public string Label { get; set; }
+            public bool Selected { get; set; }
+        }
+
+        public List<TrackItem> GetTracks(string trackType)
+        {
+            var list = new List<TrackItem>();
+            if (_mpv == IntPtr.Zero) return list;
+            IntPtr ptr = IntPtr.Zero;
+            try
+            {
+                ptr = mpv_get_property_string(_mpv, "track-list");
+                if (ptr == IntPtr.Zero) return list;
+                string json = Marshal.PtrToStringAnsi(ptr);
+                if (string.IsNullOrEmpty(json)) return list;
+                var ser = new System.Web.Script.Serialization.JavaScriptSerializer();
+                var arr = ser.DeserializeObject(json) as System.Collections.IEnumerable;
+                if (arr == null) return list;
+                foreach (object obj in arr)
+                {
+                    var d = obj as Dictionary<string, object>;
+                    if (d == null) continue;
+                    string t = JsonHelper.Str(d, "type");
+                    if (!string.Equals(t, trackType, StringComparison.OrdinalIgnoreCase)) continue;
+                    int id = JsonHelper.IntVal(d, "id", 0);
+                    string lang = JsonHelper.Str(d, "lang");
+                    string title = JsonHelper.Str(d, "title");
+                    bool sel = JsonHelper.BoolVal(d, "selected", false);
+                    string lbl = !string.IsNullOrEmpty(title) ? title : (!string.IsNullOrEmpty(lang) ? lang.ToUpper() : ("Track " + id));
+                    if (!string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(lang) && !title.ToLower().Contains(lang.ToLower()))
+                        lbl = title + " (" + lang.ToUpper() + ")";
+                    list.Add(new TrackItem { Id = id, Type = t, Label = lbl, Selected = sel });
+                }
+            }
+            catch { }
+            finally
+            {
+                if (ptr != IntPtr.Zero) mpv_free(ptr);
+            }
+            return list;
+        }
+
+        public void SetAudioTrack(int id)
+        {
+            if (_mpv != IntPtr.Zero && id > 0) mpv_set_property_string(_mpv, "aid", id.ToString());
+        }
+
+        public void SetSubtitleTrack(int id)
+        {
+            if (_mpv != IntPtr.Zero && id > 0) mpv_set_property_string(_mpv, "sid", id.ToString());
         }
 
         public void ClearSubtitles()

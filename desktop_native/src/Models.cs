@@ -87,6 +87,8 @@ namespace NxlyDesktop
     public class DubData
     {
         public string Name { get; set; }
+        public string Language { get; set; }
+        public bool IsOriginal { get; set; }
         public string SubjectId { get; set; }
         public string DetailPath { get; set; }
     }
@@ -203,6 +205,9 @@ namespace NxlyDesktop
         public int SeasonNum { get; set; }
         public int EpisodeNum { get; set; }
         public bool IsSeries { get; set; }
+        public string DubSubjectId { get; set; }
+        public string DubName { get; set; }
+        public string DubLanguage { get; set; }
     }
 
     public class AppLocalState
