@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/style.css?v=6.8">
   <meta name="description" content="<!-- DESC_PLACEHOLDER -->">
-  <meta name="keywords" content="movie synopsis, film review, cast guide, official trailer, release date, cinema database, nxly">
+  <meta name="keywords" content="movies, tv shows, streaming, nxly, watch free, hd movies, hindi dub, bengali dub, watch online">
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="video.movie">
   <meta property="og:url" content="<!-- CANONICAL_URL_PLACEHOLDER -->">
@@ -41,8 +41,8 @@
 <div class="app-container">
   <aside class="sidebar">
     <div class="brand" onclick="window.location.href='/'">
-      <div class="play-logo"><i class="fa-solid fa-film"></i></div>
-      <span class="logo-text">NX<span>LY</span></span>
+      <div class="play-logo"><i class="fa-solid fa-play"></i></div>
+      <span class="logo-text">Stream<span>fit</span></span>
     </div>
     <nav class="nav-menu">
       <div class="menu-label">Navigation</div>
@@ -50,14 +50,12 @@
         <li><a href="/"><i class="fa-solid fa-house"></i> Home</a></li>
         <li><a href="/movies"><i class="fa-solid fa-film"></i> Movies</a></li>
         <li><a href="/tv"><i class="fa-solid fa-tv"></i> TV Series</a></li>
-        <li><a href="/articles"><i class="fa-solid fa-book-open"></i> Editorial Guides</a></li>
       </ul>
-      <div class="menu-label">Genres</div>
+      <div class="menu-label">Categories</div>
       <ul>
         <li><a href="/movies?genre=Action"><i class="fa-solid fa-gun"></i> Action</a></li>
         <li><a href="/movies?genre=Comedy"><i class="fa-solid fa-face-laugh-beam"></i> Comedy</a></li>
         <li><a href="/tv?genre=Animation"><i class="fa-solid fa-wand-magic-sparkles"></i> Animation</a></li>
-        <li><a href="/movies?genre=Drama"><i class="fa-solid fa-star"></i> Drama</a></li>
       </ul>
     </nav>
   </aside>
@@ -65,12 +63,12 @@
   <main class="main-content">
     <header class="header">
       <div class="mobile-brand" onclick="window.location.href='/'">
-        <div class="play-logo" style="width:28px;height:28px;font-size:11px;"><i class="fa-solid fa-film"></i></div>
-        <span class="logo-text" style="font-size:17px;">NX<span>LY</span></span>
+        <div class="play-logo" style="width:28px;height:28px;font-size:11px;"><i class="fa-solid fa-play"></i></div>
+        <span class="logo-text" style="font-size:17px;">Stream<span>fit</span></span>
       </div>
       <div class="search-box">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input type="text" id="searchInput" placeholder="Search films, series, reviews..." autocomplete="off">
+        <input type="text" id="searchInput" placeholder="Search movies/shows..." autocomplete="off">
         <button id="searchBtn">Search</button>
         <div class="search-dropdown" id="searchDropdown" style="display:none;"></div>
       </div>
@@ -85,14 +83,14 @@
     <!-- Loading State -->
     <div id="watchPageLoading" class="watch-loading-container" <!-- SSR_LOADING_STYLE -->>
       <div class="loading-spinner"></div>
-      <p>Loading title details...</p>
+      <p>Loading details...</p>
     </div>
 
-    <!-- Main Content -->
+    <!-- Main Content (hidden until loaded or pre-rendered by SSR) -->
     <div class="watch-wrapper" id="watchWrapper" <!-- SSR_WRAPPER_STYLE -->>
       <div class="watch-cinema-grid">
 
-        <!-- Hero Card -->
+        <!-- Hero Card — full width -->
         <div class="details-hero-card" id="detailsHeroCard" style="grid-column:1/-1;">
           <div class="details-hero-backdrop" id="detailsHeroBackdrop" <!-- SSR_BACKDROP_STYLE -->></div>
           <div class="details-hero-content">
@@ -111,27 +109,24 @@
               <div class="details-action-buttons">
                 <!-- SSR_PLAY_BTN -->
                 <button class="btn-action-outline" id="actionShare">
-                  <i class="fa-solid fa-share-nodes"></i> Share Review
+                  <i class="fa-solid fa-share-nodes"></i> Share
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Left: Synopsis + Editorial Guide + Related -->
+        <!-- Left: Description + Tabs -->
         <div class="cinema-desc-section" style="grid-column:1;grid-row:2;padding:0 24px;margin-top:0;">
           <div class="tag-container" id="watchGenres" style="display:none;"></div>
           <div class="description-box">
-            <h3>Official Synopsis</h3>
+            <h3>Description</h3>
             <p id="watchDescription"><!-- SSR_DESCRIPTION --></p>
           </div>
-
-          <!-- SSR_EDITORIAL_GUIDE -->
-
           <div class="watch-tabs-section">
             <div class="watch-tabs-header">
-              <button class="tab-header-btn active" id="tabBtnForYou">Related Titles</button>
-              <button class="tab-header-btn" id="tabBtnComments">Reader Reviews</button>
+              <button class="tab-header-btn active" id="tabBtnForYou">For You</button>
+              <button class="tab-header-btn" id="tabBtnComments">Comments (99+)</button>
             </div>
             <div class="watch-tabs-content">
               <div class="tab-pane active" id="tabPaneForYou">
@@ -143,20 +138,20 @@
                     <div class="comment-avatar"><i class="fa-solid fa-user"></i></div>
                     <div class="comment-details">
                       <div class="comment-meta">
-                        <span class="comment-author">cinema_critic_bd</span>
-                        <span class="comment-time">Recent</span>
+                        <span class="comment-author">apon_streamhit</span>
+                        <span class="comment-time">2 hours ago</span>
                       </div>
-                      <p class="comment-text">Great pacing and strong cinematography throughout the storyline. Worth checking out on official streaming services.</p>
+                      <p class="comment-text">Finally found a site that plays Hindi dub smooth and fast. Kudos!</p>
                     </div>
                   </div>
                   <div class="comment-item">
                     <div class="comment-avatar"><i class="fa-solid fa-user"></i></div>
                     <div class="comment-details">
                       <div class="comment-meta">
-                        <span class="comment-author">film_enthusiast</span>
-                        <span class="comment-time">Recent</span>
+                        <span class="comment-author">john_doe</span>
+                        <span class="comment-time">1 day ago</span>
                       </div>
-                      <p class="comment-text">Appreciate the concise synopsis, genre breakdown, and trailer link before adding this to my weekend watchlist.</p>
+                      <p class="comment-text">Quality is amazing! Hindi dub episodes load super fast.</p>
                     </div>
                   </div>
                 </div>
@@ -165,27 +160,22 @@
           </div>
         </div>
 
-        <!-- Right: Informational Production & Localization Profile -->
+        <!-- Right: Resources Panel -->
         <div class="resources-container" style="grid-row:2;">
           <div class="resources-header">
-            <span>Title Metadata <span class="upload-by">NXLY Editorial</span></span>
-            <i class="fa-solid fa-circle-info info-icon"></i>
+            <span>Resources <span class="upload-by">By Streamfit</span></span>
+            <i class="fa-solid fa-circle-question info-icon"></i>
           </div>
 
-          <!-- Informational Language / Release Editions -->
-          <div id="watchDubInfoBox" style="padding:12px 0;font-size:13px;color:#cbd5e1;line-height:1.6;">
-            <p style="margin-bottom:8px;color:#94a3b8;">View release metadata, localization editions, and episode counts indexed from public cinema catalogs.</p>
-            <div id="watchDubTagsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+          <!-- Dub Selector -->
+          <div class="dub-selector-wrapper" id="watchDubSelectorGroup" style="display:none;">
+            <select id="dubLanguageSelect" class="custom-select"></select>
           </div>
 
-          <!-- Informational Season + Episode Overview -->
+          <!-- TV Season + Episode -->
           <div class="tv-episode-selector" id="watchTvSelector" style="display:none;">
             <div class="season-tabs" id="watchSeasonTabs"></div>
             <div class="episode-grid scroll-y" id="watchEpisodeGrid"></div>
-          </div>
-
-          <div style="margin-top:16px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);font-size:12px;color:#94a3b8;line-height:1.5;">
-            <strong style="color:#00f5d4;">Legal Notice:</strong> NXLY is an informational cinema database and editorial publication. We do not host, upload, or distribute copyrighted video files.
           </div>
         </div>
 
@@ -199,10 +189,10 @@
   <a href="/" class="nav-item" id="mobileNavHome"><i class="fa-solid fa-house"></i><span>Home</span></a>
   <a href="/movies" class="nav-item" id="mobileNavMovies"><i class="fa-solid fa-film"></i><span>Movies</span></a>
   <a href="/tv" class="nav-item" id="mobileNavTv"><i class="fa-solid fa-tv"></i><span>TV</span></a>
-  <a href="/articles" class="nav-item" id="mobileNavGuides"><i class="fa-solid fa-book-open"></i><span>Guides</span></a>
+  <a href="/download" class="nav-item download-app-btn" id="mobileNavDownload"><i class="fa-solid fa-arrow-down-to-bracket"></i><span>Get App</span></a>
 </div>
 
-<script src="/app.js?v=8.0"></script>
+<script src="/app.js?v=6.9"></script>
 
 </body>
 </html>
