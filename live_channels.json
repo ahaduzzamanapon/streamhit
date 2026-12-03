@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 340,
-  "last_updated": "04:07 PM 02-12-2026 BST",
+  "total_channels": 341,
+  "last_updated": "08:30 PM 03-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -44,6 +44,16 @@
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/gxL05Y4.png",
       "stream_url": "https://boishakhi.sonarbanglatv.com/boishakhi/boishakhitv/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ChannelS.bd@SD",
+      "name": "Channel S (Bangladesh) (720p)",
+      "category": "Bangladesh",
+      "logo": "https://www.channels.com.bd/storage/project_files/logo/2024-05-14a_n17156821814310.png",
+      "stream_url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/channels.stream/live-orgin/channels.stream/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -194,6 +204,26 @@
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/7oTsfQ4.png",
       "stream_url": "http://158.69.24.53:8080/probashi_tv/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "RajdhaniTV.bd@HD",
+      "name": "Rajdhani TV (1080p)",
+      "category": "Bangladesh",
+      "logo": "https://i.imgur.com/MBm2gPz.jpeg",
+      "stream_url": "https://stream.shariarsuvo.com/hls6/rajdhaniweb.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "RajdhaniTV.bd@SD",
+      "name": "Rajdhani TV SD (1080p)",
+      "category": "Bangladesh",
+      "logo": "https://i.imgur.com/MBm2gPz.jpeg",
+      "stream_url": "https://stream.shariarsuvo.com/hls5/rajdhanicable.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -599,16 +629,6 @@
       }
     },
     {
-      "id": "CDNDeportes.do@SD",
-      "name": "CDN Deportes (720p) [Not 24/7]",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/yU5LqTL.png",
-      "stream_url": "https://hls.tvabierta.net/hls/036.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "CRTV.cl@SD",
       "name": "CRTV (Chile) (720p)",
       "category": "Sports",
@@ -804,6 +824,16 @@
       "category": "Sports",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/ESPN_4_logo.svg/960px-ESPN_4_logo.svg.png",
       "stream_url": "http://181.78.197.59:8000/play/a07n/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ESPN5LatinAmerica.us@South",
+      "name": "ESPN 5 Latin America (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/ESPN_5_logo.svg/960px-ESPN_5_logo.svg.png",
+      "stream_url": "http://181.78.12.119:16123/play/ch19/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1333,7 +1363,7 @@
       "name": "Formula 1 AntenaPlay (576p) [Not 24/7]",
       "category": "Sports",
       "logo": "https://assets.antenaplay.ro/2024/02/23/XUKfJwir4MxNeP4nHtG7.png",
-      "stream_url": "https://stream1.antenaplay.ro/promo/formula-1-qatar-27-2911/chunklist.m3u8",
+      "stream_url": "https://stream1.antenaplay.ro/promo/formula-1-abu-dhabi-04-0612/chunklist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1343,7 +1373,7 @@
       "name": "Formula 2 AntenaPlay (576p) [Not 24/7]",
       "category": "Sports",
       "logo": "https://assets.antenaplay.ro/2024/02/28/YW9VML2K4hpFUKMHme97.png",
-      "stream_url": "https://stream1.antenaplay.ro/promo/formula-2-qatar-27-2911/chunklist.m3u8",
+      "stream_url": "https://stream1.antenaplay.ro/promo/formula-2-abu-dhabi-04-0612/chunklist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1454,6 +1484,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/Lgux6Ik.png",
       "stream_url": "https://tvsen6.aynaott.com/golfchannel/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "GolfChannelLatinAmerica.us@SD",
+      "name": "Golf Channel Latin America (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Golf_Channel_Logo_2018.png/960px-Golf_Channel_Logo_2018.png",
+      "stream_url": "http://15.204.246.24:8080/GolfChannelHD/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1873,7 +1913,7 @@
       "name": "NHL AntenaPlay (576p) [Not 24/7]",
       "category": "Sports",
       "logo": "https://assets.antenaplay.ro/2024/10/25/SN0nevshXwKDcZ2Tw1jm.png",
-      "stream_url": "https://stream1.antenaplay.ro/promo/nhl-2911/chunklist.m3u8",
+      "stream_url": "https://stream1.antenaplay.ro/promo/nhl-05-0612/chunklist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1904,16 +1944,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/2ByDyzL.png",
       "stream_url": "https://a-cdn.klowdtv.com/live2/nautical_720p/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ONGolf.vn@SD",
-      "name": "ON Golf (1080p)",
-      "category": "Sports",
-      "logo": "https://raw.githubusercontent.com/HaNoiIPTV/HaNoiIPTV.m3u/refs/heads/master/ON%20Golf.png",
-      "stream_url": "https://vmttv.dpdns.org/tv360/?id=vtvcab-23-golf-channel",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2529,16 +2559,6 @@
       }
     },
     {
-      "id": "SkySportsNews.ie@SD",
-      "name": "Sky Sports News (Ireland) (720p)",
-      "category": "Sports",
-      "logo": "https://d2n0069hmnqmmx.cloudfront.net/epgdata/1.0/newchanlogos/512/512/skychb1314.png",
-      "stream_url": "http://92.118.39.47:8081/skyarena/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "SlopesTV.us@SD",
       "name": "Slopes TV (720p)",
       "category": "Sports",
@@ -3069,6 +3089,16 @@
       }
     },
     {
+      "id": "TyCSportsUSA.ar@SD",
+      "name": "TyC Sports USA",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/TyC_Sports_logo.svg/960px-TyC_Sports_logo.svg.png",
+      "stream_url": "http://45.170.130.224:8000/play/a020/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "Unbeaten.us@SD",
       "name": "Unbeaten (1080p)",
       "category": "Sports",
@@ -3259,16 +3289,6 @@
       }
     },
     {
-      "id": "beINSports1.qa@France",
-      "name": "beIN Sports 1 France (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/Vtk2cGI.png",
-      "stream_url": "http://92.118.39.47:8081/bein1fr/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "beINSportsUSA.us@SD",
       "name": "beIN Sports USA (576p)",
       "category": "Sports",
@@ -3394,16 +3414,6 @@
       "category": "Kids",
       "logo": "https://d229kpbsb5jevy.cloudfront.net/yupptvnew/content/common/channel/logos/mjvezt.png",
       "stream_url": "https://yuppparoriglin.akamaized.net/181224/smil:wowkidztelgu.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ZBCartoon.in@HD",
-      "name": "ZB Cartoon (1080p)",
-      "category": "Kids",
-      "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/zbcatun.png",
-      "stream_url": "https://server.zillarbarta.com/zbcatun/video.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
