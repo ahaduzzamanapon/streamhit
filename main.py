@@ -1585,6 +1585,8 @@ def generate_unique_referral_code() -> str:
             return code
     return secrets.token_hex(3).upper()
 
+NEW_DEVICE_WELCOME_VIP_DAYS = 10
+
 def sync_referral_user(device_id: str, device_model: str = "") -> dict:
     init_referral_db()
     device_id = (device_id or "").strip()
@@ -1610,13 +1612,25 @@ def sync_referral_user(device_id: str, device_model: str = "") -> dict:
                 referred_by = row["referred_by_code"] or ""
             else:
                 ref_code = generate_unique_referral_code()
-                premium_until = 0.0
-                total_referrals = 0
-                referred_by = ""
+                # Grant 10-day welcome VIP once per fresh device; web_ IDs are excluded.
+                is_app_device = not device_id.lower().startswith("web_")
+                initial_premium = (now + (NEW_DEVICE_WELCOME_VIP_DAYS * 86400)) if is_app_device else 0.0
                 conn.execute(
-                    "INSERT INTO referral_users (device_id, referral_code, device_model, referred_by_code, premium_until, total_referrals, created_at, last_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (device_id, ref_code, device_model, "", premium_until, total_referrals, now, now)
+                    """
+                    INSERT INTO referral_users (
+                        device_id, referral_code, device_model, referred_by_code,
+                        premium_until, total_referrals, created_at, last_active
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(device_id) DO NOTHING
+                    """,
+                    (device_id, ref_code, device_model, "", initial_premium, 0, now, now)
                 )
+                cur.execute("SELECT * FROM referral_users WHERE device_id = ?", (device_id,))
+                inserted = cur.fetchone()
+                ref_code = inserted["referral_code"]
+                premium_until = float(inserted["premium_until"] or 0)
+                total_referrals = int(inserted["total_referrals"] or 0)
+                referred_by = inserted["referred_by_code"] or ""
                 
         is_premium = (premium_until > now)
         days_left = max(0, int(math.ceil((premium_until - now) / 86400))) if is_premium else 0
@@ -1813,7 +1827,7 @@ def get_referral_admin_stats() -> dict:
                 FROM referral_users
                 WHERE premium_until > ?
                 ORDER BY premium_until DESC
-                LIMIT 100
+                LIMIT 500
             """, (now,))
             vip_users = []
             for v in cur.fetchall():
