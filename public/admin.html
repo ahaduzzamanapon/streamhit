@@ -3000,6 +3000,9 @@
             }
         }
 
+        var _playerWebViewUrls = [];
+        var _playerWebViewDirty = false;
+
         async function loadAdStats() {
             try {
                 const res = await fetch('/api/admin/ad/stats', { headers: { 'Authorization': `Bearer ${token}` } });
@@ -3225,9 +3228,6 @@
         }
 
         // ── PLAYER BOTTOM WEBVIEW AD ROTATOR HELPERS ──────────────────────────
-        let _playerWebViewUrls = [];
-        let _playerWebViewDirty = false;
-
         function renderPlayerWebViewUrls() {
             const listEl = document.getElementById('playerWebViewUrlList');
             const badgeEl = document.getElementById('playerWebViewCountBadge');
@@ -3295,7 +3295,30 @@
             renderPlayerWebViewUrls();
         }
 
+        function absorbPendingPlayerWebViewInputs() {
+            const singleInp = document.getElementById('inputNewPlayerWebViewUrl');
+            if (singleInp && singleInp.value.trim()) {
+                const u = normalizeAdUrl(singleInp.value);
+                if (u && !_playerWebViewUrls.includes(u)) {
+                    _playerWebViewUrls.push(u);
+                }
+                singleInp.value = '';
+            }
+            const bulkInp = document.getElementById('bulkPlayerWebViewUrls');
+            if (bulkInp && bulkInp.value.trim()) {
+                bulkInp.value.split(/\r?\n/).forEach(line => {
+                    const u = normalizeAdUrl(line);
+                    if (u && !_playerWebViewUrls.includes(u)) {
+                        _playerWebViewUrls.push(u);
+                    }
+                });
+                bulkInp.value = '';
+            }
+            renderPlayerWebViewUrls();
+        }
+
         function collectPlayerWebViewPayload() {
+            absorbPendingPlayerWebViewInputs();
             const en = document.getElementById('toggle_player_webview_enabled');
             const vip = document.getElementById('toggle_player_webview_hide_vip');
             const ref = document.getElementById('input_player_webview_refresh');

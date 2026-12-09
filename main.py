@@ -2699,6 +2699,9 @@ async def api_ad_config():
         playback_interval_minutes = 25
     placements = get_sponsor_placements_config()
     player_webview = get_player_webview_ad_config()
+    # If WebView ad rotator is enabled but no custom multi-URLs saved yet, fallback to global sponsor_url so WebView appears immediately
+    if player_webview["enabled"] and not player_webview["urls"] and sponsor_url and sponsor_url.startswith(("http://", "https://")):
+        player_webview = {**player_webview, "urls": [sponsor_url]}
     
     # STRICT AD ENFORCEMENT: If Master Switch is OFF, all placements MUST be disabled!
     if not enabled:
