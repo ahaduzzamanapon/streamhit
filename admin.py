@@ -1028,6 +1028,31 @@ async def admin_save_ad_config(request: Request):
                         set_sponsor_setting(f"placement_{k}_interval", str(v["interval_minutes"]))
         except Exception as e:
             print(f"[AdminAdConfig] Placements save error: {e}")
+    if "player_webview" in data and isinstance(data["player_webview"], dict):
+        try:
+            pw = data["player_webview"]
+            if "enabled" in pw:
+                set_sponsor_setting("player_webview_enabled", "1" if pw["enabled"] else "0")
+            if "hide_for_vip" in pw:
+                set_sponsor_setting("player_webview_hide_for_vip", "1" if pw["hide_for_vip"] else "0")
+            if "refresh_seconds" in pw:
+                rs = max(5, min(300, int(pw["refresh_seconds"])))
+                set_sponsor_setting("player_webview_refresh_seconds", str(rs))
+            if "urls" in pw:
+                raw_list = pw["urls"]
+                if isinstance(raw_list, str):
+                    raw_list = raw_list.splitlines()
+                cleaned_urls = []
+                if isinstance(raw_list, list):
+                    for item in raw_list:
+                        u = str(item or "").strip()
+                        if u and not u.startswith(("http://", "https://")):
+                            u = "https://" + u
+                        if u and (u.startswith("http://") or u.startswith("https://")) and u not in cleaned_urls:
+                            cleaned_urls.append(u)
+                set_sponsor_setting("player_webview_urls", json.dumps(cleaned_urls))
+        except Exception as e:
+            print(f"[AdminAdConfig] Player WebView save error: {e}")
     return {"code": 0, "status": "ok"}
 
 @router.get("/api/admin/referrals/stats")

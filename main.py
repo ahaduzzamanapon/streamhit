@@ -1470,6 +1470,12 @@ def get_sponsor_setting(key: str, default: str = "") -> str:
 def set_sponsor_setting(key: str, value: str):
     try:
         with sqlite3.connect(_ACTIVE_DB_PATH, timeout=3) as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS sponsor_ad_settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT
+                )
+            """)
             conn.execute("INSERT OR REPLACE INTO sponsor_ad_settings (key, value) VALUES (?, ?)", (key, value))
     except Exception as e:
         print(f"[SponsorSettings] Error setting {key}: {e}")
@@ -1538,6 +1544,34 @@ def get_sponsor_placements_config() -> dict:
     except Exception:
         pass
     return default_placements
+
+def get_player_webview_ad_config() -> dict:
+    enabled = get_sponsor_setting("player_webview_enabled", "1") == "1"
+    hide_for_vip = get_sponsor_setting("player_webview_hide_for_vip", "0") == "1"
+    try:
+        refresh_seconds = int(get_sponsor_setting("player_webview_refresh_seconds", "20"))
+        refresh_seconds = max(5, min(300, refresh_seconds))
+    except Exception:
+        refresh_seconds = 20
+
+    raw_urls = get_sponsor_setting("player_webview_urls", "[]")
+    urls = []
+    try:
+        parsed = json.loads(raw_urls)
+        if isinstance(parsed, list):
+            for u in parsed:
+                s = str(u or "").strip()
+                if s and (s.startswith("http://") or s.startswith("https://")) and s not in urls:
+                    urls.append(s)
+    except Exception:
+        pass
+
+    return {
+        "enabled": enabled,
+        "hide_for_vip": hide_for_vip,
+        "refresh_seconds": refresh_seconds,
+        "urls": urls
+    }
 
 # ─── REFERRAL PROGRAM & VIP 3-DAY PASS ENGINE ─────────────────────────────────
 def init_referral_db():
@@ -1952,6 +1986,7 @@ def get_sponsor_ad_stats():
         playback_interval_minutes = 25
     
     placements = get_sponsor_placements_config()
+    player_webview = get_player_webview_ad_config()
     
     return {
         "code": 0,
@@ -1969,6 +2004,7 @@ def get_sponsor_ad_stats():
         "duration_no_click": duration_no_click,
         "playback_interval_minutes": playback_interval_minutes,
         "placements": placements,
+        "player_webview": player_webview,
         "recent_clicks": recent_clicks
     }
 
@@ -2662,6 +2698,7 @@ async def api_ad_config():
     except Exception:
         playback_interval_minutes = 25
     placements = get_sponsor_placements_config()
+    player_webview = get_player_webview_ad_config()
     
     # STRICT AD ENFORCEMENT: If Master Switch is OFF, all placements MUST be disabled!
     if not enabled:
@@ -2677,6 +2714,7 @@ async def api_ad_config():
         "duration_no_click": duration_no_click,
         "playback_interval_minutes": playback_interval_minutes,
         "placements": placements,
+        "player_webview": player_webview,
         "dialog_title": "VIP Sponsor Center",
         "dialog_message": f"Support NXLY Stream! Wait {duration_clicked} seconds to auto-continue, or click to support directly.",
         "button_text": f"🚀 Continue to Sponsor ({duration_clicked}s)",

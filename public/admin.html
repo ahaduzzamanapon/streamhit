@@ -1205,6 +1205,66 @@
                     </div>
                 </div>
 
+                <!-- Player Page Embedded Rotating WebView Ad Card -->
+                <div class="card" style="margin-top:18px; border:1px solid rgba(0,245,212,0.28); background:linear-gradient(135deg, rgba(0,245,212,0.04), rgba(59,130,246,0.04));">
+                    <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+                        <div>
+                            <h2 style="color:#00F5D4;">🌐 Player Bottom WebView Ad Rotator (প্লেয়ার পেজের নিচে অটো অ্যাড)</h2>
+                            <div class="subtitle">এখানে একাধিক অ্যাড URL যোগ করুন — প্লেয়ারের নিচে প্রতি ২০ সেকেন্ড পর পর র‍্যান্ডমলি অটো রিফ্রেশ হবে (কোনো এক্সটার্নাল অ্যাপ বা Play Store ওপেন হবে না)</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                            <span id="playerWebViewCountBadge" class="badge-pill" style="color:#00F5D4; border-color:rgba(0,245,212,0.4);">0 Links Active</span>
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; color:#E2E8F0; font-weight:600;">
+                                <span>Enable WebView Ad</span>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" id="toggle_player_webview_enabled" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px;">
+                        <div>
+                            <label style="font-size:12px; font-weight:700; color:#00F5D4;">⏱️ Auto Refresh / Random Rotate Interval (সেকেন্ড)</label>
+                            <input type="number" id="input_player_webview_refresh" class="form-control" min="5" max="300" value="20" style="margin-top:6px; font-weight:700; color:#00F5D4;">
+                        </div>
+                        <div style="display:flex; align-items:flex-end;">
+                            <label style="display:flex; align-items:center; gap:10px; padding:10px 14px; width:100%; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; cursor:pointer;">
+                                <input type="checkbox" id="toggle_player_webview_hide_vip" style="width:16px; height:16px;">
+                                <div>
+                                    <div style="font-size:12.5px; font-weight:700; color:#E2E8F0;">👑 Hide for VIP Users</div>
+                                    <div style="font-size:11px; color:#A0AEC0;">চালু করলে VIP ইউজারদের প্লেয়ারে এই WebView দেখাবে না</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Quick Add Single Link Row -->
+                    <div style="display:flex; gap:10px; margin-top:14px;">
+                        <input type="text" id="inputNewPlayerWebViewUrl" class="form-control" placeholder="https://example-ad-network.com/link-1 (লিংক লিখে Add চাপুন)" style="flex:1;">
+                        <button type="button" class="btn-primary" onclick="addPlayerWebViewUrl()" style="padding:10px 18px; white-space:nowrap;">➕ Add URL</button>
+                    </div>
+
+                    <!-- Added Links List -->
+                    <div id="playerWebViewUrlList" style="margin-top:12px; display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+
+                    <!-- Bulk Paste Box -->
+                    <div style="margin-top:12px;">
+                        <label style="font-size:11.5px; font-weight:600; color:#A0AEC0;">📋 একসাথে অনেকগুলো লিংক পেস্ট করতে চাইলে (প্রতি লাইনে ১টি URL):</label>
+                        <div style="display:flex; gap:10px; margin-top:6px;">
+                            <textarea id="bulkPlayerWebViewUrls" class="form-control" rows="2" placeholder="https://ad1.com&#10;https://ad2.com&#10;https://ad3.com" style="flex:1; font-family:monospace; font-size:12px;"></textarea>
+                            <button type="button" class="btn-secondary" onclick="addBulkPlayerWebViewUrls()" style="padding:8px 14px; white-space:nowrap;">📥 Add Bulk</button>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+                        <button type="button" class="btn-primary" onclick="savePlayerWebViewSettings()" style="padding:10px 24px; font-size:13.5px; background:linear-gradient(135deg, #00F5D4, #06B6D4); color:#041016; font-weight:800;">
+                            💾 Save Player WebView Ad Links
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Recent Clicks Table Card -->
                 <div class="card" style="margin-top:18px;">
                     <div class="card-header">
@@ -3012,6 +3072,21 @@
                         intervalEl.value = intVal;
                     }
 
+                    // Populate Player Bottom WebView Ad Rotator
+                    if (d.player_webview) {
+                        const pw = d.player_webview;
+                        const pwEn = document.getElementById('toggle_player_webview_enabled');
+                        const pwVip = document.getElementById('toggle_player_webview_hide_vip');
+                        const pwRef = document.getElementById('input_player_webview_refresh');
+                        if (pwEn) pwEn.checked = !!pw.enabled;
+                        if (pwVip) pwVip.checked = !!pw.hide_for_vip;
+                        if (pwRef && !pwRef.matches(':focus')) pwRef.value = pw.refresh_seconds || 20;
+                        if (!_playerWebViewDirty) {
+                            _playerWebViewUrls = Array.isArray(pw.urls) ? [...pw.urls] : [];
+                            renderPlayerWebViewUrls();
+                        }
+                    }
+
                     const tbody = document.getElementById('recentClicksTableBody');
                     if (tbody && d.recent_clicks) {
                         if (d.recent_clicks.length === 0) {
@@ -3116,6 +3191,8 @@
                 placements['player_interval'].interval_minutes = playbackInterval;
             }
 
+            const pwPayload = collectPlayerWebViewPayload();
+
             try {
                 const res = await fetch('/api/admin/ad/config', {
                     method: 'POST',
@@ -3130,11 +3207,13 @@
                         duration: durationClicked, 
                         playback_interval_minutes: playbackInterval,
                         enabled: _currentAdEnabled,
-                        placements: placements
+                        placements: placements,
+                        player_webview: pwPayload
                     })
                 });
                 const d = await res.json();
                 if (d.code === 0) {
+                    _playerWebViewDirty = false;
                     showToast('✅ সকল স্পন্সর ও অ্যাড সেটিংস সফলভাবে সেভ হয়েছে!');
                     loadAdStats();
                 } else {
@@ -3142,6 +3221,113 @@
                 }
             } catch(e) {
                 alert('Error updating sponsor settings: ' + e);
+            }
+        }
+
+        // ── PLAYER BOTTOM WEBVIEW AD ROTATOR HELPERS ──────────────────────────
+        let _playerWebViewUrls = [];
+        let _playerWebViewDirty = false;
+
+        function renderPlayerWebViewUrls() {
+            const listEl = document.getElementById('playerWebViewUrlList');
+            const badgeEl = document.getElementById('playerWebViewCountBadge');
+            const refSec = parseInt(document.getElementById('input_player_webview_refresh')?.value || '20') || 20;
+            if (badgeEl) {
+                badgeEl.innerText = `${_playerWebViewUrls.length} Links Active • ${refSec}s Rotate`;
+            }
+            if (!listEl) return;
+            if (_playerWebViewUrls.length === 0) {
+                listEl.innerHTML = '<div style="padding:12px; text-align:center; font-size:12px; color:#94A3B8; background:rgba(0,0,0,0.22); border-radius:8px; border:1px dashed rgba(255,255,255,0.12);">এখনো কোনো অ্যাড URL যোগ করা হয়নি — উপরে লিংক দিয়ে Add URL চাপুন।</div>';
+                return;
+            }
+            listEl.innerHTML = _playerWebViewUrls.map((u, idx) => `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.08); border-radius:8px;">
+                    <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                        <span style="color:#00F5D4; font-weight:800; font-size:11px; flex-shrink:0;">#${idx + 1}</span>
+                        <span style="color:#E2E8F0; font-size:12px; font-family:monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${u.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
+                    </div>
+                    <button type="button" onclick="removePlayerWebViewUrl(${idx})" style="background:rgba(239,68,68,0.16); color:#F87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; padding:4px 9px; font-size:11px; font-weight:700; cursor:pointer; flex-shrink:0;">✕ Remove</button>
+                </div>
+            `).join('');
+        }
+
+        function normalizeAdUrl(raw) {
+            let u = (raw || '').trim();
+            if (!u) return '';
+            if (!u.startsWith('http://') && !u.startsWith('https://')) u = 'https://' + u;
+            return u;
+        }
+
+        function addPlayerWebViewUrl() {
+            const inp = document.getElementById('inputNewPlayerWebViewUrl');
+            const u = normalizeAdUrl(inp ? inp.value : '');
+            if (!u) { alert('একটি সঠিক URL লিখুন'); return; }
+            if (!_playerWebViewUrls.includes(u)) {
+                _playerWebViewUrls.push(u);
+                _playerWebViewDirty = true;
+                renderPlayerWebViewUrls();
+            }
+            if (inp) inp.value = '';
+        }
+
+        function addBulkPlayerWebViewUrls() {
+            const ta = document.getElementById('bulkPlayerWebViewUrls');
+            const lines = (ta ? ta.value : '').split(/\r?\n/);
+            let added = 0;
+            lines.forEach(line => {
+                const u = normalizeAdUrl(line);
+                if (u && !_playerWebViewUrls.includes(u)) {
+                    _playerWebViewUrls.push(u);
+                    added++;
+                }
+            });
+            if (added > 0) {
+                _playerWebViewDirty = true;
+                renderPlayerWebViewUrls();
+                if (ta) ta.value = '';
+                showToast(`✅ ${added}টি নতুন লিংক লিস্টে যোগ হয়েছে — Save বাটনে চাপুন!`);
+            }
+        }
+
+        function removePlayerWebViewUrl(idx) {
+            _playerWebViewUrls.splice(idx, 1);
+            _playerWebViewDirty = true;
+            renderPlayerWebViewUrls();
+        }
+
+        function collectPlayerWebViewPayload() {
+            const en = document.getElementById('toggle_player_webview_enabled');
+            const vip = document.getElementById('toggle_player_webview_hide_vip');
+            const ref = document.getElementById('input_player_webview_refresh');
+            return {
+                enabled: en ? en.checked : true,
+                hide_for_vip: vip ? vip.checked : false,
+                refresh_seconds: Math.max(5, Math.min(300, parseInt(ref ? ref.value : '20') || 20)),
+                urls: _playerWebViewUrls
+            };
+        }
+
+        async function savePlayerWebViewSettings() {
+            const payload = collectPlayerWebViewPayload();
+            try {
+                const res = await fetch('/api/admin/ad/config', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ player_webview: payload })
+                });
+                const d = await res.json();
+                if (d.code === 0) {
+                    _playerWebViewDirty = false;
+                    showToast(`✅ Player WebView Ad সেভ হয়েছে (${payload.urls.length}টি লিংক, প্রতি ${payload.refresh_seconds}s রোটেশন)!`);
+                    loadAdStats();
+                } else {
+                    alert('Failed to save Player WebView settings.');
+                }
+            } catch (e) {
+                alert('Error saving Player WebView settings: ' + e);
             }
         }
 
