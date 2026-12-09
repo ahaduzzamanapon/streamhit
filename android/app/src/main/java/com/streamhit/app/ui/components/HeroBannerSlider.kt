@@ -28,13 +28,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.streamhit.app.data.model.BannerItem
 import com.streamhit.app.ui.theme.*
+import com.streamhit.app.util.DeviceUtils
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -46,15 +49,19 @@ fun HeroBannerSlider(
 ) {
     if (banners.isEmpty()) return
 
+    val context = LocalContext.current
+    val isTvDevice = remember { DeviceUtils.isTvDevice(context) }
     val pagerState = rememberPagerState(pageCount = { banners.size })
+    var isBannerButtonFocused by remember { mutableStateOf(false) }
 
-    // Auto rotate every 5 seconds
-    LaunchedEffect(banners) {
+    // Auto rotate every 6 seconds (pauses when focused on TV so focus never jumps away)
+    LaunchedEffect(banners, isBannerButtonFocused) {
+        if (isBannerButtonFocused) return@LaunchedEffect
         while (true) {
-            delay(5000)
-            if (banners.isNotEmpty()) {
+            delay(6000)
+            if (banners.size > 1 && !isBannerButtonFocused) {
                 val nextPage = (pagerState.currentPage + 1) % banners.size
-                pagerState.animateScrollToPage(nextPage, animationSpec = tween(700))
+                pagerState.animateScrollToPage(nextPage, animationSpec = tween(550))
             }
         }
     }
@@ -62,10 +69,13 @@ fun HeroBannerSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(215.dp)
+            .height(if (isTvDevice) 285.dp else 215.dp)
+            .padding(horizontal = if (isTvDevice) 24.dp else 0.dp)
+            .clip(if (isTvDevice) RoundedCornerShape(20.dp) else RoundedCornerShape(0.dp))
     ) {
         HorizontalPager(
             state = pagerState,
+            beyondBoundsPageCount = 0,
             modifier = Modifier.fillMaxSize()
         ) { page ->
             val item = banners[page]
@@ -73,31 +83,52 @@ fun HeroBannerSlider(
             val title = item.title.ifEmpty { sub?.title ?: "Trending" }
             val rating = sub?.imdbRatingValue ?: "7.5"
             val genres = sub?.genres ?: "Action"
+            val imgUrl = item.image.ifEmpty { sub?.coverUrl ?: "" }
+
+            val bannerImgReq = remember(imgUrl, isTvDevice) {
+                ImageRequest.Builder(context)
+                    .data(imgUrl)
+                    .size(if (isTvDevice) 960 else 720, if (isTvDevice) 540 else 405)
+                    .allowRgb565(true)
+                    .build()
+            }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clickable { onBannerClick(item) }
             ) {
-                // Background Poster
                 AsyncImage(
-                    model = item.image.ifEmpty { sub?.coverUrl },
+                    model = bannerImgReq,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Dark Cinematic Gradient Overlay
+                // Cinematic Vignette (Left-to-Right for TV widescreen + Bottom fade)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    BgDark.copy(alpha = if (isTvDevice) 0.90f else 0.45f),
+                                    BgDark.copy(alpha = if (isTvDevice) 0.45f else 0.10f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.Black.copy(alpha = 0.35f),
+                                    Color.Black.copy(alpha = 0.25f),
                                     Color.Transparent,
-                                    BgDark.copy(alpha = 0.50f),
-                                    BgDark.copy(alpha = 0.85f),
+                                    BgDark.copy(alpha = 0.55f),
+                                    BgDark.copy(alpha = 0.92f),
                                     BgDark
                                 )
                             )
@@ -108,36 +139,55 @@ fun HeroBannerSlider(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = 14.dp, vertical = 14.dp)
+                        .fillMaxWidth(if (isTvDevice) 0.65f else 1f)
+                        .padding(horizontal = if (isTvDevice) 28.dp else 14.dp, vertical = if (isTvDevice) 22.dp else 14.dp)
                 ) {
-                    // Genre badge
-                    Box(
-                        modifier = Modifier
-                            .background(AccentEmerald.copy(alpha = 0.20f), RoundedCornerShape(20.dp))
-                            .border(1.dp, AccentEmerald.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = genres.split(",").firstOrNull()?.trim() ?: "Trending",
-                            color = AccentEmerald,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            modifier = Modifier
+                                .background(AccentEmerald.copy(alpha = 0.20f), RoundedCornerShape(20.dp))
+                                .border(1.dp, AccentEmerald.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = genres.split(",").firstOrNull()?.trim() ?: "Featured",
+                                color = AccentEmerald,
+                                fontSize = if (isTvDevice) 11.5.sp else 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        if (isTvDevice) {
+                            Box(
+                                modifier = Modifier
+                                    .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 9.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = "ULTRA HD",
+                                    color = AccentCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.8.sp
+                                )
+                            }
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(if (isTvDevice) 8.dp else 4.dp))
 
-                    // Title
                     Text(
                         text = title,
                         color = Color.White,
-                        fontSize = 18.sp,
+                        fontSize = if (isTvDevice) 26.sp else 18.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(if (isTvDevice) 10.dp else 4.dp))
 
                     // Meta: rating + Dual Action Buttons (Watch Now + Details)
                     Row(
@@ -149,27 +199,33 @@ fun HeroBannerSlider(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = "Rating",
                                 tint = AccentGold,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = rating,
                                 color = TextPrimary,
-                                fontSize = 12.5.sp,
+                                fontSize = if (isTvDevice) 14.sp else 12.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
-                        // Watch Now Button (Electric Cyan/Emerald Gradient)
                         val watchInteractionSource = remember { MutableInteractionSource() }
                         val isWatchFocused by watchInteractionSource.collectIsFocusedAsState()
 
+                        val detailsInteractionSource = remember { MutableInteractionSource() }
+                        val isDetailsFocused by detailsInteractionSource.collectIsFocusedAsState()
+
+                        LaunchedEffect(isWatchFocused, isDetailsFocused) {
+                            isBannerButtonFocused = isWatchFocused || isDetailsFocused
+                        }
+
                         Box(
                             modifier = Modifier
-                                .height(34.dp)
+                                .height(if (isTvDevice) 38.dp else 34.dp)
                                 .graphicsLayer {
-                                    scaleX = if (isWatchFocused) 1.10f else 1.0f
-                                    scaleY = if (isWatchFocused) 1.10f else 1.0f
+                                    scaleX = if (isWatchFocused) 1.07f else 1.0f
+                                    scaleY = if (isWatchFocused) 1.07f else 1.0f
                                 }
                                 .clip(RoundedCornerShape(50.dp))
                                 .background(
@@ -184,7 +240,7 @@ fun HeroBannerSlider(
                                     indication = null
                                 ) { onBannerClick(item) }
                                 .focusable(interactionSource = watchInteractionSource)
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = if (isTvDevice) 20.dp else 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Row(
@@ -195,30 +251,26 @@ fun HeroBannerSlider(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = "Play",
                                     tint = Color.Black,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Text(
                                     text = "Watch Now",
                                     color = Color.Black,
-                                    fontSize = 12.5.sp,
+                                    fontSize = if (isTvDevice) 13.5.sp else 12.5.sp,
                                     fontWeight = FontWeight.Black
                                 )
                             }
                         }
-
-                        // Details Frosted Button
-                        val detailsInteractionSource = remember { MutableInteractionSource() }
-                        val isDetailsFocused by detailsInteractionSource.collectIsFocusedAsState()
 
                         Surface(
                             shape = RoundedCornerShape(50.dp),
                             color = if (isDetailsFocused) Color(0xFF00F0FF).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f),
                             border = BorderStroke(if (isDetailsFocused) 2.5.dp else 1.dp, if (isDetailsFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.22f)),
                             modifier = Modifier
-                                .height(34.dp)
+                                .height(if (isTvDevice) 38.dp else 34.dp)
                                 .graphicsLayer {
-                                    scaleX = if (isDetailsFocused) 1.10f else 1.0f
-                                    scaleY = if (isDetailsFocused) 1.10f else 1.0f
+                                    scaleX = if (isDetailsFocused) 1.07f else 1.0f
+                                    scaleY = if (isDetailsFocused) 1.07f else 1.0f
                                 }
                                 .clickable(
                                     interactionSource = detailsInteractionSource,
@@ -227,7 +279,7 @@ fun HeroBannerSlider(
                                 .focusable(interactionSource = detailsInteractionSource)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
+                                modifier = Modifier.padding(horizontal = if (isTvDevice) 18.dp else 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -235,12 +287,12 @@ fun HeroBannerSlider(
                                     imageVector = Icons.Default.Info,
                                     contentDescription = "Details",
                                     tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = "Details",
                                     color = Color.White,
-                                    fontSize = 12.sp,
+                                    fontSize = if (isTvDevice) 13.sp else 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }

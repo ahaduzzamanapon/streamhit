@@ -538,11 +538,11 @@ async def admin_upload_apk(request: Request, file: UploadFile = File(...)):
 async def public_get_app_version():
     from main import get_db_pool
     default_version = {
-        "versionCode": 36,
-        "versionName": "1.0.36",
-        "apkUrl": "https://nxly.online/uploads/apks/NXLY-Stream.apk",
-        "mustUpdate": False,
-        "releaseNotes": "⚡ ফিক্স আপডেট: মুভি ও সিরিজ স্ট্রিমিং সার্ভার সংযোগ সমাধান করা হয়েছে এবং লাইভ স্পোর্টস ইভেন্ট (Cricket & Football) যুক্ত রয়েছে।"
+        "versionCode": 37,
+        "versionName": "1.0.37",
+        "apkUrl": "https://nxly.online/uploads/apks/NXLY-Stream-v1.0.37.apk",
+        "mustUpdate": True,
+        "releaseNotes": "⚡ বড় আপডেট v1.0.37: Android TV হ্যাং ও ক্র্যাশ ফিক্স, আরও দ্রুত ও স্মুথ প্লেয়ার, নতুন TV UI এবং উন্নত কোয়ালিটি ও এপিসোড কন্ট্রোল!"
     }
     fallback_data = {
         "version": default_version,

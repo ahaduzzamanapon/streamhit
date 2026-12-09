@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.streamhit.app.data.analytics.AppAnalyticsManager
 import com.streamhit.app.data.api.RetrofitClient
@@ -38,6 +39,10 @@ object SponsorAdManager {
     private const val KEY_DIALOG_MESSAGE = "admin_dialog_message"
     private const val KEY_BUTTON_TEXT = "admin_button_text"
     private const val KEY_CANCEL_TEXT = "admin_cancel_text"
+    private const val KEY_PLAYER_WEBVIEW_ENABLED = "admin_player_webview_enabled"
+    private const val KEY_PLAYER_WEBVIEW_HIDE_VIP = "admin_player_webview_hide_vip"
+    private const val KEY_PLAYER_WEBVIEW_REFRESH = "admin_player_webview_refresh"
+    private const val KEY_PLAYER_WEBVIEW_URLS = "admin_player_webview_urls"
 
     // Initial fallback only if phone is completely offline on first launch
     private const val FALLBACK_URL = "https://uplcm.com/4/12189723"
@@ -62,6 +67,25 @@ object SponsorAdManager {
 
     var configVersion by mutableIntStateOf(0)
         private set
+
+    var playerWebViewEnabled by mutableStateOf(true)
+        private set
+
+    var playerWebViewHideForVip by mutableStateOf(false)
+        private set
+
+    var playerWebViewRefreshSeconds by mutableIntStateOf(20)
+        private set
+
+    var playerWebViewUrls by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun shouldShowPlayerWebView(): Boolean {
+        if (!playerWebViewEnabled) return false
+        if (playerWebViewUrls.isEmpty()) return false
+        if (playerWebViewHideForVip && ReferralManager.isUserPremium()) return false
+        return true
+    }
 
     @Volatile
     var isSessionUnlocked: Boolean = false
@@ -158,15 +182,16 @@ object SponsorAdManager {
     private var syncJob: Job? = null
 
     /**
-     * Starts background real-time sync polling (every 15 seconds) while app is active.
+     * Starts lightweight background sync polling (every 2 minutes) using applicationContext to avoid Activity leaks.
      */
     fun startRealtimeSync(context: Context) {
         if (syncJob?.isActive == true) return
+        val appCtx = context.applicationContext
         syncJob = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                delay(15000) // Poll every 15s for instant admin responsiveness
+                delay(120_000L)
                 try {
-                    fetchRemoteConfig(context)
+                    fetchRemoteConfig(appCtx)
                 } catch (_: Exception) {}
             }
         }
@@ -211,6 +236,24 @@ object SponsorAdManager {
             prefs.getString(KEY_BUTTON_TEXT, null)?.let { if (it.isNotBlank()) buttonText = it }
                 ?: run { buttonText = "🚀 Continue to Sponsor (${durationClickedSeconds}s)" }
             prefs.getString(KEY_CANCEL_TEXT, null)?.let { if (it.isNotBlank()) cancelText = it }
+
+            playerWebViewEnabled = prefs.getBoolean(KEY_PLAYER_WEBVIEW_ENABLED, true)
+            playerWebViewHideForVip = prefs.getBoolean(KEY_PLAYER_WEBVIEW_HIDE_VIP, false)
+            playerWebViewRefreshSeconds = prefs.getInt(KEY_PLAYER_WEBVIEW_REFRESH, 20).coerceIn(5, 300)
+            val savedPwUrls = prefs.getString(KEY_PLAYER_WEBVIEW_URLS, null)
+            if (!savedPwUrls.isNullOrBlank()) {
+                try {
+                    val arr = org.json.JSONArray(savedPwUrls)
+                    val list = mutableListOf<String>()
+                    for (i in 0 until arr.length()) {
+                        val u = arr.optString(i, "").trim()
+                        if (u.startsWith("http://") || u.startsWith("https://")) {
+                            list.add(u)
+                        }
+                    }
+                    playerWebViewUrls = list
+                } catch (_: Exception) {}
+            }
         } catch (_: Exception) {}
 
         // Fetch latest dynamic configuration from Admin Panel API immediately
@@ -331,9 +374,55 @@ object SponsorAdManager {
                     val rCancel = body?.get("cancel_text")?.toString()?.trim()
                     if (!rCancel.isNullOrBlank()) cancelText = rCancel
 
-                    // Trigger Compose UI update in real time
-                    CoroutineScope(Dispatchers.Main).launch {
-                        configVersion++
+                    var pwUrlsJsonStr: String? = null
+                    val remotePw = body?.get("player_webview")
+                    if (remotePw is Map<*, *>) {
+                        val pwEn = when (val en = remotePw["enabled"]) {
+                            is Boolean -> en
+                            is Number -> en.toInt() == 1
+                            is String -> en.equals("true", ignoreCase = true) || en == "1"
+                            else -> true
+                        }
+                        val pwHideVip = when (val hv = remotePw["hide_for_vip"]) {
+                            is Boolean -> hv
+                            is Number -> hv.toInt() == 1
+                            is String -> hv.equals("true", ignoreCase = true) || hv == "1"
+                            else -> false
+                        }
+                        val pwRefresh = when (val rs = remotePw["refresh_seconds"]) {
+                            is Number -> rs.toInt().coerceIn(5, 300)
+                            is String -> (rs.toDoubleOrNull()?.toInt() ?: 20).coerceIn(5, 300)
+                            else -> 20
+                        }
+                        val parsedUrls = mutableListOf<String>()
+                        val rawUrls = remotePw["urls"]
+                        if (rawUrls is List<*>) {
+                            val jArr = org.json.JSONArray()
+                            for (uObj in rawUrls) {
+                                val u = uObj?.toString()?.trim() ?: ""
+                                if (u.startsWith("http://") || u.startsWith("https://")) {
+                                    if (!parsedUrls.contains(u)) {
+                                        parsedUrls.add(u)
+                                        jArr.put(u)
+                                    }
+                                }
+                            }
+                            pwUrlsJsonStr = jArr.toString()
+                        }
+                        CoroutineScope(Dispatchers.Main).launch {
+                            playerWebViewEnabled = pwEn
+                            playerWebViewHideForVip = pwHideVip
+                            playerWebViewRefreshSeconds = pwRefresh
+                            if (pwUrlsJsonStr != null) {
+                                playerWebViewUrls = parsedUrls
+                            }
+                            configVersion++
+                        }
+                    } else {
+                        // Trigger Compose UI update in real time
+                        CoroutineScope(Dispatchers.Main).launch {
+                            configVersion++
+                        }
                     }
 
                     // Save to SharedPreferences
@@ -353,6 +442,31 @@ object SponsorAdManager {
                                 .putString(KEY_CANCEL_TEXT, cancelText)
                             if (placementsJsonStr != null) {
                                 editor.putString(KEY_PLACEMENTS_JSON, placementsJsonStr)
+                            }
+                            if (remotePw is Map<*, *>) {
+                                val pwEn = when (val en = remotePw["enabled"]) {
+                                    is Boolean -> en
+                                    is Number -> en.toInt() == 1
+                                    is String -> en.equals("true", ignoreCase = true) || en == "1"
+                                    else -> true
+                                }
+                                val pwHideVip = when (val hv = remotePw["hide_for_vip"]) {
+                                    is Boolean -> hv
+                                    is Number -> hv.toInt() == 1
+                                    is String -> hv.equals("true", ignoreCase = true) || hv == "1"
+                                    else -> false
+                                }
+                                val pwRefresh = when (val rs = remotePw["refresh_seconds"]) {
+                                    is Number -> rs.toInt().coerceIn(5, 300)
+                                    is String -> (rs.toDoubleOrNull()?.toInt() ?: 20).coerceIn(5, 300)
+                                    else -> 20
+                                }
+                                editor.putBoolean(KEY_PLAYER_WEBVIEW_ENABLED, pwEn)
+                                editor.putBoolean(KEY_PLAYER_WEBVIEW_HIDE_VIP, pwHideVip)
+                                editor.putInt(KEY_PLAYER_WEBVIEW_REFRESH, pwRefresh)
+                                if (pwUrlsJsonStr != null) {
+                                    editor.putString(KEY_PLAYER_WEBVIEW_URLS, pwUrlsJsonStr)
+                                }
                             }
                             editor.apply()
                         } catch (_: Exception) {}

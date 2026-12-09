@@ -213,8 +213,9 @@ class PlayerActivity : ComponentActivity() {
             registerReceiver(pipActionReceiver, filter)
         }
 
-        // Initialize Real-time AI Audio Translation TTS engine
-        com.streamhit.app.util.SubtitleTtsManager.init(this)
+        // Attach application context lazily; initialize TTS engine only if user enables AI Translator
+        com.streamhit.app.util.SubtitleTtsManager.attachContext(this)
+        SponsorAdManager.fetchRemoteConfig(this)
 
         val streamUrl = intent.getStringExtra("EXTRA_STREAM_URL") ?: ""
         val videoTitle = intent.getStringExtra("EXTRA_VIDEO_TITLE") ?: "Watching"
@@ -347,7 +348,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (exoPlayer?.isPlaying == true) {
+        if (!DeviceUtils.isTvDevice(this) && exoPlayer?.isPlaying == true) {
             enterPipMode()
         }
     }
@@ -524,10 +525,16 @@ fun AdaptivePlayerScreen(
         }
     }
 
-    // Handle system back button: close TV side panel first, or return to portrait if in fullscreen (unless locked)
+    // Handle system back button: close TV side panel first; on TV exit player cleanly without switching to portrait
     BackHandler(enabled = showTvSidePanel || isFullscreen) {
         if (showTvSidePanel) {
             showTvSidePanel = false
+        } else if (isTvDevice) {
+            if (!isLocked) {
+                onBack()
+            } else {
+                Toast.makeText(context, "Screen is locked", Toast.LENGTH_SHORT).show()
+            }
         } else if (!isLocked) {
             isFullscreen = false
         } else {
@@ -535,12 +542,14 @@ fun AdaptivePlayerScreen(
         }
     }
 
-    // React to fullscreen and lock toggle
+    // React to fullscreen and lock toggle (Android TV stays locked in landscape always)
     LaunchedEffect(isFullscreen, isLocked) {
         val windowInsetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (isFullscreen) {
-            if (isLocked) {
+        if (isTvDevice || isFullscreen) {
+            if (isTvDevice) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            } else if (isLocked) {
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
             } else {
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -554,6 +563,7 @@ fun AdaptivePlayerScreen(
 
     // Dynamic stream and detail states
     var currentStreamUrl by remember { mutableStateOf(initialStreamUrl) }
+    var streamReloadToken by remember { mutableIntStateOf(0) }
     var currentVideoTitle by remember { mutableStateOf(initialVideoTitle) }
     var detail by remember { mutableStateOf<SubjectDetail?>(null) }
     var resources by remember { mutableStateOf<List<StreamResource>>(emptyList()) }
@@ -581,8 +591,10 @@ fun AdaptivePlayerScreen(
     var hasSharedToUnlock by remember { mutableStateOf(prefs.getBoolean("unlock_$contentKey", false)) }
     var showWatchLockDialog by remember { mutableStateOf(false) }
 
-    // Load captions for AI Real-time Audio Translation
-    LaunchedEffect(subjectId, detailPath, currentSeasonNum, currentEpisodeNum, resources) {
+    // Load captions ONLY when AI Real-time Audio Translation is actually enabled by user
+    val isTtsTranslatorEnabled = com.streamhit.app.util.SubtitleTtsManager.isEnabled
+    LaunchedEffect(isTtsTranslatorEnabled, subjectId, detailPath, currentSeasonNum, currentEpisodeNum, resources) {
+        if (!isTtsTranslatorEnabled) return@LaunchedEffect
         val sId = subjectId.ifBlank { detailPath }
         if (sId.isNotBlank()) {
             try {
@@ -767,15 +779,7 @@ fun AdaptivePlayerScreen(
         playbackErrorMessage = null
         isBuffering = true
         currentStreamUrl = s.url
-        val directUrl = resolveDirectPlayableUrl(s.url)
-        val mediaItem = buildPlayableMediaItem(directUrl, isLive = true, licenseKey = s.licenseKey)
-        exoPlayer?.apply {
-            stop()
-            clearMediaItems()
-            setMediaItem(mediaItem)
-            prepare()
-            play()
-        }
+        streamReloadToken++
         Toast.makeText(context, "📡 Switched to ${s.label}", Toast.LENGTH_SHORT).show()
     }
 
@@ -789,15 +793,7 @@ fun AdaptivePlayerScreen(
         playbackErrorMessage = null
         isBuffering = true
         currentStreamUrl = s.url
-        val directUrl = resolveDirectPlayableUrl(s.url)
-        val mediaItem = buildPlayableMediaItem(directUrl, isLive = true, licenseKey = s.licenseKey)
-        exoPlayer?.apply {
-            stop()
-            clearMediaItems()
-            setMediaItem(mediaItem)
-            prepare()
-            play()
-        }
+        streamReloadToken++
         Toast.makeText(context, "🏏 Now Playing: ${event.matchTitle}", Toast.LENGTH_SHORT).show()
     }
 
@@ -835,15 +831,7 @@ fun AdaptivePlayerScreen(
         hasPlaybackError = false
         playbackErrorMessage = null
         isBuffering = true
-        val directUrl = resolveDirectPlayableUrl(s.url)
-        val mediaItem = buildPlayableMediaItem(directUrl, isLive = true, licenseKey = s.licenseKey)
-        exoPlayer?.apply {
-            stop()
-            clearMediaItems()
-            setMediaItem(mediaItem)
-            prepare()
-            play()
-        }
+        streamReloadToken++
         val idx = liveChannels.indexOfFirst { it.name.equals(channel.name, ignoreCase = true) }
         channelOverlayBanner = Pair(if (idx >= 0) idx + 1 else 1, channel)
         Toast.makeText(context, "📺 Channel: ${channel.name}", Toast.LENGTH_SHORT).show()
@@ -1085,19 +1073,16 @@ fun AdaptivePlayerScreen(
         if (resList.isEmpty()) return null
         val available = resList.filter { it.url.isNotBlank() && it.url !in failedStreamUrls }
         val targetList = if (available.isNotEmpty()) available else resList
-        return targetList.firstOrNull { it.resolution == 720 }
-            ?: targetList.firstOrNull { it.resolution == 480 }
-            ?: targetList.firstOrNull { it.resolution == 1080 }
-            ?: targetList.firstOrNull { it.resolution == 360 }
+        // Always begin on lowest quality first (360p -> 480p -> 720p -> 1080p); higher quality only on user switch
+        return targetList.firstOrNull { (it.resolution ?: 0) == 360 }
+            ?: targetList.filter { (it.resolution ?: 0) > 0 }.minByOrNull { it.resolution ?: Int.MAX_VALUE }
             ?: targetList.firstOrNull()
     }
 
     fun selectNextBestUntried(candidates: List<StreamResource>): StreamResource? {
         if (candidates.isEmpty()) return null
-        return candidates.firstOrNull { it.resolution == 720 }
-            ?: candidates.firstOrNull { it.resolution == 480 }
-            ?: candidates.firstOrNull { it.resolution == 1080 }
-            ?: candidates.firstOrNull { it.resolution == 360 }
+        return candidates.firstOrNull { (it.resolution ?: 0) == 360 }
+            ?: candidates.filter { (it.resolution ?: 0) > 0 }.minByOrNull { it.resolution ?: Int.MAX_VALUE }
             ?: candidates.firstOrNull()
     }
 
@@ -1206,16 +1191,6 @@ fun AdaptivePlayerScreen(
                             }
                         }
                     }
-                }
-
-                launch {
-                    try {
-                        val recs = repository.filterContent(page = 1, subjectType = d?.subjectType ?: 1)
-                        recommendations = recs.filter { 
-                            it.subjectId != (d?.subjectId ?: subjectId) &&
-                            !com.streamhit.app.util.AdultContentFilter.isAdult(it.title, it.genres, it.detailPath, it.coverUrl)
-                        }
-                    } catch (_: Exception) {}
                 }
             }
         }
@@ -1388,18 +1363,30 @@ fun AdaptivePlayerScreen(
         }
     }
 
-    // Initialize ExoPlayer with MediaCacheManager and tuned LoadControl
-    DisposableEffect(currentStreamUrl) {
-        if (currentStreamUrl.isBlank()) return@DisposableEffect onDispose {}
-        isBuffering = true
+    // Live state references for the single reusable ExoPlayer listener
+    val latestStreamUrlRef = rememberUpdatedState(currentStreamUrl)
+    val latestChannelRef = rememberUpdatedState(currentChannel)
+    val latestExtraServersRef = rememberUpdatedState(currentExtraServers)
+    val latestResourcesRef = rememberUpdatedState(resources)
+    val latestDetailRef = rememberUpdatedState(detail)
+    val latestSelectedDubRef = rememberUpdatedState(selectedDub)
+    val latestSeasonRef = rememberUpdatedState(currentSeasonNum)
+    val latestEpisodeRef = rememberUpdatedState(currentEpisodeNum)
+    val latestVideoTitleRef = rememberUpdatedState(currentVideoTitle)
+    val latestHasNextEpRef = rememberUpdatedState(hasNextEpisode)
+    val latestShowControlsRef = rememberUpdatedState(showControls)
 
-        val playingSeason = currentSeasonNum
-        val playingEpisode = currentEpisodeNum
-        val playingTitle = currentVideoTitle
-        val playingSubjectType = detail?.subjectType ?: 1
+    var activeResolvedUrl by remember { mutableStateOf("") }
+    var triedProxyFallbackForCurrent by remember { mutableStateOf(false) }
+    var prepareStartTimeMs by remember { mutableLongStateOf(0L) }
+    var firstFrameRenderedForCurrent by remember { mutableStateOf(false) }
+    var rebufferCountForCurrent by remember { mutableIntStateOf(0) }
+    var activeTrackSelector by remember { mutableStateOf<DefaultTrackSelector?>(null) }
 
-        val resolvedUrl = resolveDirectPlayableUrl(currentStreamUrl)
-        var triedProxyFallback = false
+    // Create a SINGLE reusable ExoPlayer instance with strict RAM caps (prevents OOM/LMK crashes on Android TV!)
+    DisposableEffect(isLiveTv, isLiveEvent) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val isLowRamOrTv = isTvDevice || (am?.isLowRamDevice == true)
 
         val dataSourceFactory = if (isLiveTv || isLiveEvent) {
             MediaCacheManager.getDirectDataSourceFactory(context)
@@ -1419,7 +1406,6 @@ fun AdaptivePlayerScreen(
                         null
                     }
                     if (jwkBytes != null) {
-                        // Extract KID UUID: first check ?kid= query param, or parse from jwk
                         val hexKid = uriStr.substringAfter("?kid=", "").substringBefore("&").trim()
                         val kidUuid = if (hexKid.length == 32) {
                             try {
@@ -1451,7 +1437,6 @@ fun AdaptivePlayerScreen(
                             }
                         }
 
-                        android.util.Log.d("StreamHitPlayer", "Using ClearKey DRM with kidUuid=$kidUuid for stream: ${mediaItem.localConfiguration?.uri}")
                         val drmCallback = LocalMediaDrmCallback(jwkBytes)
                         val delegateManager = DefaultDrmSessionManager.Builder()
                             .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
@@ -1475,72 +1460,60 @@ fun AdaptivePlayerScreen(
             .setDrmSessionManagerProvider(customDrmSessionManagerProvider)
 
         val allocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE)
-        val loadControl = if (isLiveTv || isLiveEvent) {
-            DefaultLoadControl.Builder()
-                .setAllocator(allocator)
-                .setBufferDurationsMs(
-                    12_000,   // minBufferMs (12s buffer for Live TV eliminates continuous stalls)
-                    45_000,   // maxBufferMs (45s forward buffer)
-                    1_500,    // bufferForPlaybackMs (1.5s playback buffer)
-                    2_500     // bufferForPlaybackAfterRebufferMs (2.5s recovery)
-                )
-                .setTargetBufferBytes(C.LENGTH_UNSET)
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .setBackBuffer(0, false)
-                .build()
-        } else {
-            DefaultLoadControl.Builder()
-                .setAllocator(allocator)
-                .setBufferDurationsMs(
-                    30_000,   // minBufferMs (30s continuous buffer for VOD Movies & Series)
-                    300_000,  // maxBufferMs (5 minutes forward buffer)
-                    1_000,    // bufferForPlaybackMs (Starts playback instantly with 1.0s buffer)
-                    2_000     // bufferForPlaybackAfterRebufferMs (Fast rebuffer recovery)
-                )
-                .setTargetBufferBytes(C.LENGTH_UNSET)
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .setBackBuffer(60_000, false)
-                .build()
-        }
-
-        val initialStartMs = when {
-            pendingSeekMs != null -> {
-                val p = pendingSeekMs!!
-                pendingSeekMs = null
-                p
+        val loadControl = when {
+            isLiveTv || isLiveEvent -> {
+                DefaultLoadControl.Builder()
+                    .setAllocator(allocator)
+                    .setBufferDurationsMs(
+                        6_000,    // minBufferMs (fast & lightweight for Live TV)
+                        16_000,   // maxBufferMs (16s cap avoids RAM bloat on TV)
+                        1_500,    // bufferForPlaybackMs
+                        2_500     // bufferForPlaybackAfterRebufferMs
+                    )
+                    .setTargetBufferBytes(12 * 1024 * 1024) // Strict 12 MB RAM cap
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                    .setBackBuffer(0, false)
+                    .build()
             }
-            targetStartPositionMs != null -> {
-                val p = targetStartPositionMs!!
-                targetStartPositionMs = null
-                p
+            isLowRamOrTv -> {
+                DefaultLoadControl.Builder()
+                    .setAllocator(allocator)
+                    .setBufferDurationsMs(
+                        12_000,   // minBufferMs (smooth VOD without OOM)
+                        35_000,   // maxBufferMs (35s forward buffer instead of 5 min)
+                        1_000,    // bufferForPlaybackMs (instant start)
+                        2_000     // bufferForPlaybackAfterRebufferMs
+                    )
+                    .setTargetBufferBytes(20 * 1024 * 1024) // Strict 20 MB RAM cap for Android TV
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                    .setBackBuffer(8_000, false)
+                    .build()
             }
             else -> {
-                val pos = RecentHistoryManager.getSavedPosition(
-                    context = context,
-                    streamUrl = currentStreamUrl,
-                    subjectId = subjectId,
-                    detailPath = detailPath,
-                    seasonNum = playingSeason,
-                    episodeNum = playingEpisode,
-                    subjectType = playingSubjectType
-                )
-                if (pos > 3000L) pos else 0L
+                DefaultLoadControl.Builder()
+                    .setAllocator(allocator)
+                    .setBufferDurationsMs(
+                        18_000,
+                        60_000,
+                        1_000,
+                        2_000
+                    )
+                    .setTargetBufferBytes(32 * 1024 * 1024) // Strict 32 MB RAM cap for phones
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                    .setBackBuffer(15_000, false)
+                    .build()
             }
         }
-
-        val prepareStartTimeMs = System.currentTimeMillis()
-        var firstFrameRendered = false
-        var rebufferCount = 0
 
         val renderersFactory = CustomRenderersFactory(context, audioSyncProcessor)
         audioSyncProcessor.setAudioOffsetMs(audioSyncOffsetMs)
 
         val bandwidthMeter = DefaultBandwidthMeter.getSingletonInstance(context)
         val adaptiveTrackFactory = AdaptiveTrackSelection.Factory(
-            3000, // minDurationForQualityIncreaseMs: 3s
-            1500, // maxDurationForQualityDecreaseMs: 1.5s (drops quality quickly on slow network to prevent buffering)
-            2500, // minDurationToRetainAfterDiscardMs
-            0.75f // bandwidthFraction (safety headroom against network jitter)
+            3000,
+            1500,
+            2500,
+            0.75f
         )
         val trackSelector = DefaultTrackSelector(context, adaptiveTrackFactory).apply {
             parameters = buildUponParameters()
@@ -1548,6 +1521,7 @@ fun AdaptivePlayerScreen(
                 .setAllowVideoNonSeamlessAdaptiveness(true)
                 .build()
         }
+        activeTrackSelector = trackSelector
 
         val player = ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
@@ -1555,79 +1529,39 @@ fun AdaptivePlayerScreen(
             .setMediaSourceFactory(mediaSourceFactory)
             .setLoadControl(loadControl)
             .setSeekParameters(SeekParameters.CLOSEST_SYNC)
-            .build().apply {
-                val liveLicenseKey = if (isLiveEvent) {
-                    currentExtraServers.firstOrNull { it.url == currentStreamUrl || it.url == resolvedUrl }?.licenseKey
-                        ?.takeIf { it.isNotBlank() }
-                        ?: initialLicenseKey.takeIf { it.isNotBlank() }
-                        ?: currentExtraServers.firstOrNull { it.licenseKey.isNotBlank() }?.licenseKey
-                        ?: ""
-                } else if (isLiveTv) {
-                    currentChannel?.activeServers?.firstOrNull { it.url == currentStreamUrl || it.url == resolvedUrl }?.licenseKey
-                        ?.takeIf { it.isNotBlank() }
-                        ?: ""
-                } else ""
+            .build()
 
-                val mediaItem = if (isLiveTv || isLiveEvent) {
-                    buildPlayableMediaItem(resolvedUrl, isLive = true, licenseKey = liveLicenseKey)
-                } else {
-                    buildPlayableMediaItem(resolvedUrl, isLive = false)
-                }
-                if (isLiveTv || isLiveEvent) {
-                    setMediaItem(mediaItem)
-                } else {
-                    setMediaItem(mediaItem, initialStartMs)
-                }
-                prepare()
-                playWhenReady = true
+        val enhancer = if (!isTvDevice) {
+            try {
+                LoudnessEnhancer(player.audioSessionId).apply { enabled = true }
+            } catch (_: Exception) {
+                null
             }
-
-        val enhancer = try {
-            LoudnessEnhancer(player.audioSessionId).apply { enabled = true }
-        } catch (_: Exception) {
-            null
-        }
+        } else null
 
         exoPlayer = player
         loudnessEnhancer = enhancer
         (activity as? PlayerActivity)?.setPlayerInstance(player)
 
         val listener = object : Player.Listener {
-            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
-                for (group in tracks.groups) {
-                    if (group.type == androidx.media3.common.C.TRACK_TYPE_VIDEO && group.isSelected) {
-                        for (i in 0 until group.length) {
-                            if (group.isTrackSelected(i)) {
-                                val f = group.getTrackFormat(i)
-                                android.util.Log.d(
-                                    "StreamHitPlayer",
-                                    "Selected Video Track: ${f.width}x${f.height} @ ${f.bitrate} bps, mime=${f.sampleMimeType}"
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
                 if (playing) {
                     isBuffering = false
                 }
-                (activity as? PlayerActivity)?.updatePipParams(playing)
+                if (!isTvDevice) {
+                    (activity as? PlayerActivity)?.updatePipParams(playing)
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_BUFFERING -> {
                         isBuffering = true
-                        if (firstFrameRendered) {
-                            rebufferCount++
+                        if (firstFrameRenderedForCurrent) {
+                            rebufferCountForCurrent++
                             val estBitrate = bandwidthMeter.bitrateEstimate
-                            android.util.Log.d("StreamHitPlayer", "Rebuffering started at pos=${player.currentPosition}ms (count=$rebufferCount, bitrate=$estBitrate)")
-                            if (rebufferCount >= 1 && estBitrate in 1..2_200_000) {
-                                // YouTube style auto-downgrade on slow connection
-                                android.util.Log.w("StreamHitPlayer", "Slow network detected (${estBitrate / 1000} Kbps), adapting to normal rendition (480p) to stop buffering")
+                            if (rebufferCountForCurrent >= 1 && estBitrate in 1..2_200_000) {
                                 trackSelector.parameters = trackSelector.buildUponParameters()
                                     .setMaxVideoSize(854, 480)
                                     .build()
@@ -1638,14 +1572,11 @@ fun AdaptivePlayerScreen(
                         isBuffering = false
                         hasPlaybackError = false
                         playbackErrorMessage = null
-                        if (!firstFrameRendered) {
-                            firstFrameRendered = true
-                            val startupLatency = System.currentTimeMillis() - prepareStartTimeMs
-                            android.util.Log.d("StreamHitPlayer", "Startup time: ${startupLatency}ms. BufferedPos=${player.bufferedPosition}ms")
+                        if (!firstFrameRenderedForCurrent) {
+                            firstFrameRenderedForCurrent = true
                         }
                         val estBitrate = bandwidthMeter.bitrateEstimate
-                        if (rebufferCount > 0 && estBitrate > 3_800_000) {
-                            // Fast network recovered: restore full high resolution
+                        if (rebufferCountForCurrent > 0 && estBitrate > 3_800_000) {
                             trackSelector.parameters = trackSelector.buildUponParameters()
                                 .clearVideoSizeConstraints()
                                 .build()
@@ -1653,7 +1584,7 @@ fun AdaptivePlayerScreen(
                     }
                     Player.STATE_ENDED -> {
                         isBuffering = false
-                        if (hasNextEpisode) {
+                        if (latestHasNextEpRef.value) {
                             playNextEpisode()
                         }
                     }
@@ -1663,108 +1594,104 @@ fun AdaptivePlayerScreen(
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 isBuffering = false
-                val sanitizedMsg = error.localizedMessage ?: "Playback error"
-                android.util.Log.e("StreamHitPlayer", "Player error code=${error.errorCode}: $sanitizedMsg on $currentStreamUrl")
+                val curUrl = latestStreamUrlRef.value
+                val resolved = activeResolvedUrl
 
                 // Step 1: Automatic proxy fallback if direct CDN failed and we haven't tried proxy yet
-                if (resolvedUrl != currentStreamUrl && !triedProxyFallback) {
-                    triedProxyFallback = true
-                    android.util.Log.w("StreamHitPlayer", "Direct CDN stream failed. Falling back to proxy: $currentStreamUrl")
+                if (resolved.isNotBlank() && resolved != curUrl && !triedProxyFallbackForCurrent) {
+                    triedProxyFallbackForCurrent = true
                     val curPos = player.currentPosition.coerceAtLeast(0L)
-                    val proxyMediaItem = buildPlayableMediaItem(currentStreamUrl, isLive = false)
-                    player.setMediaItem(proxyMediaItem, curPos)
+                    val proxyMediaItem = buildPlayableMediaItem(curUrl, isLive = (isLiveTv || isLiveEvent))
+                    player.stop()
+                    player.clearMediaItems()
+                    if (isLiveTv || isLiveEvent) {
+                        player.setMediaItem(proxyMediaItem)
+                    } else {
+                        player.setMediaItem(proxyMediaItem, curPos)
+                    }
                     player.prepare()
                     player.play()
                     return
                 }
 
-                // Step 2: Mark currentStreamUrl as failed so we don't loop on it
-                if (!failedStreamUrls.contains(currentStreamUrl)) {
-                    failedStreamUrls.add(currentStreamUrl)
+                // Step 2: Mark curUrl as failed so we don't loop on it
+                if (curUrl.isNotBlank() && !failedStreamUrls.contains(curUrl)) {
+                    failedStreamUrls.add(curUrl)
                 }
 
-                // Step 2.5: Live TV Server Auto-Failover ("chanle er ekta server kaj na korle onno server e jabe")
-                if (isLiveTv && currentChannel != null) {
-                    val servers = currentChannel!!.activeServers
+                // Step 2.5: Live TV Server Auto-Failover
+                val curChan = latestChannelRef.value
+                if (isLiveTv && curChan != null) {
+                    val servers = curChan.activeServers
                     val untriedServerIdx = servers.indexOfFirst { it.url.isNotBlank() && !failedStreamUrls.contains(it.url) }
                     if (untriedServerIdx >= 0) {
                         val nextServer = servers[untriedServerIdx]
                         currentServerIndex = untriedServerIdx
-                        currentStreamUrl = nextServer.url
                         isBuffering = true
-                        triedProxyFallback = false
-                        android.util.Log.w("StreamHitPlayer", "Live TV Auto-failover: Switching to ${nextServer.label} (${nextServer.url})")
+                        triedProxyFallbackForCurrent = false
                         Toast.makeText(context, "⚠️ Server disconnected. Auto-switching to ${nextServer.label}...", Toast.LENGTH_SHORT).show()
-                        val directUrl = resolveDirectPlayableUrl(nextServer.url)
-                        val mediaItem = buildPlayableMediaItem(directUrl, isLive = true, licenseKey = nextServer.licenseKey)
-                        player.stop()
-                        player.clearMediaItems()
-                        player.setMediaItem(mediaItem)
-                        player.prepare()
-                        player.play()
+                        currentStreamUrl = nextServer.url
+                        streamReloadToken++
                         return
                     }
                 }
 
                 // Step 2.6: Live Events / Multi-Server Auto-Failover
-                if (isLiveEvent && currentExtraServers.isNotEmpty()) {
-                    val untriedServerIdx = currentExtraServers.indexOfFirst { it.url.isNotBlank() && !failedStreamUrls.contains(it.url) }
+                val extraSrvs = latestExtraServersRef.value
+                if (isLiveEvent && extraSrvs.isNotEmpty()) {
+                    val untriedServerIdx = extraSrvs.indexOfFirst { it.url.isNotBlank() && !failedStreamUrls.contains(it.url) }
                     if (untriedServerIdx >= 0) {
-                        val nextServer = currentExtraServers[untriedServerIdx]
+                        val nextServer = extraSrvs[untriedServerIdx]
                         currentServerIndex = untriedServerIdx
-                        currentStreamUrl = nextServer.url
                         isBuffering = true
-                        triedProxyFallback = false
-                        android.util.Log.w("StreamHitPlayer", "Live Event Auto-failover: Switching to ${nextServer.label} (${nextServer.url})")
+                        triedProxyFallbackForCurrent = false
                         Toast.makeText(context, "⚠️ Server issue. Auto-switching to ${nextServer.label}...", Toast.LENGTH_SHORT).show()
-                        val directUrl = resolveDirectPlayableUrl(nextServer.url)
-                        val mediaItem = buildPlayableMediaItem(directUrl, isLive = true, licenseKey = nextServer.licenseKey)
-                        player.stop()
-                        player.clearMediaItems()
-                        player.setMediaItem(mediaItem)
-                        player.prepare()
-                        player.play()
+                        currentStreamUrl = nextServer.url
+                        streamReloadToken++
                         return
                     }
                 }
 
-                // Step 3: Check all other available untried servers/resolutions (1080p, 720p, 480p, 360p, etc.)
-                val untriedStreams = resources.filter { it.url.isNotBlank() && !failedStreamUrls.contains(it.url) }
+                // Step 3: Check all other available untried servers/resolutions
+                val curResources = latestResourcesRef.value
+                val untriedStreams = curResources.filter { it.url.isNotBlank() && !failedStreamUrls.contains(it.url) }
                 if (untriedStreams.isNotEmpty()) {
                     val nextRes = selectNextBestUntried(untriedStreams) ?: untriedStreams.first()
-                    android.util.Log.w("StreamHitPlayer", "Auto-failover: Trying next server ${nextRes.displayResolution} (${nextRes.url})")
                     val curPos = player.currentPosition.coerceAtLeast(0L)
                     targetStartPositionMs = curPos
                     Toast.makeText(context, "Checking server: ${nextRes.displayResolution}...", Toast.LENGTH_SHORT).show()
                     currentStreamUrl = nextRes.url
+                    streamReloadToken++
                     return
                 }
 
-                // Step 4: If resources has no untried streams left, check alternative dubs or subject
+                // Step 4: Alternative dubs or subject fallback
                 scope.launch {
                     isBuffering = true
-                    val sid = selectedDub?.subjectId?.ifBlank { detail?.subjectId?.ifEmpty { subjectId } } ?: subjectId
-                    val path = detail?.detailPath?.ifBlank { selectedDub?.detailPath?.ifBlank { detailPath } } ?: detailPath
+                    val curDetail = latestDetailRef.value
+                    val curDub = latestSelectedDubRef.value
+                    val sNum = latestSeasonRef.value
+                    val eNum = latestEpisodeRef.value
+                    val sid = curDub?.subjectId?.ifBlank { curDetail?.subjectId?.ifEmpty { subjectId } } ?: subjectId
+                    val path = curDetail?.detailPath?.ifBlank { curDub?.detailPath?.ifBlank { detailPath } } ?: detailPath
 
                     var freshList: List<StreamResource> = emptyList()
 
-                    if (resources.isEmpty() || resources.all { it.url in failedStreamUrls }) {
-                        // Check main detail if different
-                        if (detail != null && detail!!.subjectId.isNotBlank() && detail!!.subjectId != sid) {
+                    if (curResources.isEmpty() || curResources.all { it.url in failedStreamUrls }) {
+                        if (curDetail != null && curDetail.subjectId.isNotBlank() && curDetail.subjectId != sid) {
                             try {
-                                val mainStreams = repository.getStreamingResources(detail!!.subjectId, detail!!.detailPath.ifBlank { path }, currentSeasonNum, currentEpisodeNum)
+                                val mainStreams = repository.getStreamingResources(curDetail.subjectId, curDetail.detailPath.ifBlank { path }, sNum, eNum)
                                 if (mainStreams.any { it.url !in failedStreamUrls }) {
                                     freshList = mainStreams
                                 }
                             } catch (_: Exception) {}
                         }
 
-                        // Check candidate dubs
                         if (freshList.none { it.url !in failedStreamUrls }) {
-                            val candidateDubs = detail?.dubs?.filter { it.subjectId.isNotBlank() && it.subjectId != sid } ?: emptyList()
+                            val candidateDubs = curDetail?.dubs?.filter { it.subjectId.isNotBlank() && it.subjectId != sid } ?: emptyList()
                             for (dub in candidateDubs) {
                                 try {
-                                    val dStreams = repository.getStreamingResources(dub.subjectId, dub.detailPath.ifBlank { path }, currentSeasonNum, currentEpisodeNum)
+                                    val dStreams = repository.getStreamingResources(dub.subjectId, dub.detailPath.ifBlank { path }, sNum, eNum)
                                     if (dStreams.any { it.url !in failedStreamUrls }) {
                                         freshList = dStreams
                                         selectedDub = dub
@@ -1783,8 +1710,8 @@ fun AdaptivePlayerScreen(
                         targetStartPositionMs = curPos
                         Toast.makeText(context, "Alternative server found: ${nextBest.displayResolution}...", Toast.LENGTH_SHORT).show()
                         currentStreamUrl = nextBest.url
+                        streamReloadToken++
                     } else {
-                        // All servers across all available resolutions (1080p, 720p, 480p, 360p) have been tested and failed!
                         isBuffering = false
                         hasPlaybackError = true
                         playbackErrorMessage = "All stream servers failed to connect. Please try another video or check your connection."
@@ -1795,36 +1722,118 @@ fun AdaptivePlayerScreen(
         player.addListener(listener)
 
         onDispose {
-            if (player.duration > 0L) {
+            if (!isLiveTv && !isLiveEvent && player.duration > 0L) {
                 RecentHistoryManager.saveProgress(
                     context = context,
                     subjectId = subjectId,
                     detailPath = detailPath,
-                    title = playingTitle,
-                    coverUrl = detail?.coverUrl ?: initialCoverUrl,
-                    streamUrl = currentStreamUrl,
+                    title = latestVideoTitleRef.value,
+                    coverUrl = latestDetailRef.value?.coverUrl ?: initialCoverUrl,
+                    streamUrl = latestStreamUrlRef.value,
                     positionMs = player.currentPosition,
                     durationMs = player.duration,
-                    subjectType = playingSubjectType,
-                    seasonNum = playingSeason,
-                    episodeNum = playingEpisode,
-                    dubLanguage = selectedDub?.language ?: selectedDub?.name,
-                    dubSubjectId = selectedDub?.subjectId,
-                    dubDetailPath = selectedDub?.detailPath,
-                    dubName = selectedDub?.name
+                    subjectType = latestDetailRef.value?.subjectType ?: 1,
+                    seasonNum = latestSeasonRef.value,
+                    episodeNum = latestEpisodeRef.value,
+                    dubLanguage = latestSelectedDubRef.value?.language ?: latestSelectedDubRef.value?.name,
+                    dubSubjectId = latestSelectedDubRef.value?.subjectId,
+                    dubDetailPath = latestSelectedDubRef.value?.detailPath,
+                    dubName = latestSelectedDubRef.value?.name
                 )
             }
             (activity as? PlayerActivity)?.setPlayerInstance(null)
             player.removeListener(listener)
             enhancer?.release()
             player.release()
+            exoPlayer = null
+            loudnessEnhancer = null
         }
     }
 
-    // Periodic progress saving for continuous resume accuracy
-    LaunchedEffect(exoPlayer, isPlaying) {
+    // Load or switch stream URL onto the single existing ExoPlayer without destroying hardware MediaCodec!
+    LaunchedEffect(exoPlayer, currentStreamUrl, streamReloadToken) {
+        val player = exoPlayer ?: return@LaunchedEffect
+        if (currentStreamUrl.isBlank()) return@LaunchedEffect
+
+        isBuffering = true
+        hasPlaybackError = false
+        playbackErrorMessage = null
+        triedProxyFallbackForCurrent = false
+        prepareStartTimeMs = System.currentTimeMillis()
+        firstFrameRenderedForCurrent = false
+        rebufferCountForCurrent = 0
+
+        // Reset any previous low-bandwidth video cap on fresh stream
+        activeTrackSelector?.let { ts ->
+            ts.parameters = ts.buildUponParameters().clearVideoSizeConstraints().build()
+        }
+
+        val resolvedUrl = resolveDirectPlayableUrl(currentStreamUrl)
+        activeResolvedUrl = resolvedUrl
+
+        val initialStartMs = if (isLiveTv || isLiveEvent) {
+            0L
+        } else {
+            when {
+                pendingSeekMs != null -> {
+                    val p = pendingSeekMs!!
+                    pendingSeekMs = null
+                    p
+                }
+                targetStartPositionMs != null -> {
+                    val p = targetStartPositionMs!!
+                    targetStartPositionMs = null
+                    p
+                }
+                else -> {
+                    val pos = RecentHistoryManager.getSavedPosition(
+                        context = context,
+                        streamUrl = currentStreamUrl,
+                        subjectId = subjectId,
+                        detailPath = detailPath,
+                        seasonNum = currentSeasonNum,
+                        episodeNum = currentEpisodeNum,
+                        subjectType = detail?.subjectType ?: 1
+                    )
+                    if (pos > 3000L) pos else 0L
+                }
+            }
+        }
+
+        val liveLicenseKey = if (isLiveEvent) {
+            currentExtraServers.firstOrNull { it.url == currentStreamUrl || it.url == resolvedUrl }?.licenseKey
+                ?.takeIf { it.isNotBlank() }
+                ?: initialLicenseKey.takeIf { it.isNotBlank() }
+                ?: currentExtraServers.firstOrNull { it.licenseKey.isNotBlank() }?.licenseKey
+                ?: ""
+        } else if (isLiveTv) {
+            currentChannel?.activeServers?.firstOrNull { it.url == currentStreamUrl || it.url == resolvedUrl }?.licenseKey
+                ?.takeIf { it.isNotBlank() }
+                ?: ""
+        } else ""
+
+        val mediaItem = if (isLiveTv || isLiveEvent) {
+            buildPlayableMediaItem(resolvedUrl, isLive = true, licenseKey = liveLicenseKey)
+        } else {
+            buildPlayableMediaItem(resolvedUrl, isLive = false)
+        }
+
+        player.stop()
+        player.clearMediaItems()
+        if (isLiveTv || isLiveEvent) {
+            player.setMediaItem(mediaItem)
+        } else {
+            player.setMediaItem(mediaItem, initialStartMs)
+        }
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    // Periodic progress saving for VOD resume accuracy (skipped on Live TV/Events)
+    LaunchedEffect(exoPlayer, isPlaying, isLiveTv, isLiveEvent) {
+        if (isLiveTv || isLiveEvent) return@LaunchedEffect
         while (true) {
-            delay(5000)
+            delay(8000)
             exoPlayer?.let { p ->
                 if (p.isPlaying && p.duration > 0L) {
                     RecentHistoryManager.saveProgress(
@@ -1849,30 +1858,30 @@ fun AdaptivePlayerScreen(
         }
     }
 
-    // Auto-update playback position, buffer stats, and AI Audio Translation sync
+    // Adaptive playback polling: eliminates 6.7x/sec Compose recompositions while watching fullscreen!
     LaunchedEffect(exoPlayer) {
+        val isOffline = initialIsOffline || initialStreamUrl.startsWith("content://") || initialStreamUrl.startsWith("file://") || initialStreamUrl.startsWith("/")
+        val isLiveStream = !isOffline && (isLiveTv || isLiveEvent)
         while (true) {
+            val controlsVisible = latestShowControlsRef.value
+            val ttsActive = com.streamhit.app.util.SubtitleTtsManager.isEnabled
             exoPlayer?.let { p ->
                 val pos = p.currentPosition.coerceAtLeast(0L)
                 val dur = p.duration.coerceAtLeast(0L)
-                val buf = p.bufferedPosition.coerceAtLeast(pos)
-                val rawAhead = buf - pos
-                val ahead = if (rawAhead in 0L..600_000L) rawAhead else 0L
+                val nearEndForNextEp = latestHasNextEpRef.value && dur > 45_000L && (dur - pos) in 0L..40_000L
 
-                currentPosition = pos
-                totalDuration = dur
-                bufferedPosition = buf
-                bufferedAheadMs = ahead
-
-                if (p.playbackState == Player.STATE_BUFFERING) {
-                    isBuffering = true
-                } else if (p.playbackState == Player.STATE_READY && p.isPlaying) {
-                    isBuffering = false
+                // Only mutate Compose UI states when controls are visible or near episode end
+                if (controlsVisible || nearEndForNextEp) {
+                    val buf = p.bufferedPosition.coerceAtLeast(pos)
+                    val rawAhead = buf - pos
+                    val ahead = if (rawAhead in 0L..600_000L) rawAhead else 0L
+                    currentPosition = pos
+                    totalDuration = dur
+                    bufferedPosition = buf
+                    bufferedAheadMs = ahead
                 }
 
                 // 20-minute forced watch lock / share-to-continue for Movies and TV Series
-                val isOffline = initialIsOffline || initialStreamUrl.startsWith("content://") || initialStreamUrl.startsWith("file://") || initialStreamUrl.startsWith("/")
-                val isLiveStream = !isOffline && (isLiveTv || isLiveEvent)
                 if (!isLiveStream && !hasSharedToUnlock && pos >= 20 * 60 * 1000L) {
                     p.pause()
                     showWatchLockDialog = true
@@ -1888,10 +1897,16 @@ fun AdaptivePlayerScreen(
                     }
                 }
 
-                // Real-time AI Audio Translation synchronization
-                com.streamhit.app.util.SubtitleTtsManager.syncWithPlayback(pos, p)
+                if (ttsActive) {
+                    com.streamhit.app.util.SubtitleTtsManager.syncWithPlayback(pos, p)
+                }
             }
-            delay(150)
+            val sleepMs = when {
+                ttsActive -> 200L
+                controlsVisible -> 400L
+                else -> 1000L
+            }
+            delay(sleepMs)
         }
     }
 
@@ -2063,7 +2078,7 @@ fun AdaptivePlayerScreen(
                     }
                 },
                 onEnterPip = onEnterPip,
-                onExitFullscreen = { isFullscreen = false },
+                onExitFullscreen = { if (isTvDevice) onBack() else isFullscreen = false },
                 onTogglePlayPause = {
                     exoPlayer?.let { p -> if (p.isPlaying) p.pause() else p.play() }
                 },
@@ -2185,6 +2200,7 @@ fun AdaptivePlayerScreen(
                     currentEpisodeNum = currentEpisodeNum,
                     selectedDub = selectedDub,
                     resources = resources,
+                    currentStreamUrl = currentStreamUrl,
                     recommendations = recommendations,
                     onSwitchDub = { switchDub(it) },
                     onSwitchEpisode = { s, e -> switchEpisode(s, e) },
@@ -2253,15 +2269,9 @@ fun AdaptivePlayerScreen(
                     hasPlaybackError = false
                     playbackErrorMessage = null
                     isBuffering = true
-                    exoPlayer?.let { p ->
-                        val curPos = p.currentPosition.coerceAtLeast(0L)
-                        p.stop()
-                        p.clearMediaItems()
-                        val targetUrl = resolveDirectPlayableUrl(currentStreamUrl)
-                        p.setMediaItem(MediaItem.fromUri(Uri.parse(targetUrl)), curPos)
-                        p.prepare()
-                        p.play()
-                    }
+                    val curPos = exoPlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
+                    if (!isLiveTv && !isLiveEvent && curPos > 0L) pendingSeekMs = curPos
+                    streamReloadToken++
                 },
                 onSwitchServer = if (currentChannel != null && currentChannel!!.activeServers.size > 1) {
                     {
@@ -2273,18 +2283,13 @@ fun AdaptivePlayerScreen(
                         val curIdx = resources.indexOfFirst { it.url == currentStreamUrl }
                         val nextIdx = if (curIdx >= 0) (curIdx + 1) % resources.size else 0
                         val nextRes = resources[nextIdx]
+                        val pos = exoPlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
+                        if (pos > 0L) pendingSeekMs = pos
                         currentStreamUrl = nextRes.url
+                        streamReloadToken++
                         isBuffering = true
                         hasPlaybackError = false
                         playbackErrorMessage = null
-                        exoPlayer?.let { p ->
-                            val pos = p.currentPosition.coerceAtLeast(0L)
-                            p.stop()
-                            p.clearMediaItems()
-                            p.setMediaItem(MediaItem.fromUri(Uri.parse(resolveDirectPlayableUrl(nextRes.url))), pos)
-                            p.prepare()
-                            p.play()
-                        }
                         Toast.makeText(context, "Switched to ${nextRes.displayResolution} Server", Toast.LENGTH_SHORT).show()
                     }
                 } else null,

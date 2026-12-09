@@ -132,11 +132,12 @@ fun DetailsScreen(
 
     fun selectFastestPlayable(resList: List<StreamResource>): StreamResource? {
         if (resList.isEmpty()) return null
-        return resList.firstOrNull { it.resolution == 720 }
-            ?: resList.firstOrNull { it.resolution == 480 }
-            ?: resList.firstOrNull { it.resolution == 1080 }
-            ?: resList.firstOrNull { it.resolution == 360 }
-            ?: resList.firstOrNull()
+        val valid = resList.filter { it.url.isNotBlank() }
+        val pool = if (valid.isNotEmpty()) valid else resList
+        // Always start on lowest available quality first (360p -> 480p -> 720p -> 1080p); user can switch higher manually.
+        return pool.firstOrNull { (it.resolution ?: 0) == 360 }
+            ?: pool.filter { (it.resolution ?: 0) > 0 }.minByOrNull { it.resolution ?: Int.MAX_VALUE }
+            ?: pool.firstOrNull()
     }
 
     LaunchedEffect(detailPath, subjectId) {
@@ -304,8 +305,15 @@ fun DetailsScreen(
                         .fillMaxWidth()
                         .height(if (isTvDevice) 360.dp else 270.dp)
                 ) {
+                    val detailHeroReq = remember(item.coverUrl, isTvDevice) {
+                        coil.request.ImageRequest.Builder(context)
+                            .data(item.coverUrl)
+                            .size(if (isTvDevice) 960 else 720, if (isTvDevice) 540 else 420)
+                            .allowRgb565(true)
+                            .build()
+                    }
                     AsyncImage(
-                        model = item.coverUrl,
+                        model = detailHeroReq,
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -389,20 +397,9 @@ fun DetailsScreen(
                         else -> "Watch Online Now"
                     }
 
-                    val infinitePulse = rememberInfiniteTransition(label = "watchPulse")
-                    val pulseScale by infinitePulse.animateFloat(
-                        initialValue = 0.985f,
-                        targetValue = 1.015f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(1200, easing = FastOutSlowInEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "watchScale"
-                    )
-
                     LaunchedEffect(item) {
                         if (isTvDevice && item != null) {
-                            kotlinx.coroutines.delay(300)
+                            kotlinx.coroutines.delay(220)
                             try {
                                 playButtonFocusRequester.requestFocus()
                             } catch (_: Exception) {}
@@ -428,15 +425,15 @@ fun DetailsScreen(
                         ),
                         contentPadding = PaddingValues(),
                         shape = RoundedCornerShape(50.dp),
-                        border = if (isPlayBtnFocused) BorderStroke(3.5.dp, Color.White) else null,
+                        border = if (isPlayBtnFocused) BorderStroke(3.dp, Color.White) else null,
                         interactionSource = playBtnInteractionSource,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(if (isTvDevice) 52.dp else 46.dp)
                             .focusRequester(playButtonFocusRequester)
                             .graphicsLayer {
-                                scaleX = if (isPlayBtnFocused) 1.05f else pulseScale
-                                scaleY = if (isPlayBtnFocused) 1.05f else pulseScale
+                                scaleX = if (isPlayBtnFocused) 1.03f else 1.0f
+                                scaleY = if (isPlayBtnFocused) 1.03f else 1.0f
                             }
                             .background(
                                 Brush.horizontalGradient(listOf(Color(0xFF00E676), Color(0xFF00E5FF))),

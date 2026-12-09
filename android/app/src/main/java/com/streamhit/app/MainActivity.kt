@@ -110,7 +110,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             StreamfitTheme {
-                var showSplash by remember { mutableStateOf(true) }
+                // On Android TV, TvPortalScreen already renders the fast TV boot splash; skip double mobile splash!
+                var showSplash by remember { mutableStateOf(!DeviceUtils.isTvDevice(this@MainActivity)) }
 
                 if (showSplash) {
                     SplashScreen(
@@ -497,6 +498,10 @@ fun MainAppScreen(
                 } else {
                     Toast.makeText(context, "Match is upcoming. Live stream has not started yet.", Toast.LENGTH_SHORT).show()
                 }
+            },
+            onSelectSearch = {
+                showTvPortal = false
+                currentTab = Screen.Search
             }
         )
         return
@@ -678,6 +683,22 @@ fun MainAppScreen(
                             onNavigateToLiveEvents = {
                                 switchTab(Screen.LiveEvents)
                             },
+                            onNavigateToLiveTv = if (isTvDevice) {
+                                {
+                                    val (lastChannel, lastServerIdx) = DeviceUtils.getLastPlayedLiveChannel(context)
+                                    val targetUrl = lastChannel?.activeServers?.getOrNull(lastServerIdx)?.url
+                                        ?: lastChannel?.activeServers?.firstOrNull()?.url
+                                        ?: ""
+                                    val intent = Intent(context, PlayerActivity::class.java).apply {
+                                        putExtra("EXTRA_STREAM_URL", targetUrl)
+                                        putExtra("EXTRA_VIDEO_TITLE", lastChannel?.name ?: "Live TV")
+                                    }
+                                    context.startActivity(intent)
+                                }
+                            } else null,
+                            onBackToTvHub = if (isTvDevice) {
+                                { showTvPortal = true }
+                            } else null,
                             onSelectLiveEvent = { event, allEvents ->
                                 val s = event.streamLinks.firstOrNull()
                                 if (s != null && s.url.isNotBlank()) {

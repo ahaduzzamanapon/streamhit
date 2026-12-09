@@ -3399,14 +3399,27 @@ async def contact_page(request: Request):
     host = request.headers.get("host", "")
     return serve_html("public/contact.html", host=host)
 
+CURRENT_APK_VERSION = "1.0.37"
+
+def _resolve_latest_apk_path(preferred_names: list[str]) -> str:
+    apk_dir = os.path.join(base_dir, "public", "uploads", "apks")
+    for fname in preferred_names:
+        candidate = os.path.join(apk_dir, fname)
+        if os.path.exists(candidate):
+            return candidate
+    return ""
+
 @app.api_route("/app.apk", methods=["GET", "HEAD"])
 @app.api_route("/download/apk", methods=["GET", "HEAD"])
 async def download_apk_endpoint():
-    apk_path = os.path.join(base_dir, "public", "uploads", "apks", "NXLY-Stream.apk")
-    if os.path.exists(apk_path):
+    apk_path = _resolve_latest_apk_path([
+        f"NXLY-Stream-v{CURRENT_APK_VERSION}.apk",
+        "NXLY-Stream.apk",
+    ])
+    if apk_path:
         return FileResponse(
             path=apk_path,
-            filename="NXLY-Stream.apk",
+            filename=f"NXLY-Stream-v{CURRENT_APK_VERSION}.apk",
             media_type="application/vnd.android.package-archive"
         )
     return JSONResponse(status_code=404, content={"message": "APK not found"})
@@ -3414,13 +3427,16 @@ async def download_apk_endpoint():
 @app.api_route("/download/tv", methods=["GET", "HEAD"])
 @app.api_route("/download/tv-apk", methods=["GET", "HEAD"])
 async def download_tv_apk_endpoint():
-    apk_path = os.path.join(base_dir, "public", "uploads", "apks", "NXLY-Stream-TV.apk")
-    if not os.path.exists(apk_path):
-        apk_path = os.path.join(base_dir, "public", "uploads", "apks", "NXLY-Stream.apk")
-    if os.path.exists(apk_path):
+    apk_path = _resolve_latest_apk_path([
+        f"NXLY-Stream-TV-v{CURRENT_APK_VERSION}.apk",
+        f"NXLY-Stream-v{CURRENT_APK_VERSION}.apk",
+        "NXLY-Stream-TV.apk",
+        "NXLY-Stream.apk",
+    ])
+    if apk_path:
         return FileResponse(
             path=apk_path,
-            filename="NXLY-Stream-TV.apk",
+            filename=f"NXLY-Stream-TV-v{CURRENT_APK_VERSION}.apk",
             media_type="application/vnd.android.package-archive"
         )
     return JSONResponse(status_code=404, content={"message": "APK not found"})
@@ -3428,13 +3444,16 @@ async def download_tv_apk_endpoint():
 @app.api_route("/download/beta", methods=["GET", "HEAD"])
 @app.api_route("/download/beta-apk", methods=["GET", "HEAD"])
 async def download_beta_apk_endpoint():
-    apk_path = os.path.join(base_dir, "public", "uploads", "apks", "NXLY-Stream-Beta.apk")
-    if not os.path.exists(apk_path):
-        apk_path = os.path.join(base_dir, "public", "uploads", "apks", "NXLY-Stream.apk")
-    if os.path.exists(apk_path):
+    apk_path = _resolve_latest_apk_path([
+        f"NXLY-Stream-Beta-v{CURRENT_APK_VERSION}.apk",
+        f"NXLY-Stream-v{CURRENT_APK_VERSION}.apk",
+        "NXLY-Stream-Beta.apk",
+        "NXLY-Stream.apk",
+    ])
+    if apk_path:
         return FileResponse(
             path=apk_path,
-            filename="NXLY-Stream-Beta.apk",
+            filename=f"NXLY-Stream-Beta-v{CURRENT_APK_VERSION}.apk",
             media_type="application/vnd.android.package-archive"
         )
     return JSONResponse(status_code=404, content={"message": "APK not found"})

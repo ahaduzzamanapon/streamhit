@@ -21,11 +21,7 @@ object RetrofitClient {
     }
 
     val okHttpClient: OkHttpClient by lazy {
-        val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
-        }
-
-        OkHttpClient.Builder()
+        val builder = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
@@ -42,8 +38,15 @@ object RetrofitClient {
 
                 chain.proceed(requestBuilder.build())
             }
-            .addInterceptor(logging)
-            .build()
+
+        if (com.streamhit.app.BuildConfig.DEBUG) {
+            val logging = HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BASIC
+            }
+            builder.addInterceptor(logging)
+        }
+
+        builder.build()
     }
 
     val apiService: ApiService by lazy {

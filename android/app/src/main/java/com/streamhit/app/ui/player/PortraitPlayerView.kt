@@ -1,10 +1,18 @@
 package com.streamhit.app.ui.player
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -16,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -37,16 +47,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import com.streamhit.app.data.model.LiveSportItem
-import com.streamhit.app.ui.components.ShareAppBannerCard
-import com.streamhit.app.ui.components.AppShareDialog
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.streamhit.app.data.model.*
-import com.streamhit.app.ui.components.MediaCard
 import com.streamhit.app.ui.theme.*
+import com.streamhit.app.util.SponsorAdManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.random.Random
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -575,6 +586,7 @@ fun PortraitMediaDetails(
     currentEpisodeNum: Int,
     selectedDub: DubInfo?,
     resources: List<StreamResource>,
+    currentStreamUrl: String = "",
     recommendations: List<SubjectSummary>,
     onSwitchDub: (DubInfo) -> Unit,
     onSwitchEpisode: (Int, Int) -> Unit,
@@ -1053,56 +1065,71 @@ fun PortraitMediaDetails(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Prominent Share This App Card below Player
-            var showAppShareDialog by remember { mutableStateOf(false) }
-            ShareAppBannerCard(
-                onShareClick = { showAppShareDialog = true },
-                modifier = Modifier.padding(vertical = 2.dp)
-            )
-
-            if (showAppShareDialog) {
-                AppShareDialog(onDismiss = { showAppShareDialog = false })
-            }
-
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Synopsis
+            // Compact 1-line Synopsis
             if (!detail?.description.isNullOrBlank()) {
                 Text(
                     text = detail?.description ?: "",
                     color = TextSecondary,
                     fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    maxLines = 2,
+                    lineHeight = 15.sp,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            // Resources Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Resources", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("By NXLY", color = AccentEmerald, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Audio Dub Dropdown & Season Dropdown
+            // Prepare clean ascending quality list (360p, 480p, 720p, 1080p ONLY — no extra text)
             val dubs = detail?.dubs ?: emptyList()
             val validSeasons = detail?.seasons?.filter { it.episodes.isNotEmpty() } ?: emptyList()
-            if (dubs.isNotEmpty() || validSeasons.isNotEmpty()) {
+            val qualityItems = remember(resources) {
+                val sorted = resources
+                    .filter { it.url.isNotBlank() }
+                    .sortedBy { val r = it.resolution ?: 0; if (r > 0) r else Int.MAX_VALUE }
+                val seen = LinkedHashMap<String, StreamResource>()
+                for (r in sorted) {
+                    val resVal = r.resolution ?: 0
+                    val cleanLabel = if (resVal > 0) {
+                        "${resVal}p"
+                    } else {
+                        r.displayResolution.replace(Regex("\\s+.*"), "").trim().ifBlank { "HD" }
+                    }
+                    if (!seen.containsKey(cleanLabel)) {
+                        seen[cleanLabel] = r
+                    }
+                }
+                seen.entries.map { Pair(it.key, it.value) }
+            }
+            val activeQualityPair = remember(qualityItems, currentStreamUrl) {
+                qualityItems.firstOrNull { it.second.url == currentStreamUrl }
+                    ?: qualityItems.firstOrNull()
+            }
+
+            // Same-Row Header: Resources (Left) & Streaming Server / Quality (Right)
+            if (dubs.isNotEmpty() || validSeasons.isNotEmpty() || qualityItems.isNotEmpty()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Resources", color = TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("By NXLY", color = AccentEmerald, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (qualityItems.isNotEmpty()) {
+                        Text("Streaming Server", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(5.dp))
+
+                // Single Compact Row: Audio Dub + Season + Streaming Quality Dropdown (360p / 480p / 720p / 1080p only)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (dubs.isNotEmpty()) {
                         var langDropdownOpen by remember { mutableStateOf(false) }
@@ -1113,22 +1140,24 @@ fun PortraitMediaDetails(
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(34.dp)
                                     .clickable { langDropdownOpen = true }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = selectedDub?.name?.ifBlank { selectedDub?.language } ?: "Original Audio",
+                                        text = selectedDub?.name?.ifBlank { selectedDub?.language } ?: "Audio",
                                         color = TextPrimary,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
                                 }
                             }
 
@@ -1161,27 +1190,29 @@ fun PortraitMediaDetails(
 
                     if (validSeasons.isNotEmpty()) {
                         var seasonDropdownOpen by remember { mutableStateOf(false) }
-                        Box(modifier = Modifier.weight(1f)) {
+                        Box(modifier = Modifier.weight(0.95f)) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = BgCard,
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(34.dp)
                                     .clickable { seasonDropdownOpen = true }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Season ${if (currentSeasonNum < 10) "0$currentSeasonNum" else "$currentSeasonNum"}",
+                                        text = "S${if (currentSeasonNum < 10) "0$currentSeasonNum" else "$currentSeasonNum"}",
                                         color = TextPrimary,
                                         fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
                                     )
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
                                 }
                             }
 
@@ -1210,112 +1241,426 @@ fun PortraitMediaDetails(
                             }
                         }
                     }
+
+                    if (qualityItems.isNotEmpty()) {
+                        var qualityDropdownOpen by remember { mutableStateOf(false) }
+                        Box(modifier = Modifier.weight(0.88f)) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = AccentEmerald.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, AccentEmerald.copy(alpha = 0.55f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .clickable { qualityDropdownOpen = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = activeQualityPair?.first ?: "360p",
+                                        color = AccentEmerald,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Black,
+                                        maxLines = 1
+                                    )
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Quality", tint = AccentEmerald, modifier = Modifier.size(17.dp))
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = qualityDropdownOpen,
+                                onDismissRequest = { qualityDropdownOpen = false },
+                                modifier = Modifier.background(BgCard)
+                            ) {
+                                qualityItems.forEach { (label, res) ->
+                                    val isCurrent = activeQualityPair?.second?.url == res.url
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = label,
+                                                color = if (isCurrent) AccentEmerald else TextPrimary,
+                                                fontWeight = if (isCurrent) FontWeight.Black else FontWeight.SemiBold,
+                                                fontSize = 12.5.sp
+                                            )
+                                        },
+                                        onClick = {
+                                            qualityDropdownOpen = false
+                                            onSwitchQuality(res)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            // Compact Episodes Grid
+            // Horizontal Scrollable Episodes Row with Clear "More →" Indicator
             val activeSeason = validSeasons.firstOrNull { it.seasonNumber == currentSeasonNum } ?: validSeasons.firstOrNull()
             val episodes = activeSeason?.episodes ?: emptyList()
 
             if (episodes.isNotEmpty()) {
-                val epChunks = episodes.chunked(6)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    epChunks.forEach { rowEpisodes ->
+                val epListState = rememberLazyListState()
+                val epScope = rememberCoroutineScope()
+                val canScrollMore by remember { derivedStateOf { epListState.canScrollForward } }
+                val remainingCount by remember(episodes.size) {
+                    derivedStateOf {
+                        val lastIdx = epListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        (episodes.size - 1 - lastIdx).coerceAtLeast(0)
+                    }
+                }
+
+                LaunchedEffect(currentSeasonNum, currentEpisodeNum, episodes.size) {
+                    val idx = episodes.indexOfFirst { it.episodeNumber == currentEpisodeNum }
+                    if (idx >= 0) {
+                        epListState.scrollToItem((idx - 1).coerceAtLeast(0))
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Episodes (${episodes.size})",
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (canScrollMore) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            rowEpisodes.forEach { ep ->
-                                val isSelected = currentEpisodeNum == ep.episodeNumber
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (isSelected) AccentEmerald else BgCard,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isSelected) AccentEmerald else Color.White.copy(alpha = 0.08f)
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                        .clickable {
-                                            onSwitchEpisode(currentSeasonNum, ep.episodeNumber)
-                                        }
-                                ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = if (ep.episodeNumber < 10) "0${ep.episodeNumber}" else "${ep.episodeNumber}",
-                                            color = if (isSelected) Color.Black else TextPrimary,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                            repeat(6 - rowEpisodes.size) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-
-            // Compact Streaming Servers
-            if (resources.isNotEmpty()) {
-                Text("Available Streaming Servers", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    resources.forEachIndexed { idx, res ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = BgCard,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSwitchQuality(res) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .background(AccentEmerald.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(res.displayResolution, color = AccentEmerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(AccentCyan.copy(alpha = 0.14f))
+                                .border(0.8.dp, AccentCyan.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    epScope.launch {
+                                        val nextIdx = (epListState.firstVisibleItemIndex + 4).coerceAtMost(episodes.lastIndex)
+                                        epListState.animateScrollToItem(nextIdx)
                                     }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Server ${idx + 1} • High Speed", color = TextPrimary, fontSize = 12.sp)
                                 }
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (remainingCount > 0) "+$remainingCount More" else "Scroll",
+                                color = AccentCyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "More episodes",
+                                tint = AccentCyan,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
 
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = AccentEmerald, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.height(5.dp))
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    LazyRow(
+                        state = epListState,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        contentPadding = PaddingValues(end = if (canScrollMore) 30.dp else 0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(episodes, key = { "${currentSeasonNum}_${it.episodeNumber}" }) { ep ->
+                            val isSelected = currentEpisodeNum == ep.episodeNumber
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isSelected) AccentEmerald else BgCard,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) AccentEmerald else Color.White.copy(alpha = 0.10f)
+                                ),
+                                modifier = Modifier
+                                    .width(48.dp)
+                                    .height(34.dp)
+                                    .clickable {
+                                        onSwitchEpisode(currentSeasonNum, ep.episodeNumber)
+                                    }
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (ep.episodeNumber < 10) "0${ep.episodeNumber}" else "${ep.episodeNumber}",
+                                        color = if (isSelected) Color.Black else TextPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
+                        }
+                    }
+
+                    // Subtle right-edge fade + arrow affordance whenever more episodes exist to the right
+                    if (canScrollMore) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(34.dp)
+                                .height(34.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color.Transparent, BgDark.copy(alpha = 0.92f), BgDark)
+                                    )
+                                )
+                                .clickable {
+                                    epScope.launch {
+                                        val nextIdx = (epListState.firstVisibleItemIndex + 4).coerceAtMost(episodes.lastIndex)
+                                        epListState.animateScrollToItem(nextIdx)
+                                    }
+                                },
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "Scroll right for more episodes",
+                                tint = AccentEmerald,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
             }
 
-            // Compact For You Recommendations
-            if (recommendations.isNotEmpty()) {
-                Text("For You", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(6.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(recommendations) { rec ->
-                        MediaCard(
-                            item = rec,
-                            onClick = { onRecommendationClick(rec) }
-                        )
-                    }
+            // Hardened Sandboxed Auto-Rotating Ad WebView (replaces "For You" section)
+            val adVersion = SponsorAdManager.configVersion
+            val showPlayerAd = remember(
+                adVersion,
+                SponsorAdManager.playerWebViewEnabled,
+                SponsorAdManager.playerWebViewHideForVip,
+                SponsorAdManager.playerWebViewUrls
+            ) {
+                SponsorAdManager.shouldShowPlayerWebView()
+            }
+            if (showPlayerAd) {
+                PlayerSandboxedAdWebView(
+                    urls = SponsorAdManager.playerWebViewUrls,
+                    refreshSeconds = SponsorAdManager.playerWebViewRefreshSeconds,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(370.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Strictly sandboxed inline Ad WebView for Portrait Player:
+ * - Auto-rotates randomly across admin-configured URLs every [refreshSeconds] (default 20s)
+ * - Blocks ALL external app launches, Play Store redirects, intent://, market://, popups, downloads & JS dialogs
+ * - Never calls startActivity() so the user NEVER leaves the player screen
+ */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun PlayerSandboxedAdWebView(
+    urls: List<String>,
+    refreshSeconds: Int = 20,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val safeIntervalSec = refreshSeconds.coerceIn(5, 300)
+
+    val webViewRef = remember { mutableStateOf<WebView?>(null) }
+
+    // Create a single hardened WebView instance and clean it up strictly on dispose
+    val webView = remember {
+        WebView(context).apply {
+            setBackgroundColor(android.graphics.Color.parseColor("#0A0E17"))
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                loadsImagesAutomatically = true
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                mediaPlaybackRequiresUserGesture = true
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(true)
+                cacheMode = WebSettings.LOAD_DEFAULT
+            }
+
+            // Block any silent APK/file downloads
+            setDownloadListener { _, _, _, _, _ -> }
+
+            // Block popups, new windows, and JS alert/confirm/prompt dialogs
+            webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message?
+                ): Boolean = false
+
+                override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                    result?.cancel()
+                    return true
+                }
+
+                override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                    result?.cancel()
+                    return true
+                }
+
+                override fun onJsPrompt(
+                    view: WebView?,
+                    url: String?,
+                    message: String?,
+                    defaultValue: String?,
+                    result: JsPromptResult?
+                ): Boolean {
+                    result?.cancel()
+                    return true
+                }
+
+                override fun onJsBeforeUnload(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                    result?.cancel()
+                    return true
                 }
             }
+
+            // Strict URL sandbox: block all external app schemes, Play Store / app stores, & deep links
+            webViewClient = object : WebViewClient() {
+                private fun isBlockedExternalNavigation(rawUrl: String?, uri: android.net.Uri?): Boolean {
+                    val urlLower = (rawUrl ?: "").trim().lowercase()
+                    val scheme = uri?.scheme?.lowercase() ?: ""
+                    val host = uri?.host?.lowercase() ?: ""
+
+                    // Block every non-http(s) URI scheme (intent://, market://, play://, tel:, tg:, whatsapp:, etc.)
+                    if (scheme != "http" && scheme != "https") return true
+
+                    // Block Play Store, App Store, and common app-redirect / deep-link gateways
+                    if (
+                        host == "play.google.com" ||
+                        host.endsWith(".play.google.com") ||
+                        host == "market.android.com" ||
+                        host == "play.app.goo.gl" ||
+                        host == "apps.apple.com" ||
+                        host == "itunes.apple.com" ||
+                        host.endsWith(".app.link") ||
+                        host.endsWith(".onelink.me") ||
+                        host == "onelink.me" ||
+                        host.contains("galaxystore") ||
+                        host.contains("appgallery") ||
+                        urlLower.contains("play.google.com/store") ||
+                        urlLower.contains("market://") ||
+                        urlLower.contains("intent://") ||
+                        urlLower.endsWith(".apk")
+                    ) {
+                        return true
+                    }
+                    return false
+                }
+
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val uri = request?.url
+                    val raw = uri?.toString()
+                    if (isBlockedExternalNavigation(raw, uri)) {
+                        // Swallow completely — never open Play Store or external apps!
+                        return true
+                    }
+                    // Allow normal http/https navigation strictly inside this inline WebView
+                    return false
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                    val uri = try { android.net.Uri.parse(url ?: "") } catch (_: Exception) { null }
+                    if (isBlockedExternalNavigation(url, uri)) {
+                        return true
+                    }
+                    return false
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(webView) {
+        webViewRef.value = webView
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                webView.stopLoading()
+                webView.loadUrl("about:blank")
+                webView.clearHistory()
+                webView.removeAllViews()
+                webView.destroy()
+            } catch (_: Exception) {}
+            webViewRef.value = null
+        }
+    }
+
+    // Auto-rotate randomly every [safeIntervalSec] seconds (default 20s)
+    LaunchedEffect(urls, safeIntervalSec) {
+        if (urls.isEmpty()) return@LaunchedEffect
+        var lastUrl = ""
+        while (true) {
+            val nextUrl = if (urls.size == 1) {
+                urls[0]
+            } else {
+                val candidates = urls.filter { it != lastUrl }
+                val pool = if (candidates.isNotEmpty()) candidates else urls
+                pool[Random.nextInt(pool.size)]
+            }
+            lastUrl = nextUrl
+            try {
+                webView.stopLoading()
+                webView.loadUrl(nextUrl)
+            } catch (_: Exception) {}
+            delay(safeIntervalSec * 1000L)
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFF0A0E17),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+        modifier = modifier.clip(RoundedCornerShape(12.dp))
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF0E1422))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Sponsored",
+                    color = TextMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "AD",
+                    color = AccentEmerald.copy(alpha = 0.8f),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            AndroidView(
+                factory = { webView },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
         }
     }
 }

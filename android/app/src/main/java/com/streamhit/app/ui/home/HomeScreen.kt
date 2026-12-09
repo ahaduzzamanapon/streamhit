@@ -20,11 +20,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SportsCricket
+import androidx.compose.material.icons.filled.Tv
 import com.streamhit.app.data.model.SubjectSummary
 import com.streamhit.app.ui.components.AppShareDialog
 import com.streamhit.app.ui.components.AppBrandHeader
@@ -184,10 +186,15 @@ fun HomeScreen(
     ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
     onNavigateToSearch: () -> Unit = {},
     onNavigateToLiveEvents: () -> Unit = {},
+    onNavigateToLiveTv: (() -> Unit)? = null,
+    onBackToTvHub: (() -> Unit)? = null,
     onSelectLiveEvent: (com.streamhit.app.data.model.LiveSportItem, List<com.streamhit.app.data.model.LiveSportItem>) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isTvDevice = remember { com.streamhit.app.util.DeviceUtils.isTvDevice(context) }
+    val gridCols = if (isTvDevice) 5 else 3
+    val rowCardWidth = if (isTvDevice) 142.dp else 118.dp
     var banners by remember { mutableStateOf<List<BannerItem>>(emptyList()) }
     var sections by remember { mutableStateOf<List<HomeSection>>(emptyList()) }
     var recentHistory by remember { mutableStateOf<List<WatchHistoryItem>>(emptyList()) }
@@ -375,11 +382,46 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Left: Logo & Gradient Typography
+                // Left: TV Hub Back (on TV) + Logo & Typography
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (isTvDevice && onBackToTvHub != null) {
+                        val hubInteraction = remember { MutableInteractionSource() }
+                        val isHubFocused by hubInteraction.collectIsFocusedAsState()
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isHubFocused) Color(0xFF00F0FF).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (isHubFocused) 2.dp else 1.dp,
+                                if (isHubFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.14f)
+                            ),
+                            modifier = Modifier
+                                .clickable(interactionSource = hubInteraction, indication = null) { onBackToTvHub() }
+                                .focusable(interactionSource = hubInteraction)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowBack,
+                                    contentDescription = "TV Hub",
+                                    tint = if (isHubFocused) Color(0xFF00F0FF) else Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Hub",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
                             .size(24.dp)
@@ -397,33 +439,75 @@ fun HomeScreen(
                         Text(
                             text = "NXLY",
                             color = Color.White,
-                            fontSize = 15.sp,
+                            fontSize = if (isTvDevice) 16.5.sp else 15.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.5.sp
                         )
                         Text(
                             text = " STREAM",
                             color = AccentEmerald,
-                            fontSize = 15.sp,
+                            fontSize = if (isTvDevice) 16.5.sp else 15.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.5.sp
                         )
                     }
                 }
 
-                // Right: Integrated Search Capsule & Share
+                // Right: Focusable Search, Live TV (on TV), & Share
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (isTvDevice && onNavigateToLiveTv != null) {
+                        val tvInteraction = remember { MutableInteractionSource() }
+                        val isTvBtnFocused by tvInteraction.collectIsFocusedAsState()
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isTvBtnFocused) AccentEmerald.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f),
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (isTvBtnFocused) 2.dp else 1.dp,
+                                if (isTvBtnFocused) AccentEmerald else Color.White.copy(alpha = 0.14f)
+                            ),
+                            modifier = Modifier
+                                .clickable(interactionSource = tvInteraction, indication = null) { onNavigateToLiveTv() }
+                                .focusable(interactionSource = tvInteraction)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tv,
+                                    contentDescription = "Live TV",
+                                    tint = AccentEmerald,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Live TV",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    val searchInteraction = remember { MutableInteractionSource() }
+                    val isSearchFocused by searchInteraction.collectIsFocusedAsState()
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White.copy(alpha = 0.08f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-                        modifier = Modifier.clickable { onNavigateToSearch() }
+                        color = if (isSearchFocused) Color(0xFF00F0FF).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            if (isSearchFocused) 2.dp else 1.dp,
+                            if (isSearchFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.12f)
+                        ),
+                        modifier = Modifier
+                            .clickable(interactionSource = searchInteraction, indication = null) { onNavigateToSearch() }
+                            .focusable(interactionSource = searchInteraction)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = if (isTvDevice) 13.dp else 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -431,56 +515,42 @@ fun HomeScreen(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search",
                                 tint = AccentCyan,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(if (isTvDevice) 14.dp else 13.dp)
                             )
                             Text(
                                 text = "Search...",
-                                color = TextMuted,
-                                fontSize = 11.5.sp,
+                                color = if (isSearchFocused) Color.White else TextMuted,
+                                fontSize = if (isTvDevice) 12.sp else 11.5.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         }
                     }
 
-                    val infiniteTransition = rememberInfiniteTransition(label = "homeSharePulse")
-                    val pulseScale by infiniteTransition.animateFloat(
-                        initialValue = 0.94f,
-                        targetValue = 1.05f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(1200, easing = FastOutSlowInEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "homePulse"
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = AccentEmerald.copy(alpha = 0.15f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AccentEmerald.copy(alpha = 0.50f)),
-                        modifier = Modifier
-                            .graphicsLayer {
-                                scaleX = pulseScale
-                                scaleY = pulseScale
-                            }
-                            .clickable { showShareDialog = true }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    if (!isTvDevice) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = AccentEmerald.copy(alpha = 0.15f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, AccentEmerald.copy(alpha = 0.50f)),
+                            modifier = Modifier.clickable { showShareDialog = true }
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = "Share",
-                                tint = AccentEmerald,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = "Share",
-                                color = AccentEmerald,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Share",
+                                    tint = AccentEmerald,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "Share",
+                                    color = AccentEmerald,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -491,7 +561,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
-                .nestedScroll(pullRefreshState.nestedScrollConnection)
+                .then(if (!isTvDevice) Modifier.nestedScroll(pullRefreshState.nestedScrollConnection) else Modifier)
         ) {
             LazyColumn(
                 state = listState,
@@ -514,11 +584,11 @@ fun HomeScreen(
 
                     val chipScale by animateFloatAsState(
                         targetValue = when {
-                            isPressed -> 0.92f
-                            isFocused -> 1.14f
+                            isPressed -> 0.94f
+                            isFocused -> 1.07f
                             else -> 1.0f
                         },
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                        animationSpec = tween(durationMillis = 100),
                         label = "catChipScale"
                     )
 
@@ -603,10 +673,10 @@ fun HomeScreen(
                     SectionHeader(title = "Continue Watching")
 
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        contentPadding = PaddingValues(horizontal = if (isTvDevice) 24.dp else 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(recentHistory) { item ->
+                        items(recentHistory, key = { it.subjectId.ifEmpty { it.detailPath } + "_" + it.seasonNum + "_" + it.episodeNum }) { item ->
                             ContinueWatchingCard(
                                 item = item,
                                 onClick = {
@@ -676,10 +746,10 @@ fun HomeScreen(
                     }
 
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        contentPadding = PaddingValues(horizontal = if (isTvDevice) 24.dp else 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(liveSports.take(8)) { sport ->
+                        items(liveSports.take(8), key = { it.id }) { sport ->
                             HomeLiveEventCard(
                                 item = sport,
                                 onClick = { onSelectLiveEvent(sport, liveSports) }
@@ -690,8 +760,8 @@ fun HomeScreen(
             }
         }
 
-        // Share App Invite Card
-        if (selectedCategoryIndex == 0) {
+        // Share App Invite Card (Mobile only - cleaner cinema look on TV)
+        if (selectedCategoryIndex == 0 && !isTvDevice) {
             item {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -771,21 +841,29 @@ fun HomeScreen(
 
         if (selectedCategoryIndex == 0) {
             // Home Sections (Trending Movies & Series)
-            itemsIndexed(sections.filter { it.subjects != null && it.subjects.isNotEmpty() }) { sectionIndex, section ->
+            val nonEmptySections = sections.filter { !it.subjects.isNullOrEmpty() }
+            itemsIndexed(
+                items = nonEmptySections,
+                key = { idx, sec -> "sec_${idx}_${sec.title ?: ""}" }
+            ) { sectionIndex, section ->
                 val subjects = section.subjects ?: emptyList()
                 val title = section.title ?: "Trending"
                 val isRankedSection = sectionIndex == 0 || title.contains("Top", ignoreCase = true) || title.contains("Trending", ignoreCase = true)
 
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                Column(modifier = Modifier.padding(vertical = if (isTvDevice) 8.dp else 4.dp)) {
                     SectionHeader(title = title)
 
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        contentPadding = PaddingValues(horizontal = if (isTvDevice) 24.dp else 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isTvDevice) 14.dp else 10.dp)
                     ) {
-                        itemsIndexed(subjects) { index, subject ->
+                        itemsIndexed(
+                            items = subjects,
+                            key = { idx, s -> "${sectionIndex}_${idx}_${s.subjectId.ifEmpty { s.detailPath }}" }
+                        ) { index, subject ->
                             MediaCard(
                                 item = subject,
+                                modifier = Modifier.width(rowCardWidth),
                                 rankNumber = if (isRankedSection && index < 10) (index + 1) else null,
                                 onClick = {
                                     val path = subject.detailPath.ifEmpty { subject.subjectId }
@@ -813,20 +891,23 @@ fun HomeScreen(
                     }
                 }
             } else {
-                // OnStream / Cineb Infinite 3-Column Grid on Home Feed
+                // Responsive Grid: 5-Column Cinema Grid on Android TV, 3-Column on Phone
                 val homeGridItems = categoryData[0] ?: emptyList()
                 if (homeGridItems.isNotEmpty()) {
-                    item {
+                    item(key = "home_grid_hdr") {
                         SectionHeader(title = "🔥 Popular & Latest Releases")
                     }
 
-                    val chunked = homeGridItems.chunked(3)
-                    items(chunked) { rowItems ->
+                    val chunked = homeGridItems.chunked(gridCols)
+                    itemsIndexed(
+                        items = chunked,
+                        key = { rIdx, rowItems -> "hrow_${rIdx}_${rowItems.firstOrNull()?.subjectId ?: ""}" }
+                    ) { _, rowItems ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = if (isTvDevice) 24.dp else 12.dp, vertical = if (isTvDevice) 7.dp else 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (isTvDevice) 14.dp else 8.dp)
                         ) {
                             rowItems.forEach { subject ->
                                 Box(modifier = Modifier.weight(1f)) {
@@ -840,7 +921,7 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                            repeat(3 - rowItems.size) {
+                            repeat(gridCols - rowItems.size) {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
                         }
@@ -983,14 +1064,17 @@ fun HomeScreen(
                     }
                 }
             } else {
-                // 3-Column Ultra-Compact Responsive Cineb/OnStream Grid
-                val chunked = catItems.chunked(3)
-                items(chunked) { rowItems ->
+                // Responsive Grid: 5-Column on TV, 3-Column on Phone
+                val chunked = catItems.chunked(gridCols)
+                itemsIndexed(
+                    items = chunked,
+                    key = { rIdx, rowItems -> "crow_${selectedCategoryIndex}_${rIdx}_${rowItems.firstOrNull()?.subjectId ?: ""}" }
+                ) { _, rowItems ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = if (isTvDevice) 24.dp else 12.dp, vertical = if (isTvDevice) 7.dp else 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isTvDevice) 14.dp else 8.dp)
                     ) {
                         rowItems.forEach { subject ->
                             Box(modifier = Modifier.weight(1f)) {
@@ -1004,7 +1088,7 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        repeat(3 - rowItems.size) {
+                        repeat(gridCols - rowItems.size) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
                     }
@@ -1057,7 +1141,7 @@ fun HomeScreen(
         }
     }
 
-    if (pullRefreshState.isRefreshing || pullRefreshState.verticalOffset > 0.5f) {
+    if (!isTvDevice && (pullRefreshState.isRefreshing || pullRefreshState.verticalOffset > 0.5f)) {
         PullToRefreshContainer(
             state = pullRefreshState,
             modifier = Modifier.align(Alignment.TopCenter),
@@ -1079,18 +1163,26 @@ fun ContinueWatchingCard(
     onClick: () -> Unit,
     onResumeClick: () -> Unit = onClick
 ) {
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = when {
-            isPressed -> 0.94f
-            isFocused -> 1.08f
+            isPressed -> 0.95f
+            isFocused -> 1.05f
             else -> 1.0f
         },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        animationSpec = tween(durationMillis = 110),
         label = "cwScale"
     )
+    val cwImgReq = remember(item.coverUrl) {
+        coil.request.ImageRequest.Builder(context)
+            .data(item.coverUrl)
+            .size(300, 170)
+            .allowRgb565(true)
+            .build()
+    }
 
     Card(
         modifier = Modifier
@@ -1120,7 +1212,7 @@ fun ContinueWatchingCard(
                     .background(Color.Black)
             ) {
                 AsyncImage(
-                    model = item.coverUrl,
+                    model = cwImgReq,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -1204,30 +1296,47 @@ fun HomeLiveEventCard(
     item: com.streamhit.app.data.model.LiveSportItem,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val serverCount = item.streamLinks.size
     val isLive = (item.matchTime == "LIVE NOW" || item.title.contains("Live", ignoreCase = true)) && serverCount > 0
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val imageToShow = item.coverUrl.ifBlank { item.thumbnailRaw ?: item.logo }
+    val eventImgReq = remember(imageToShow) {
+        if (imageToShow.isBlank()) null
+        else coil.request.ImageRequest.Builder(context)
+            .data(imageToShow)
+            .size(360, 200)
+            .allowRgb565(true)
+            .build()
+    }
 
     Surface(
         modifier = Modifier
-            .width(220.dp)
+            .width(225.dp)
             .height(118.dp)
+            .graphicsLayer {
+                scaleX = if (isFocused) 1.05f else 1.0f
+                scaleY = if (isFocused) 1.05f else 1.0f
+            }
             .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() },
+            .clickable(interactionSource = interactionSource, indication = null) { onClick() }
+            .focusable(interactionSource = interactionSource),
         color = Color(0xFF0F172A),
         border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isLive) Color(0xFFEF4444).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f)
+            if (isFocused) 2.5.dp else 1.dp,
+            when {
+                isFocused -> Color(0xFF00F0FF)
+                isLive -> Color(0xFFEF4444).copy(alpha = 0.45f)
+                else -> Color.White.copy(alpha = 0.08f)
+            }
         ),
         shape = RoundedCornerShape(14.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            val imageToShow = item.coverUrl.ifBlank { item.thumbnailRaw ?: item.logo }
-            if (imageToShow.isNotBlank()) {
+            if (eventImgReq != null) {
                 AsyncImage(
-                    model = coil.request.ImageRequest.Builder(LocalContext.current)
-                        .data(imageToShow)
-                        .crossfade(true)
-                        .build(),
+                    model = eventImgReq,
                     contentDescription = item.matchTitle,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop

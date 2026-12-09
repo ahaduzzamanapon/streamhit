@@ -112,13 +112,18 @@ fun LandscapePlayerView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
+                    keepScreenOn = true
                     this.resizeMode = resizeMode
                     this.player = exoPlayer
                 }
             },
             update = { view ->
-                view.player = exoPlayer
-                view.resizeMode = resizeMode
+                if (view.player !== exoPlayer) {
+                    view.player = exoPlayer
+                }
+                if (view.resizeMode != resizeMode) {
+                    view.resizeMode = resizeMode
+                }
             },
             modifier = Modifier.fillMaxSize()
         )

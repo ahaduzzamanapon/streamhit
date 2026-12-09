@@ -18,7 +18,8 @@ import java.util.concurrent.TimeUnit
 @OptIn(UnstableApi::class)
 object MediaCacheManager {
 
-    private const val MAX_CACHE_SIZE_BYTES = 500L * 1024L * 1024L // 500 MB LRU budget for 15m smooth buffering
+    private const val MAX_CACHE_SIZE_PHONE_BYTES = 350L * 1024L * 1024L
+    private const val MAX_CACHE_SIZE_TV_BYTES = 100L * 1024L * 1024L
     private const val CACHE_DIR_NAME = "stream_media_cache"
 
     @Volatile
@@ -26,6 +27,9 @@ object MediaCacheManager {
 
     @Volatile
     private var cacheDataSourceFactory: DataSource.Factory? = null
+
+    @Volatile
+    private var directDataSourceFactory: DataSource.Factory? = null
 
     @Volatile
     private var okHttpClient: OkHttpClient? = null
@@ -66,12 +70,16 @@ object MediaCacheManager {
     @Synchronized
     fun getCache(context: Context): SimpleCache {
         if (simpleCache == null) {
-            val cacheDir = File(context.applicationContext.cacheDir, CACHE_DIR_NAME)
+            val appCtx = context.applicationContext
+            val cacheDir = File(appCtx.cacheDir, CACHE_DIR_NAME)
             if (!cacheDir.exists()) {
                 cacheDir.mkdirs()
             }
-            val evictor = LeastRecentlyUsedCacheEvictor(MAX_CACHE_SIZE_BYTES)
-            val databaseProvider = StandaloneDatabaseProvider(context.applicationContext)
+            val am = appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val isLowRamOrTv = (am?.isLowRamDevice == true) || com.streamhit.app.util.DeviceUtils.isTvDevice(appCtx)
+            val budget = if (isLowRamOrTv) MAX_CACHE_SIZE_TV_BYTES else MAX_CACHE_SIZE_PHONE_BYTES
+            val evictor = LeastRecentlyUsedCacheEvictor(budget)
+            val databaseProvider = StandaloneDatabaseProvider(appCtx)
             simpleCache = SimpleCache(cacheDir, evictor, databaseProvider)
         }
         return simpleCache!!
@@ -99,8 +107,11 @@ object MediaCacheManager {
      */
     @Synchronized
     fun getDirectDataSourceFactory(context: Context): DataSource.Factory {
-        val httpDataSourceFactory = OkHttpDataSource.Factory(getOkHttpClient())
-        return DefaultDataSource.Factory(context.applicationContext, httpDataSourceFactory)
+        if (directDataSourceFactory == null) {
+            val httpDataSourceFactory = OkHttpDataSource.Factory(getOkHttpClient())
+            directDataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpDataSourceFactory)
+        }
+        return directDataSourceFactory!!
     }
 
     fun release() {
@@ -108,6 +119,7 @@ object MediaCacheManager {
             simpleCache?.release()
             simpleCache = null
             cacheDataSourceFactory = null
+            directDataSourceFactory = null
         } catch (_: Exception) {}
     }
 }

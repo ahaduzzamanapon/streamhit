@@ -155,6 +155,10 @@ object SubtitleTtsManager {
             .build()
     }
 
+    fun attachContext(context: Context) {
+        appContext = context.applicationContext
+    }
+
     fun init(context: Context) {
         appContext = context.applicationContext
         if (tts != null) return
@@ -301,6 +305,8 @@ object SubtitleTtsManager {
     fun toggleEnabled(enabled: Boolean) {
         isEnabled = enabled
         if (!enabled) {
+            pretranslateJob?.cancel()
+            isPretranslating = false
             tts?.stop()
             try { cloudPlayer?.stop() } catch (_: Exception) {}
             try { cloudPlayer?.release() } catch (_: Exception) {}
@@ -311,7 +317,11 @@ object SubtitleTtsManager {
             statusMessage = "AI Audio Translator is off"
             restoreVolume()
         } else {
+            appContext?.let { init(it) }
             statusMessage = if (cues.isNotEmpty()) "Live AI Audio Translator Active ($targetLanguage)" else "Ready. Waiting for subtitle track..."
+            if (cues.isNotEmpty()) {
+                restartPretranslation()
+            }
         }
     }
 
@@ -325,7 +335,7 @@ object SubtitleTtsManager {
         totalCuesCount = cues.size
         pretranslatedCount = 0
         lastSpokenCueId = -1
-        if (cues.isNotEmpty()) {
+        if (isEnabled && cues.isNotEmpty()) {
             restartPretranslation()
         }
     }
@@ -357,7 +367,10 @@ object SubtitleTtsManager {
 
     fun restartPretranslation(currentPosMs: Long = lastPositionMs) {
         pretranslateJob?.cancel()
-        if (cues.isEmpty()) return
+        if (!isEnabled || cues.isEmpty()) {
+            isPretranslating = false
+            return
+        }
 
         isPretranslating = true
         statusMessage = "Pre-translating dialogues into ${targetLanguage.uppercase()}..."
@@ -455,8 +468,11 @@ object SubtitleTtsManager {
                         val t = transArr.optString(i, "")
                         if (t.isNotBlank() && t != needed[i].originalText) {
                             needed[i].translatedText = t
+                            if (translationCache.size > 400) translationCache.clear()
                             translationCache["${target}_${needed[i].originalText.trim()}"] = t
-                            prefetchCloudTtsAudio(t, target)
+                            if (isEnabled && i < 4) {
+                                prefetchCloudTtsAudio(t, target)
+                            }
                         }
                     }
                     batchSuccess = true
@@ -912,19 +928,22 @@ object SubtitleTtsManager {
         return list
     }
 
+    private val regexHtmlTags = Regex("<[^>]*>")
+    private val regexBraces = Regex("\\{[^}]*\\}")
+    private val regexBrackets = Regex("\\[[^\\]]*\\]")
+    private val regexParens = Regex("\\([^\\)]*\\)")
+    private val regexSpeaker = Regex("^[A-Za-z0-9 _-]{2,16}:")
+    private val regexMultiSpace = Regex("\\s+")
+
     private fun sanitizeSubtitleText(text: String): String {
         return text
-            // Strip HTML and font tags
-            .replace(Regex("<[^>]*>"), "")
-            .replace(Regex("\\{[^}]*\\}"), "")
-            // Strip bracketed sound effects/meta tags, e.g. [Music], [Sighs], [Gunshot]
-            .replace(Regex("\\[[^\\]]*\\]"), "")
-            // Strip parenthesized sound effects/meta tags, e.g. (laughs), (groaning), (applause)
-            .replace(Regex("\\([^\\)]*\\)"), "")
-            // Strip speaker tags at start of sentence, e.g. "MAN:", "JOHN:", "OFFICER:"
-            .replace(Regex("^[A-Za-z0-9 _-]{2,16}:"), "")
+            .replace(regexHtmlTags, "")
+            .replace(regexBraces, "")
+            .replace(regexBrackets, "")
+            .replace(regexParens, "")
+            .replace(regexSpeaker, "")
             .replace("\n", " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(regexMultiSpace, " ")
             .trim()
     }
 

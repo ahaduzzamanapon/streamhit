@@ -82,15 +82,16 @@ object AppNoticePopupManager {
     private var syncJob: Job? = null
 
     /**
-     * Start background polling (every 15 seconds) so admin changes take effect in real time.
+     * Start lightweight background polling (every 2 minutes) using applicationContext to avoid Activity leaks.
      */
     fun startRealtimeSync(context: Context) {
         if (syncJob?.isActive == true) return
+        val appCtx = context.applicationContext
         syncJob = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                delay(15000)
+                delay(120_000L)
                 try {
-                    fetchRemoteConfig(context)
+                    fetchRemoteConfig(appCtx)
                 } catch (_: Exception) {}
             }
         }
@@ -121,6 +122,7 @@ object AppNoticePopupManager {
                 val res = RetrofitClient.apiService.getAppPopupConfig()
                 if (res.isSuccessful) {
                     val body = res.body() ?: return@launch
+                    val prevSig = "$isEnabled|$title|$message|$imageUrl|$btn1Text|$btn1Url|$btn2Enabled|$btn2Text|$btn2Url"
                     val remoteEnabled = body["enabled"]
                     isEnabled = when (remoteEnabled) {
                         is Boolean -> remoteEnabled
@@ -156,8 +158,11 @@ object AppNoticePopupManager {
                     btn2Text = body["btn2_text"]?.toString()?.trim() ?: ""
                     btn2Url = body["btn2_url"]?.toString()?.trim() ?: ""
 
-                    CoroutineScope(Dispatchers.Main).launch {
-                        popupVersion++
+                    val newSig = "$isEnabled|$title|$message|$imageUrl|$btn1Text|$btn1Url|$btn2Enabled|$btn2Text|$btn2Url"
+                    if (newSig != prevSig) {
+                        CoroutineScope(Dispatchers.Main).launch {
+                            popupVersion++
+                        }
                     }
 
                     context?.let { ctx ->

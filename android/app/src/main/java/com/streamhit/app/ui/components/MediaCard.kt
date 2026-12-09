@@ -1,8 +1,7 @@
 package com.streamhit.app.ui.components
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,13 +23,35 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.streamhit.app.data.model.SubjectSummary
 import com.streamhit.app.ui.theme.*
+
+private val REGEX_BRACKET_TAGS = Regex(
+    "\\[(bengali|hindi|cam|bangla|dual audio|multi|english|dubbed|720p|1080p|480p).*?\\]",
+    RegexOption.IGNORE_CASE
+)
+private val REGEX_PAREN_TAGS = Regex(
+    "\\((bengali|hindi|cam|bangla|dual audio|multi|english|dubbed|720p|1080p|480p).*?\\)",
+    RegexOption.IGNORE_CASE
+)
+
+private val CARD_BOTTOM_SCRIM = Brush.verticalGradient(
+    listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.82f))
+)
+private val BADGE_BANGLA_BRUSH = Brush.horizontalGradient(listOf(Color(0xFF00C853), Color(0xFF00E676)))
+private val BADGE_HINDI_BRUSH = Brush.horizontalGradient(listOf(Color(0xFFFF9100), Color(0xFFFFD600)))
+private val BADGE_ANIME_BRUSH = Brush.horizontalGradient(listOf(Color(0xFF8E24AA), Color(0xFFD81B60)))
+private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val BADGE_SHAPE = RoundedCornerShape(5.dp)
+
+private enum class CardBadgeType { BANGLA, HINDI, ANIME, CAM, HD }
 
 @Composable
 fun MediaCard(
@@ -39,21 +60,45 @@ fun MediaCard(
     rankNumber: Int? = null,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
     val scale by animateFloatAsState(
         targetValue = when {
-            isPressed -> 0.94f
-            isFocused -> 1.09f
+            isPressed -> 0.95f
+            isFocused -> 1.06f
             else -> 1.0f
         },
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = tween(durationMillis = 110),
         label = "mediaCardScale"
     )
+
+    val cardMeta = remember(item.subjectId, item.title, item.genres, item.isCam) {
+        val titleLower = item.title.lowercase()
+        val genresLower = item.genres.lowercase()
+        val badge = when {
+            titleLower.contains("bengali") || titleLower.contains("bangla") -> CardBadgeType.BANGLA
+            titleLower.contains("hindi") -> CardBadgeType.HINDI
+            genresLower.contains("anime") || genresLower.contains("animation") || titleLower.contains("anime") -> CardBadgeType.ANIME
+            (item.isCam == true) || titleLower.contains("[cam]") || titleLower.contains("(cam)") -> CardBadgeType.CAM
+            else -> CardBadgeType.HD
+        }
+        val clean = item.title
+            .replace(REGEX_BRACKET_TAGS, "")
+            .replace(REGEX_PAREN_TAGS, "")
+            .trim()
+            .ifEmpty { item.title }
+        Pair(badge, clean)
+    }
+
+    val imageRequest = remember(item.coverUrl) {
+        ImageRequest.Builder(context)
+            .data(item.coverUrl)
+            .size(260, 380)
+            .allowRgb565(true)
+            .build()
+    }
 
     Column(
         modifier = modifier
@@ -61,7 +106,7 @@ fun MediaCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(12.dp))
+            .clip(CARD_SHAPE)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -74,17 +119,17 @@ fun MediaCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 2.9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(CARD_SHAPE)
                 .background(BgCard)
                 .border(
-                    width = if (isFocused) 3.dp else 0.8.dp,
+                    width = if (isFocused) 2.8.dp else 0.8.dp,
                     color = if (isFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.09f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = CARD_SHAPE
                 )
         ) {
             AsyncImage(
-                model = item.coverUrl,
-                contentDescription = item.title,
+                model = imageRequest,
+                contentDescription = cardMeta.second,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -93,35 +138,17 @@ fun MediaCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.80f)
-                            )
-                        )
-                    )
+                    .background(CARD_BOTTOM_SCRIM)
             )
 
             // Top Badges (Language / Dub / Quality)
-            val titleLower = item.title.lowercase()
-            val genresLower = item.genres.lowercase()
-            val isBengali = titleLower.contains("[bengali]") || titleLower.contains("(bengali)") || titleLower.contains("bengali") || titleLower.contains("bangla")
-            val isHindi = titleLower.contains("[hindi]") || titleLower.contains("(hindi)") || titleLower.contains("hindi")
-            val isAnime = genresLower.contains("anime") || genresLower.contains("animation") || titleLower.contains("anime")
-            val isCam = (item.isCam == true) || titleLower.contains("[cam]") || titleLower.contains("(cam)")
-
-            when {
-                isBengali -> {
+            when (cardMeta.first) {
+                CardBadgeType.BANGLA -> {
                     Box(
                         modifier = Modifier
                             .padding(5.dp)
                             .align(Alignment.TopStart)
-                            .background(
-                                Brush.horizontalGradient(listOf(Color(0xFF00C853), Color(0xFF00E676))),
-                                RoundedCornerShape(5.dp)
-                            )
+                            .background(BADGE_BANGLA_BRUSH, BADGE_SHAPE)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -132,15 +159,12 @@ fun MediaCard(
                         )
                     }
                 }
-                isHindi -> {
+                CardBadgeType.HINDI -> {
                     Box(
                         modifier = Modifier
                             .padding(5.dp)
                             .align(Alignment.TopStart)
-                            .background(
-                                Brush.horizontalGradient(listOf(Color(0xFFFF9100), Color(0xFFFFD600))),
-                                RoundedCornerShape(5.dp)
-                            )
+                            .background(BADGE_HINDI_BRUSH, BADGE_SHAPE)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -151,15 +175,12 @@ fun MediaCard(
                         )
                     }
                 }
-                isAnime -> {
+                CardBadgeType.ANIME -> {
                     Box(
                         modifier = Modifier
                             .padding(5.dp)
                             .align(Alignment.TopStart)
-                            .background(
-                                Brush.horizontalGradient(listOf(Color(0xFF8E24AA), Color(0xFFD81B60))),
-                                RoundedCornerShape(5.dp)
-                            )
+                            .background(BADGE_ANIME_BRUSH, BADGE_SHAPE)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -170,12 +191,12 @@ fun MediaCard(
                         )
                     }
                 }
-                isCam -> {
+                CardBadgeType.CAM -> {
                     Box(
                         modifier = Modifier
                             .padding(5.dp)
                             .align(Alignment.TopStart)
-                            .background(Color(0xFFE53935), RoundedCornerShape(5.dp))
+                            .background(Color(0xFFE53935), BADGE_SHAPE)
                             .padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -186,8 +207,7 @@ fun MediaCard(
                         )
                     }
                 }
-                else -> {
-                    // Subtle HD badge
+                CardBadgeType.HD -> {
                     Box(
                         modifier = Modifier
                             .padding(5.dp)
@@ -206,7 +226,7 @@ fun MediaCard(
                 }
             }
 
-            // Rating Badge bottom right (Frosted Glass)
+            // Rating Badge bottom right
             Box(
                 modifier = Modifier
                     .padding(5.dp)
@@ -237,7 +257,7 @@ fun MediaCard(
                 Text(
                     text = "$rankNumber",
                     color = Color.White.copy(alpha = 0.95f),
-                    fontSize = 38.sp,
+                    fontSize = 36.sp,
                     fontWeight = FontWeight.Black,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -248,15 +268,8 @@ fun MediaCard(
 
         Spacer(modifier = Modifier.height(5.dp))
 
-        // Cleaned Title (removes redundant bracket tags for a cleaner look)
-        val cleanTitle = item.title
-            .replace(Regex("\\[(bengali|hindi|cam|bangla|dual audio|multi|english|dubbed|720p|1080p|480p).*?\\]", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("\\((bengali|hindi|cam|bangla|dual audio|multi|english|dubbed|720p|1080p|480p).*?\\)", RegexOption.IGNORE_CASE), "")
-            .trim()
-            .ifEmpty { item.title }
-
         Text(
-            text = cleanTitle,
+            text = cardMeta.second,
             color = if (isFocused) Color(0xFF00F0FF) else TextPrimary,
             fontSize = 12.sp,
             fontWeight = if (isFocused) FontWeight.Black else FontWeight.SemiBold,
@@ -264,7 +277,6 @@ fun MediaCard(
             overflow = TextOverflow.Ellipsis
         )
 
-        // Meta info (Year & Type)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

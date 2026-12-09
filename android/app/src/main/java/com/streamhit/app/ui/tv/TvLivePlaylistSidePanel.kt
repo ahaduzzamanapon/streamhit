@@ -31,12 +31,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.streamhit.app.data.model.LiveTvChannel
 import kotlinx.coroutines.delay
 
@@ -56,11 +58,20 @@ fun TvLivePlaylistSidePanel(
         exit = slideOutHorizontally(targetOffsetX = { -it }) + fadeOut(),
         modifier = modifier
     ) {
-        // Extract distinct categories and add "All TV" at the beginning
-        val categories = remember(allChannels) {
-            val cats = allChannels.map { it.category.trim() }.filter { it.isNotBlank() }.distinct()
-            listOf("All TV") + cats
+        // Extract distinct categories and precompute counts ONCE (zero O(N) recount on every frame!)
+        val context = LocalContext.current
+        val categoriesAndCounts = remember(allChannels) {
+            val map = LinkedHashMap<String, Int>()
+            map["All TV"] = allChannels.size
+            for (ch in allChannels) {
+                val c = ch.category.trim()
+                if (c.isNotBlank()) {
+                    map[c] = (map[c] ?: 0) + 1
+                }
+            }
+            map
         }
+        val categories = remember(categoriesAndCounts) { categoriesAndCounts.keys.toList() }
 
         // Active category: defaults to the current channel's category
         var selectedCategory by remember(currentChannel) {
@@ -217,11 +228,12 @@ fun TvLivePlaylistSidePanel(
                                 val interactionSource = remember { MutableInteractionSource() }
                                 val isFocused by interactionSource.collectIsFocusedAsState()
 
-                                // Auto-update selected category when user moves focus over it with TV remote
+                                // Debounced category update on D-pad focus so fast UP/DOWN scrolling never stutters!
                                 LaunchedEffect(isFocused) {
                                     if (isFocused) {
-                                        selectedCategory = cat
                                         onUserInteracted()
+                                        delay(120L)
+                                        selectedCategory = cat
                                     }
                                 }
 
@@ -237,11 +249,7 @@ fun TvLivePlaylistSidePanel(
                                     else -> Color.White.copy(alpha = 0.9f)
                                 }
 
-                                val count = if (cat == "All TV") {
-                                    allChannels.size
-                                } else {
-                                    allChannels.count { it.category.equals(cat, ignoreCase = true) }
-                                }
+                                val count = categoriesAndCounts[cat] ?: 0
 
                                 Box(
                                     modifier = Modifier
@@ -403,8 +411,15 @@ fun TvLivePlaylistSidePanel(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (ch.logo.isNotBlank()) {
+                                                val logoReq = remember(ch.logo) {
+                                                    ImageRequest.Builder(context)
+                                                        .data(ch.logo)
+                                                        .size(72, 72)
+                                                        .allowRgb565(true)
+                                                        .build()
+                                                }
                                                 AsyncImage(
-                                                    model = ch.logo,
+                                                    model = logoReq,
                                                     contentDescription = ch.name,
                                                     contentScale = ContentScale.Fit,
                                                     modifier = Modifier.size(28.dp)
