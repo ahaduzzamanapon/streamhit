@@ -4494,4 +4494,30 @@ setTimeout(() => {
     document.head.appendChild(s);
 })();
 
+// Global Meta Pixel "download" event tracker for direct app download links
+document.addEventListener("click", function(e) {
+    try {
+        const link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (!link) return;
+        const href = link.getAttribute("href") || "";
+        const isDirectAppDownload =
+            href === "/app.apk" ||
+            href.indexOf("/download/apk") !== -1 ||
+            href.indexOf("/download/tv") !== -1 ||
+            href.indexOf("/download/windows") !== -1 ||
+            href.indexOf("/uploads/apks/") !== -1 ||
+            /\.apk(\?|$)/i.test(href);
+        if (isDirectAppDownload && typeof window.fbq === "function") {
+            let platform = "android_phone";
+            if (href.indexOf("/download/tv") !== -1) platform = "android_tv";
+            else if (href.indexOf("/download/windows") !== -1) platform = "windows_pc";
+            window.fbq("trackCustom", "download", {
+                content_name: "NXLY Stream App",
+                platform: platform,
+                download_url: href
+            });
+        }
+    } catch (_) {}
+});
+
 
