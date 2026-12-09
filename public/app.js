@@ -864,6 +864,14 @@ async function loadSearchResults(isAppend = false) {
     let payload = {};
 
     if (state.currentQuery) {
+        if (!isAppend && window._lastTrackedFbSearch !== state.currentQuery) {
+            window._lastTrackedFbSearch = state.currentQuery;
+            try {
+                if (typeof window.fbq === "function") {
+                    window.fbq("track", "Search", { search_string: state.currentQuery });
+                }
+            } catch (_) {}
+        }
         endpoint = "/api/search";
         payload = {
             keyword: state.currentQuery,
@@ -4511,6 +4519,10 @@ document.addEventListener("click", function(e) {
             let platform = "android_phone";
             if (href.indexOf("/download/tv") !== -1) platform = "android_tv";
             else if (href.indexOf("/download/windows") !== -1) platform = "windows_pc";
+            window.fbq("track", "Lead", {
+                content_name: "NXLY Stream App",
+                content_category: platform
+            });
             window.fbq("trackCustom", "download", {
                 content_name: "NXLY Stream App",
                 platform: platform,
