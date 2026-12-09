@@ -93,6 +93,9 @@ object MediaDownloadManager {
 
     private val downloadScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val activeJobs = ConcurrentHashMap<Long, Job>()
+    private val activeCalls = ConcurrentHashMap<Long, okhttp3.Call>()
+    private val pausedIds = ConcurrentHashMap.newKeySet<Long>()
+    private val deletedIds = ConcurrentHashMap.newKeySet<Long>()
 
     private val _downloadsFlow = MutableStateFlow<List<DownloadItem>>(emptyList())
     val downloadsFlow: StateFlow<List<DownloadItem>> = _downloadsFlow.asStateFlow()
@@ -185,6 +188,8 @@ object MediaDownloadManager {
 
     @Synchronized
     private fun updateItemProgress(context: Context, item: DownloadItem, forcePersist: Boolean = false) {
+        if (deletedIds.contains(item.downloadId)) return
+        if (pausedIds.contains(item.downloadId) && item.status != DownloadStatus.PAUSED) return
         val list = (_downloadsFlow.value.ifEmpty { getAllDownloads(context) }).toMutableList()
         val idx = list.indexOfFirst { it.downloadId == item.downloadId }
         if (idx >= 0) {
@@ -196,7 +201,7 @@ object MediaDownloadManager {
             _downloadsFlow.value = list
 
             val now = System.currentTimeMillis()
-            if (forcePersist || (now - lastPrefSaveTimeMs > 2500L) || item.status == DownloadStatus.COMPLETED || item.status == DownloadStatus.FAILED) {
+            if (forcePersist || (now - lastPrefSaveTimeMs > 2500L) || item.status == DownloadStatus.COMPLETED || item.status == DownloadStatus.FAILED || item.status == DownloadStatus.PAUSED) {
                 lastPrefSaveTimeMs = now
                 saveDownloads(context, list)
             }
@@ -205,6 +210,8 @@ object MediaDownloadManager {
 
     @Synchronized
     fun updateStatus(context: Context, downloadId: Long, status: DownloadStatus) {
+        if (deletedIds.contains(downloadId)) return
+        if (pausedIds.contains(downloadId) && status != DownloadStatus.PAUSED) return
         val list = (_downloadsFlow.value.ifEmpty { getAllDownloads(context) }).toMutableList()
         val idx = list.indexOfFirst { it.downloadId == downloadId }
         if (idx >= 0) {
@@ -315,10 +322,18 @@ object MediaDownloadManager {
         }
     }
 
+    private fun isAborted(downloadId: Long, scope: CoroutineScope): Boolean {
+        return !scope.isActive || pausedIds.contains(downloadId) || deletedIds.contains(downloadId)
+    }
+
     private fun executeDownload(context: Context, item: DownloadItem, targetFile: File) {
+        pausedIds.remove(item.downloadId)
+        deletedIds.remove(item.downloadId)
         val job = downloadScope.launch {
+            var currentCall: okhttp3.Call? = null
             try {
-                var existingLength = if (targetFile.exists()) targetFile.length() else 0L
+                if (isAborted(item.downloadId, this)) return@launch
+                val existingLength = if (targetFile.exists()) targetFile.length() else 0L
 
                 val candidateHeaders = listOf(
                     mapOf("Origin" to "https://123movienow.cc", "Referer" to "https://123movienow.cc/", "User-Agent" to "okhttp/4.12.0", "Accept" to "*/*"),
@@ -331,13 +346,22 @@ object MediaDownloadManager {
 
                 // Tier 1: Try candidate headers on direct URL
                 for (hdrs in candidateHeaders) {
+                    if (isAborted(item.downloadId, this)) return@launch
                     try {
                         val reqBuilder = Request.Builder().url(item.downloadUrl)
                         hdrs.forEach { (k, v) -> reqBuilder.header(k, v) }
                         if (finalExistingLength > 0L) {
                             reqBuilder.header("Range", "bytes=$finalExistingLength-")
                         }
-                        val candidateResp = okHttpClient.newCall(reqBuilder.build()).execute()
+                        val call = okHttpClient.newCall(reqBuilder.build())
+                        currentCall = call
+                        activeCalls[item.downloadId] = call
+                        if (isAborted(item.downloadId, this)) return@launch
+                        val candidateResp = call.execute()
+                        if (isAborted(item.downloadId, this)) {
+                            candidateResp.close()
+                            return@launch
+                        }
                         if (candidateResp.isSuccessful || candidateResp.code == 206) {
                             response = candidateResp
                             break
@@ -345,9 +369,14 @@ object MediaDownloadManager {
                             targetFile.delete()
                             finalExistingLength = 0L
                             candidateResp.close()
+                            if (isAborted(item.downloadId, this)) return@launch
                             val freshReq = Request.Builder().url(item.downloadUrl)
                             hdrs.forEach { (k, v) -> freshReq.header(k, v) }
-                            val freshResp = okHttpClient.newCall(freshReq.build()).execute()
+                            val freshCall = okHttpClient.newCall(freshReq.build())
+                            currentCall = freshCall
+                            activeCalls[item.downloadId] = freshCall
+                            if (isAborted(item.downloadId, this)) return@launch
+                            val freshResp = freshCall.execute()
                             if (freshResp.isSuccessful) {
                                 response = freshResp
                                 break
@@ -357,11 +386,13 @@ object MediaDownloadManager {
                         } else {
                             candidateResp.close()
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                        if (isAborted(item.downloadId, this)) return@launch
+                    }
                 }
 
                 // Tier 2: Fallback to server streaming proxy /fetch?source_url=...
-                if (response == null && !item.downloadUrl.contains("/fetch?source_url=")) {
+                if (response == null && !isAborted(item.downloadId, this) && !item.downloadUrl.contains("/fetch?source_url=")) {
                     try {
                         val proxyUrl = "https://nxly.online/fetch?source_url=" + URLEncoder.encode(item.downloadUrl, "UTF-8")
                         val reqBuilder = Request.Builder()
@@ -371,27 +402,50 @@ object MediaDownloadManager {
                         if (finalExistingLength > 0L) {
                             reqBuilder.header("Range", "bytes=$finalExistingLength-")
                         }
-                        val proxyResp = okHttpClient.newCall(reqBuilder.build()).execute()
+                        val proxyCall = okHttpClient.newCall(reqBuilder.build())
+                        currentCall = proxyCall
+                        activeCalls[item.downloadId] = proxyCall
+                        if (isAborted(item.downloadId, this)) return@launch
+                        val proxyResp = proxyCall.execute()
+                        if (isAborted(item.downloadId, this)) {
+                            proxyResp.close()
+                            return@launch
+                        }
                         if (proxyResp.isSuccessful || proxyResp.code == 206) {
                             response = proxyResp
                         } else {
                             proxyResp.close()
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                        if (isAborted(item.downloadId, this)) return@launch
+                    }
+                }
+
+                if (isAborted(item.downloadId, this)) {
+                    response?.close()
+                    return@launch
                 }
 
                 if (response != null && (response.isSuccessful || response.code == 206)) {
-                    writeStreamToFile(context, item, targetFile, response, finalExistingLength)
+                    writeStreamToFile(this, context, item, targetFile, response, finalExistingLength)
                 } else {
-                    updateStatus(context, item.downloadId, DownloadStatus.FAILED)
+                    if (!isAborted(item.downloadId, this)) {
+                        updateStatus(context, item.downloadId, DownloadStatus.FAILED)
+                    }
                 }
             } catch (e: CancellationException) {
-                // Paused or cancelled
+                // Paused or cancelled cleanly
             } catch (e: Exception) {
-                e.printStackTrace()
-                updateStatus(context, item.downloadId, DownloadStatus.FAILED)
+                if (!pausedIds.contains(item.downloadId) && !deletedIds.contains(item.downloadId)) {
+                    e.printStackTrace()
+                    updateStatus(context, item.downloadId, DownloadStatus.FAILED)
+                }
             } finally {
-                activeJobs.remove(item.downloadId)
+                currentCall?.let { activeCalls.remove(item.downloadId, it) }
+                coroutineContext[Job]?.let { activeJobs.remove(item.downloadId, it) }
+                if (deletedIds.contains(item.downloadId)) {
+                    try { if (targetFile.exists()) targetFile.delete() } catch (_: Exception) {}
+                }
                 processQueue(context.applicationContext)
             }
         }
@@ -399,6 +453,7 @@ object MediaDownloadManager {
     }
 
     private fun writeStreamToFile(
+        scope: CoroutineScope,
         context: Context,
         item: DownloadItem,
         targetFile: File,
@@ -406,38 +461,63 @@ object MediaDownloadManager {
         existingLength: Long
     ) {
         val body = response.body ?: run {
-            updateStatus(context, item.downloadId, DownloadStatus.FAILED)
+            response.close()
+            if (!isAborted(item.downloadId, scope)) {
+                updateStatus(context, item.downloadId, DownloadStatus.FAILED)
+            }
             return
         }
 
+        // Only append when server actually honors HTTP 206 Partial Content; otherwise restart cleanly from 0
+        val isResuming = existingLength > 0L && response.code == 206
+        val effectiveExisting = if (isResuming) existingLength else 0L
         val contentLength = body.contentLength()
-        val total = if (contentLength > 0) existingLength + contentLength else item.totalBytes
+        val total = if (contentLength > 0) effectiveExisting + contentLength else item.totalBytes
         item.totalBytes = total
-        item.downloadedBytes = existingLength
+        item.downloadedBytes = effectiveExisting
         item.status = DownloadStatus.DOWNLOADING
         updateItemProgress(context, item, forcePersist = true)
 
         val buffer = ByteArray(32 * 1024)
-        var bytesCopied = existingLength
+        var bytesCopied = effectiveExisting
         var lastUpdateMs = System.currentTimeMillis()
+        var abortedByUser = false
 
         val inputStream = body.byteStream()
-        val outputStream = FileOutputStream(targetFile, existingLength > 0L)
+        val outputStream = FileOutputStream(targetFile, isResuming)
 
         try {
-            var read: Int
-            while (inputStream.read(buffer).also { read = it } != -1) {
+            while (true) {
+                if (isAborted(item.downloadId, scope)) {
+                    abortedByUser = true
+                    break
+                }
+                val read = inputStream.read(buffer)
+                if (read == -1) break
+                if (isAborted(item.downloadId, scope)) {
+                    abortedByUser = true
+                    break
+                }
                 outputStream.write(buffer, 0, read)
                 bytesCopied += read
                 item.downloadedBytes = bytesCopied
 
                 val now = System.currentTimeMillis()
-                if (now - lastUpdateMs >= 200L) {
+                if (now - lastUpdateMs >= 250L) {
                     lastUpdateMs = now
                     updateItemProgress(context, item, forcePersist = false)
                 }
             }
             outputStream.flush()
+
+            if (abortedByUser || isAborted(item.downloadId, scope)) {
+                if (pausedIds.contains(item.downloadId) && !deletedIds.contains(item.downloadId)) {
+                    item.downloadedBytes = bytesCopied
+                    item.status = DownloadStatus.PAUSED
+                    updateItemProgress(context, item, forcePersist = true)
+                }
+                return
+            }
 
             if (targetFile.exists() && targetFile.length() > 0) {
                 item.status = DownloadStatus.COMPLETED
@@ -447,10 +527,30 @@ object MediaDownloadManager {
             } else {
                 updateStatus(context, item.downloadId, DownloadStatus.FAILED)
             }
+        } catch (e: Exception) {
+            if (pausedIds.contains(item.downloadId) && !deletedIds.contains(item.downloadId)) {
+                try { outputStream.flush() } catch (_: Exception) {}
+                item.downloadedBytes = bytesCopied
+                item.status = DownloadStatus.PAUSED
+                updateItemProgress(context, item, forcePersist = true)
+            } else if (!deletedIds.contains(item.downloadId)) {
+                throw e
+            }
         } finally {
             try { inputStream.close() } catch (_: Exception) {}
             try { outputStream.close() } catch (_: Exception) {}
-            response.close()
+            try { response.close() } catch (_: Exception) {}
+        }
+    }
+
+    private fun cancelActiveTransferAsync(downloadId: Long) {
+        val call = activeCalls.remove(downloadId)
+        val job = activeJobs.remove(downloadId)
+        job?.cancel()
+        if (call != null) {
+            downloadScope.launch {
+                try { call.cancel() } catch (_: Exception) {}
+            }
         }
     }
 
@@ -462,8 +562,9 @@ object MediaDownloadManager {
         val target = items[idx]
         if (target.status == DownloadStatus.COMPLETED) return
 
-        activeJobs[downloadId]?.cancel()
-        activeJobs.remove(downloadId)
+        pausedIds.remove(downloadId)
+        deletedIds.remove(downloadId)
+        cancelActiveTransferAsync(downloadId)
 
         items[idx] = target.copy(status = DownloadStatus.PENDING)
         saveDownloads(context, items)
@@ -476,8 +577,8 @@ object MediaDownloadManager {
 
     @Synchronized
     fun pauseDownload(context: Context, downloadId: Long) {
-        activeJobs[downloadId]?.cancel()
-        activeJobs.remove(downloadId)
+        pausedIds.add(downloadId)
+        cancelActiveTransferAsync(downloadId)
         updateStatus(context, downloadId, DownloadStatus.PAUSED)
         processQueue(context.applicationContext)
     }
@@ -517,8 +618,9 @@ object MediaDownloadManager {
     @Synchronized
     fun deleteDownload(context: Context, downloadId: Long) {
         try {
-            activeJobs[downloadId]?.cancel()
-            activeJobs.remove(downloadId)
+            deletedIds.add(downloadId)
+            pausedIds.remove(downloadId)
+            cancelActiveTransferAsync(downloadId)
 
             val items = (_downloadsFlow.value.ifEmpty { getAllDownloads(context) }).toMutableList()
             val target = items.firstOrNull { it.downloadId == downloadId }

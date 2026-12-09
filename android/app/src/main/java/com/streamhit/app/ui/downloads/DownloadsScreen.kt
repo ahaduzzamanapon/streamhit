@@ -1223,8 +1223,8 @@ fun DownloadingItemCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val statusText = when (item.status) {
-                        DownloadStatus.FAILED -> "Failed • Tap to retry"
-                        DownloadStatus.PAUSED -> "Paused • ${item.formattedSize}"
+                        DownloadStatus.FAILED -> "Failed • Tap retry"
+                        DownloadStatus.PAUSED -> "Paused • ${item.progressPercent}% (${item.formattedSize})"
                         DownloadStatus.COMPLETED -> "Completed"
                         DownloadStatus.PENDING -> "In Queue (Waiting...)"
                         else -> "${item.formattedSize} • ${item.progressPercent}%"
@@ -1240,54 +1240,77 @@ fun DownloadingItemCard(
                         text = statusText,
                         color = statusColor,
                         fontSize = 11.sp,
-                        fontWeight = if (item.status == DownloadStatus.FAILED) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (item.status == DownloadStatus.FAILED || item.status == DownloadStatus.PAUSED) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    // Action Button (Retry / Pause / Resume)
-                    when (item.status) {
-                        DownloadStatus.FAILED -> {
-                            IconButton(onClick = onRetryClick, modifier = Modifier.size(20.dp)) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Retry",
-                                    tint = AccentEmerald,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        DownloadStatus.PAUSED -> {
-                            IconButton(onClick = onResumeClick, modifier = Modifier.size(20.dp)) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Resume",
-                                    tint = AccentCyan,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        DownloadStatus.DOWNLOADING, DownloadStatus.PENDING -> {
-                            IconButton(onClick = onPauseClick, modifier = Modifier.size(20.dp)) {
-                                Icon(
-                                    imageVector = Icons.Default.Pause,
-                                    contentDescription = "Pause",
-                                    tint = TextMuted,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        else -> {}
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
 
-            IconButton(onClick = onDeleteClick) {
+            // Easy-to-tap Pause / Resume / Retry button (34dp touch target)
+            when (item.status) {
+                DownloadStatus.FAILED -> {
+                    IconButton(
+                        onClick = onRetryClick,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(AccentEmerald.copy(alpha = 0.16f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Retry",
+                            tint = AccentEmerald,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                DownloadStatus.PAUSED -> {
+                    IconButton(
+                        onClick = onResumeClick,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(AccentCyan.copy(alpha = 0.18f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Resume",
+                            tint = AccentCyan,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                DownloadStatus.DOWNLOADING, DownloadStatus.PENDING -> {
+                    IconButton(
+                        onClick = onPauseClick,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(AccentGold.copy(alpha = 0.16f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Pause,
+                            contentDescription = "Pause",
+                            tint = AccentGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                else -> {}
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            IconButton(
+                onClick = onDeleteClick,
+                modifier = Modifier.size(32.dp)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Cancel",
                     tint = TextMuted,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

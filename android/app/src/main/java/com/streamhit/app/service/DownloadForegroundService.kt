@@ -76,8 +76,18 @@ class DownloadForegroundService : Service() {
     }
 
     private fun observeDownloads() {
+        var knownCompletedIds: Set<Long>? = null
         serviceScope.launch {
             MediaDownloadManager.downloadsFlow.collectLatest { list ->
+                val completedNow = list.filter { it.status == DownloadStatus.COMPLETED }
+                val completedIdsNow = completedNow.map { it.downloadId }.toSet()
+                val newlyCompleted = if (knownCompletedIds == null) {
+                    emptyList()
+                } else {
+                    completedNow.filter { it.downloadId !in knownCompletedIds!! }
+                }
+                knownCompletedIds = completedIdsNow
+
                 val activeDownloads = list.filter { it.status == DownloadStatus.DOWNLOADING }
                 val pendingDownloads = list.filter { it.status == DownloadStatus.PENDING }
 
@@ -106,13 +116,9 @@ class DownloadForegroundService : Service() {
                     val updatedNotification = buildNotification(firstPending.title, 0, infoText)
                     notificationManager.notify(NOTIFICATION_ID, updatedNotification)
                 } else {
-                    // Check if all downloads finished
-                    val hasCompleted = list.any { it.status == DownloadStatus.COMPLETED }
-                    if (hasCompleted) {
-                        val lastCompleted = list.firstOrNull { it.status == DownloadStatus.COMPLETED }
-                        lastCompleted?.let {
-                            showCompletionNotification(it.title)
-                        }
+                    // Only show completion notification if a download actually just finished
+                    newlyCompleted.firstOrNull()?.let {
+                        showCompletionNotification(it.title)
                     }
                     // Stop foreground service cleanly
                     stopForeground(STOP_FOREGROUND_REMOVE)
