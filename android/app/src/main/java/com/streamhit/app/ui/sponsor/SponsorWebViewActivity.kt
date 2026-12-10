@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -115,12 +116,14 @@ class SponsorWebViewActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        webView?.apply {
-            stopLoading()
-            clearHistory()
-            removeAllViews()
-            destroy()
-        }
+        try {
+            webView?.apply {
+                stopLoading()
+                clearHistory()
+                removeAllViews()
+                destroy()
+            }
+        } catch (_: Throwable) {}
         webView = null
         super.onDestroy()
     }
@@ -278,9 +281,10 @@ fun SponsorWebScreen(
             }
         }
 
-        // WebView with multi-layered Click Detector
+        // WebView with multi-layered Click Detector (crash-hardened)
         AndroidView(
             factory = { context ->
+                try {
                 WebView(context).apply {
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -392,6 +396,15 @@ fun SponsorWebScreen(
                             }
                             super.onReceivedError(view, errorCode, description, failingUrl)
                         }
+
+                        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                            // Never let Chromium renderer OOM/crash kill the app process
+                            try {
+                                (view?.parent as? ViewGroup)?.removeView(view)
+                                view?.destroy()
+                            } catch (_: Throwable) {}
+                            return true
+                        }
                     }
 
                     // 2. WebChromeClient for popup window clicks (window.open)
@@ -411,6 +424,9 @@ fun SponsorWebScreen(
 
                     onBindWebView(this)
                     loadUrl(targetUrl)
+                }
+                } catch (_: Throwable) {
+                    android.view.View(context)
                 }
             },
             modifier = Modifier

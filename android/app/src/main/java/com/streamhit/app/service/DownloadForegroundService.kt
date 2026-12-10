@@ -31,17 +31,21 @@ class DownloadForegroundService : Service() {
         private const val WAKE_LOCK_TAG = "streamhit:DownloadWakeLock"
 
         fun startService(context: Context) {
-            val intent = Intent(context, DownloadForegroundService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(context, intent)
-            } else {
-                context.startService(intent)
-            }
+            try {
+                val intent = Intent(context.applicationContext, DownloadForegroundService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    ContextCompat.startForegroundService(context.applicationContext, intent)
+                } else {
+                    context.applicationContext.startService(intent)
+                }
+            } catch (_: Throwable) {}
         }
 
         fun stopService(context: Context) {
-            val intent = Intent(context, DownloadForegroundService::class.java)
-            context.stopService(intent)
+            try {
+                val intent = Intent(context.applicationContext, DownloadForegroundService::class.java)
+                context.applicationContext.stopService(intent)
+            } catch (_: Throwable) {}
         }
     }
 
@@ -64,12 +68,17 @@ class DownloadForegroundService : Service() {
             }
         } catch (_: Exception) {}
 
-        // Launch initial foreground notification
-        val initialNotification = buildNotification("Starting download...", 0, "Preparing...")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, initialNotification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(NOTIFICATION_ID, initialNotification)
+        // Launch initial foreground notification safely (Android 14/15 foreground restrictions)
+        try {
+            val initialNotification = buildNotification("Starting download...", 0, "Preparing...")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, initialNotification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIFICATION_ID, initialNotification)
+            }
+        } catch (_: Throwable) {
+            stopSelf()
+            return
         }
 
         observeDownloads()
@@ -106,7 +115,7 @@ class DownloadForegroundService : Service() {
                         val queueInfo = if (pendingDownloads.isNotEmpty()) " • ${pendingDownloads.size} in queue" else ""
                         val infoText = "$progress% • ${DownloadItem.formatFileSize(current.downloadedBytes)} / ${DownloadItem.formatFileSize(current.totalBytes)}$queueInfo"
                         val updatedNotification = buildNotification(title, progress, infoText)
-                        notificationManager.notify(NOTIFICATION_ID, updatedNotification)
+                        try { notificationManager.notify(NOTIFICATION_ID, updatedNotification) } catch (_: Throwable) {}
                     }
                 } else if (pendingDownloads.isNotEmpty()) {
                     // Pending downloads remain in queue! Promote next if queue stalled
@@ -114,7 +123,7 @@ class DownloadForegroundService : Service() {
                     val firstPending = pendingDownloads.first()
                     val infoText = "Waiting in queue (${pendingDownloads.size} remaining)"
                     val updatedNotification = buildNotification(firstPending.title, 0, infoText)
-                    notificationManager.notify(NOTIFICATION_ID, updatedNotification)
+                    try { notificationManager.notify(NOTIFICATION_ID, updatedNotification) } catch (_: Throwable) {}
                 } else {
                     // Only show completion notification if a download actually just finished
                     newlyCompleted.firstOrNull()?.let {
@@ -179,7 +188,7 @@ class DownloadForegroundService : Service() {
             .setContentIntent(pendingIntent)
             .build()
 
-        notificationManager.notify(COMPLETE_NOTIFICATION_ID, notification)
+        try { notificationManager.notify(COMPLETE_NOTIFICATION_ID, notification) } catch (_: Throwable) {}
     }
 
     private fun createNotificationChannel() {

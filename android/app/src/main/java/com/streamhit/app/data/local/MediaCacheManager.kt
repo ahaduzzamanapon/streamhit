@@ -68,21 +68,25 @@ object MediaCacheManager {
     }
 
     @Synchronized
-    fun getCache(context: Context): SimpleCache {
+    fun getCache(context: Context): SimpleCache? {
         if (simpleCache == null) {
-            val appCtx = context.applicationContext
-            val cacheDir = File(appCtx.cacheDir, CACHE_DIR_NAME)
-            if (!cacheDir.exists()) {
-                cacheDir.mkdirs()
+            try {
+                val appCtx = context.applicationContext
+                val cacheDir = File(appCtx.cacheDir, CACHE_DIR_NAME)
+                if (!cacheDir.exists()) {
+                    cacheDir.mkdirs()
+                }
+                val am = appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                val isLowRamOrTv = (am?.isLowRamDevice == true) || com.streamhit.app.util.DeviceUtils.isTvDevice(appCtx)
+                val budget = if (isLowRamOrTv) MAX_CACHE_SIZE_TV_BYTES else MAX_CACHE_SIZE_PHONE_BYTES
+                val evictor = LeastRecentlyUsedCacheEvictor(budget)
+                val databaseProvider = StandaloneDatabaseProvider(appCtx)
+                simpleCache = SimpleCache(cacheDir, evictor, databaseProvider)
+            } catch (_: Throwable) {
+                simpleCache = null
             }
-            val am = appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-            val isLowRamOrTv = (am?.isLowRamDevice == true) || com.streamhit.app.util.DeviceUtils.isTvDevice(appCtx)
-            val budget = if (isLowRamOrTv) MAX_CACHE_SIZE_TV_BYTES else MAX_CACHE_SIZE_PHONE_BYTES
-            val evictor = LeastRecentlyUsedCacheEvictor(budget)
-            val databaseProvider = StandaloneDatabaseProvider(appCtx)
-            simpleCache = SimpleCache(cacheDir, evictor, databaseProvider)
         }
-        return simpleCache!!
+        return simpleCache
     }
 
     @Synchronized
@@ -90,13 +94,16 @@ object MediaCacheManager {
         if (cacheDataSourceFactory == null) {
             val cache = getCache(context)
             val httpDataSourceFactory = OkHttpDataSource.Factory(getOkHttpClient())
-
             val upstreamFactory = DefaultDataSource.Factory(context.applicationContext, httpDataSourceFactory)
 
-            cacheDataSourceFactory = CacheDataSource.Factory()
-                .setCache(cache)
-                .setUpstreamDataSourceFactory(upstreamFactory)
-                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            cacheDataSourceFactory = if (cache != null) {
+                CacheDataSource.Factory()
+                    .setCache(cache)
+                    .setUpstreamDataSourceFactory(upstreamFactory)
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            } else {
+                upstreamFactory
+            }
         }
         return cacheDataSourceFactory!!
     }

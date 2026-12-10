@@ -40,6 +40,7 @@ import com.streamhit.app.ui.components.AppBrandHeader
 import com.streamhit.app.ui.components.AppShareDialog
 import com.streamhit.app.ui.components.BackgroundDownloadPermissionDialog
 import com.streamhit.app.ui.components.ShareAppBannerCard
+import com.streamhit.app.ui.components.SandboxedAdWebView
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.streamhit.app.util.DeviceUtils
@@ -103,8 +104,8 @@ fun DetailsScreen(
             val res = pendingDownloadRes
             pendingDownloadRes = null
             showDownloadSponsorDialog = false
-            if (res != null && detail != null) {
-                val item = detail!!
+            val item = detail
+            if (res != null && item != null) {
                 val sId = item.subjectId.ifEmpty { subjectId }
                 val dPath = item.detailPath.ifEmpty { detailPath }
                 val downloadId = com.streamhit.app.data.local.MediaDownloadManager.startDownload(
@@ -385,10 +386,11 @@ fun DetailsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Big Watch / Resume Button
-                    val resumeTargetSeason = savedHistory?.seasonNum ?: 1
-                    val resumeTargetEpisode = savedHistory?.episodeNum ?: 1
-                    val resumeTargetPos = savedHistory?.positionMs ?: 0L
-                    val hasResume = savedHistory != null && (savedHistory!!.positionMs > 2000L || savedHistory!!.seasonNum > 1 || savedHistory!!.episodeNum > 1)
+                    val hist = savedHistory
+                    val resumeTargetSeason = hist?.seasonNum ?: 1
+                    val resumeTargetEpisode = hist?.episodeNum ?: 1
+                    val resumeTargetPos = hist?.positionMs ?: 0L
+                    val hasResume = hist != null && (hist.positionMs > 2000L || hist.seasonNum > 1 || hist.episodeNum > 1)
 
                     val buttonLabel = when {
                         isResolvingStream -> "Connecting Server..."
@@ -491,12 +493,14 @@ fun DetailsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable {
-                                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        val shareText = "🎬 Watch ${item.title} in HD for FREE on NXLY Stream!\n\n👉 Watch Now: https://nxly.online/movie/${detailPath}\n📲 Download App: https://nxly.online/download"
-                                        putExtra(android.content.Intent.EXTRA_TEXT, shareText)
-                                    }
-                                    context.startActivity(android.content.Intent.createChooser(shareIntent, "Share with"))
+                                    try {
+                                        val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            val shareText = "🎬 Watch ${item.title} in HD for FREE on NXLY Stream!\n\n👉 Watch Now: https://nxly.online/movie/${detailPath}\n📲 Download App: https://nxly.online/download"
+                                            putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                                        }
+                                        context.startActivity(android.content.Intent.createChooser(shareIntent, "Share with"))
+                                    } catch (_: Exception) {}
                                 }
                         ) {
                             Row(
@@ -925,6 +929,36 @@ fun DetailsScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // Inline Sandboxed Sponsored Ad WebView at bottom of Details page (mobile only)
+            if (!isTvDevice) {
+                item(key = "details_bottom_ad") {
+                    val adVersion = SponsorAdManager.configVersion
+                    val showDetailsAd = remember(
+                        adVersion,
+                        SponsorAdManager.playerWebViewEnabled,
+                        SponsorAdManager.playerWebViewHideForVip,
+                        SponsorAdManager.playerWebViewUrls
+                    ) {
+                        SponsorAdManager.shouldShowPlayerWebView()
+                    }
+                    if (showDetailsAd) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 18.dp)
+                        ) {
+                            SandboxedAdWebView(
+                                urls = SponsorAdManager.playerWebViewUrls,
+                                refreshSeconds = SponsorAdManager.playerWebViewRefreshSeconds,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(340.dp)
+                            )
                         }
                     }
                 }

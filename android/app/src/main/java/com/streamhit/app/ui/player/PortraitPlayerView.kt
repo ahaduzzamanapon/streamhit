@@ -6,13 +6,6 @@ import android.content.Intent
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
-import android.webkit.JsPromptResult
-import android.webkit.JsResult
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -23,7 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import com.streamhit.app.data.model.LiveSportItem
+import com.streamhit.app.ui.components.SandboxedAdWebView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -1372,7 +1366,7 @@ fun PortraitMediaDetails(
                         contentPadding = PaddingValues(end = if (canScrollMore) 30.dp else 0.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        items(episodes, key = { "${currentSeasonNum}_${it.episodeNumber}" }) { ep ->
+                        itemsIndexed(episodes, key = { idx, ep -> "${currentSeasonNum}_${idx}_${ep.episodeNumber}" }) { _, ep ->
                             val isSelected = currentEpisodeNum == ep.episodeNumber
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -1446,7 +1440,7 @@ fun PortraitMediaDetails(
                 SponsorAdManager.shouldShowPlayerWebView()
             }
             if (showPlayerAd) {
-                PlayerSandboxedAdWebView(
+                SandboxedAdWebView(
                     urls = SponsorAdManager.playerWebViewUrls,
                     refreshSeconds = SponsorAdManager.playerWebViewRefreshSeconds,
                     modifier = Modifier
@@ -1454,213 +1448,6 @@ fun PortraitMediaDetails(
                         .height(370.dp)
                 )
             }
-        }
-    }
-}
-
-/**
- * Strictly sandboxed inline Ad WebView for Portrait Player:
- * - Auto-rotates randomly across admin-configured URLs every [refreshSeconds] (default 20s)
- * - Blocks ALL external app launches, Play Store redirects, intent://, market://, popups, downloads & JS dialogs
- * - Never calls startActivity() so the user NEVER leaves the player screen
- */
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-fun PlayerSandboxedAdWebView(
-    urls: List<String>,
-    refreshSeconds: Int = 20,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val safeIntervalSec = refreshSeconds.coerceIn(5, 300)
-
-    val webViewRef = remember { mutableStateOf<WebView?>(null) }
-
-    // Create a single hardened WebView instance and clean it up strictly on dispose
-    val webView = remember {
-        WebView(context).apply {
-            setBackgroundColor(android.graphics.Color.parseColor("#0A0E17"))
-            settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                loadsImagesAutomatically = true
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                useWideViewPort = true
-                loadWithOverviewMode = true
-                mediaPlaybackRequiresUserGesture = true
-                javaScriptCanOpenWindowsAutomatically = false
-                setSupportMultipleWindows(true)
-                cacheMode = WebSettings.LOAD_DEFAULT
-            }
-
-            // Block any silent APK/file downloads
-            setDownloadListener { _, _, _, _, _ -> }
-
-            // Block popups, new windows, and JS alert/confirm/prompt dialogs
-            webChromeClient = object : WebChromeClient() {
-                override fun onCreateWindow(
-                    view: WebView?,
-                    isDialog: Boolean,
-                    isUserGesture: Boolean,
-                    resultMsg: android.os.Message?
-                ): Boolean = false
-
-                override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
-                    result?.cancel()
-                    return true
-                }
-
-                override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
-                    result?.cancel()
-                    return true
-                }
-
-                override fun onJsPrompt(
-                    view: WebView?,
-                    url: String?,
-                    message: String?,
-                    defaultValue: String?,
-                    result: JsPromptResult?
-                ): Boolean {
-                    result?.cancel()
-                    return true
-                }
-
-                override fun onJsBeforeUnload(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
-                    result?.cancel()
-                    return true
-                }
-            }
-
-            // Strict URL sandbox: block all external app schemes, Play Store / app stores, & deep links
-            webViewClient = object : WebViewClient() {
-                private fun isBlockedExternalNavigation(rawUrl: String?, uri: android.net.Uri?): Boolean {
-                    val urlLower = (rawUrl ?: "").trim().lowercase()
-                    val scheme = uri?.scheme?.lowercase() ?: ""
-                    val host = uri?.host?.lowercase() ?: ""
-
-                    // Block every non-http(s) URI scheme (intent://, market://, play://, tel:, tg:, whatsapp:, etc.)
-                    if (scheme != "http" && scheme != "https") return true
-
-                    // Block Play Store, App Store, and common app-redirect / deep-link gateways
-                    if (
-                        host == "play.google.com" ||
-                        host.endsWith(".play.google.com") ||
-                        host == "market.android.com" ||
-                        host == "play.app.goo.gl" ||
-                        host == "apps.apple.com" ||
-                        host == "itunes.apple.com" ||
-                        host.endsWith(".app.link") ||
-                        host.endsWith(".onelink.me") ||
-                        host == "onelink.me" ||
-                        host.contains("galaxystore") ||
-                        host.contains("appgallery") ||
-                        urlLower.contains("play.google.com/store") ||
-                        urlLower.contains("market://") ||
-                        urlLower.contains("intent://") ||
-                        urlLower.endsWith(".apk")
-                    ) {
-                        return true
-                    }
-                    return false
-                }
-
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.url
-                    val raw = uri?.toString()
-                    if (isBlockedExternalNavigation(raw, uri)) {
-                        // Swallow completely — never open Play Store or external apps!
-                        return true
-                    }
-                    // Allow normal http/https navigation strictly inside this inline WebView
-                    return false
-                }
-
-                @Deprecated("Deprecated in Java")
-                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                    val uri = try { android.net.Uri.parse(url ?: "") } catch (_: Exception) { null }
-                    if (isBlockedExternalNavigation(url, uri)) {
-                        return true
-                    }
-                    return false
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(webView) {
-        webViewRef.value = webView
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            try {
-                webView.stopLoading()
-                webView.loadUrl("about:blank")
-                webView.clearHistory()
-                webView.removeAllViews()
-                webView.destroy()
-            } catch (_: Exception) {}
-            webViewRef.value = null
-        }
-    }
-
-    // Auto-rotate randomly every [safeIntervalSec] seconds (default 20s)
-    LaunchedEffect(urls, safeIntervalSec) {
-        if (urls.isEmpty()) return@LaunchedEffect
-        var lastUrl = ""
-        while (true) {
-            val nextUrl = if (urls.size == 1) {
-                urls[0]
-            } else {
-                val candidates = urls.filter { it != lastUrl }
-                val pool = if (candidates.isNotEmpty()) candidates else urls
-                pool[Random.nextInt(pool.size)]
-            }
-            lastUrl = nextUrl
-            try {
-                webView.stopLoading()
-                webView.loadUrl(nextUrl)
-            } catch (_: Exception) {}
-            delay(safeIntervalSec * 1000L)
-        }
-    }
-
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF0A0E17),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
-        modifier = modifier.clip(RoundedCornerShape(12.dp))
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF0E1422))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Sponsored",
-                    color = TextMuted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "AD",
-                    color = AccentEmerald.copy(alpha = 0.8f),
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            AndroidView(
-                factory = { webView },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            )
         }
     }
 }

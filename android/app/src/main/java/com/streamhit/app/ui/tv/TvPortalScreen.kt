@@ -609,7 +609,7 @@ fun TvLiveEventsOverlay(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
-                    itemsIndexed(events, key = { _, it -> it.id }) { idx, item ->
+                    itemsIndexed(events, key = { idx, it -> "tvev_${idx}_${it.id}" }) { idx, item ->
                         TvLiveEventCard(
                             item = item,
                             modifier = if (idx == 0) Modifier.focusRequester(firstEventFocus) else Modifier,

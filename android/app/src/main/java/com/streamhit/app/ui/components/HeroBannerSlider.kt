@@ -78,9 +78,10 @@ fun HeroBannerSlider(
             beyondBoundsPageCount = 0,
             modifier = Modifier.fillMaxSize()
         ) { page ->
-            val item = banners[page]
+            val item = banners.getOrNull(page) ?: return@HorizontalPager
             val sub = item.subject
-            val title = item.title.ifEmpty { sub?.title ?: "Trending" }
+            val rawTitle = (item.title as String?).orEmpty()
+            val title = rawTitle.ifEmpty { sub?.title ?: "Trending" }
             val rating = sub?.imdbRatingValue ?: "7.5"
             val genres = sub?.genres ?: "Action"
             val imgUrl = item.image.ifEmpty { sub?.coverUrl ?: "" }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -386,7 +387,7 @@ fun LiveTvScreen(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         // Regular channels
-                        items(filteredChannels, key = { it.id + it.name }) { channel ->
+                        itemsIndexed(filteredChannels, key = { idx, channel -> "ltv_${idx}_${channel.id}_${channel.name}" }) { _, channel ->
                             LiveChannelCard(
                                 channel = channel,
                                 onClick = {

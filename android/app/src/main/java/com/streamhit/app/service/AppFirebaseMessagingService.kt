@@ -31,14 +31,15 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
         const val EXTRA_TARGET_URL = "EXTRA_TARGET_URL"
 
         fun registerTokenWithServer(context: Context, token: String) {
-            val prefs = context.getSharedPreferences("nxly_fcm", Context.MODE_PRIVATE)
+            val appCtx = context.applicationContext
+            val prefs = appCtx.getSharedPreferences("nxly_fcm", Context.MODE_PRIVATE)
             val savedToken = prefs.getString("fcm_token", null)
             if (savedToken == token) return
 
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val deviceId = com.streamhit.app.data.analytics.AppAnalyticsManager.cachedDeviceId
-                        ?: com.streamhit.app.data.analytics.AppAnalyticsManager.getDeviceId(context)
+                        ?: com.streamhit.app.data.analytics.AppAnalyticsManager.getDeviceId(appCtx)
                     val model = com.streamhit.app.data.analytics.AppAnalyticsManager.getDeviceModel()
                     val os = com.streamhit.app.data.analytics.AppAnalyticsManager.getOsVersion()
 
@@ -166,9 +167,11 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
             }
         }
 
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val notificationId = (System.currentTimeMillis() % 100000).toInt()
-        notificationManager.notify(notificationId, notificationBuilder.build())
+        try {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            val notificationId = (System.currentTimeMillis() % 100000).toInt()
+            notificationManager?.notify(notificationId, notificationBuilder.build())
+        } catch (_: Throwable) {}
     }
 
     private fun downloadImageBitmap(urlStr: String): Bitmap? {

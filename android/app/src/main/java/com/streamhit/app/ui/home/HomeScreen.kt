@@ -676,7 +676,7 @@ fun HomeScreen(
                         contentPadding = PaddingValues(horizontal = if (isTvDevice) 24.dp else 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(recentHistory, key = { it.subjectId.ifEmpty { it.detailPath } + "_" + it.seasonNum + "_" + it.episodeNum }) { item ->
+                        itemsIndexed(recentHistory, key = { idx, item -> "hist_${idx}_${item.subjectId.ifEmpty { item.detailPath }}_${item.seasonNum}_${item.episodeNum}" }) { _, item ->
                             ContinueWatchingCard(
                                 item = item,
                                 onClick = {
@@ -749,7 +749,7 @@ fun HomeScreen(
                         contentPadding = PaddingValues(horizontal = if (isTvDevice) 24.dp else 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(liveSports.take(8), key = { it.id }) { sport ->
+                        itemsIndexed(liveSports.take(8), key = { idx, sport -> "sport_${idx}_${sport.id}" }) { _, sport ->
                             HomeLiveEventCard(
                                 item = sport,
                                 onClick = { onSelectLiveEvent(sport, liveSports) }

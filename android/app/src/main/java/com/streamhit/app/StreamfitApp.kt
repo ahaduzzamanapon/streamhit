@@ -36,7 +36,7 @@ class StreamfitApp : Application(), ImageLoaderFactory {
 
         return ImageLoader.Builder(this)
             .allowRgb565(true)
-            .allowHardware(!isLowRamOrTv)
+            .allowHardware(false)
             .crossfade(!isLowRamOrTv)
             .respectCacheHeaders(false)
             .memoryCache {
@@ -70,15 +70,17 @@ class StreamfitApp : Application(), ImageLoaderFactory {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val importance = NotificationManager.IMPORTANCE_HIGH
-            val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
-                description = CHANNEL_DESC
-                enableLights(true)
-                enableVibration(true)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val importance = NotificationManager.IMPORTANCE_HIGH
+                val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
+                    description = CHANNEL_DESC
+                    enableLights(true)
+                    enableVibration(true)
+                }
+                val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                notificationManager?.createNotificationChannel(channel)
             }
-            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
-        }
+        } catch (_: Throwable) {}
     }
 }

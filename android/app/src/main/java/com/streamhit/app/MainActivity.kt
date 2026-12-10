@@ -83,17 +83,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Register device & start telemetry heartbeat
-        AppAnalyticsManager.getDeviceId(this)
-        AppAnalyticsManager.startHeartbeat(this, lifecycleScope)
-        ReferralManager.init(this)
-        SponsorAdManager.init(this)
-        SponsorAdManager.startRealtimeSync(this)
-        AppNoticePopupManager.init(this)
-        AppNoticePopupManager.startRealtimeSync(this)
+        // Register device & start telemetry heartbeat safely
+        try { AppAnalyticsManager.getDeviceId(this) } catch (_: Throwable) {}
+        try { AppAnalyticsManager.startHeartbeat(this, lifecycleScope) } catch (_: Throwable) {}
+        try { ReferralManager.init(this) } catch (_: Throwable) {}
+        try { SponsorAdManager.init(this) } catch (_: Throwable) {}
+        try { SponsorAdManager.startRealtimeSync(this) } catch (_: Throwable) {}
+        try { AppNoticePopupManager.init(this) } catch (_: Throwable) {}
+        try { AppNoticePopupManager.startRealtimeSync(this) } catch (_: Throwable) {}
 
         // Handle incoming deep link or notification intent
-        handleIncomingIntent(intent)
+        try { handleIncomingIntent(intent) } catch (_: Throwable) {}
 
         // Fetch FCM Token & register with backend
         try {
@@ -351,7 +351,9 @@ fun MainAppScreen(
                 android.Manifest.permission.POST_NOTIFICATIONS
             )
             if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
-                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                try {
+                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } catch (_: Throwable) {}
             }
         }
     }
@@ -644,10 +646,11 @@ fun MainAppScreen(
                 .fillMaxSize()
                 .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
-            if (activeDetailPath != null) {
+            val detailPathNow = activeDetailPath
+            if (detailPathNow != null) {
                 DetailsScreen(
                     repository = repository,
-                    detailPath = activeDetailPath!!,
+                    detailPath = detailPathNow,
                     subjectId = activeSubjectId ?: "",
                     onBackClick = {
                         popDetails()
@@ -797,8 +800,9 @@ fun MainAppScreen(
             }
 
             // ─── STRICT MANDATORY UPDATE LOCK SCREEN ───
-            if (showUpdateDialog && updateInfo != null && updateInfo!!.mustUpdate) {
-                val info = updateInfo!!
+            val mandatoryUpdateInfo = updateInfo
+            if (showUpdateDialog && mandatoryUpdateInfo != null && mandatoryUpdateInfo.mustUpdate) {
+                val info = mandatoryUpdateInfo
                 val context = androidx.compose.ui.platform.LocalContext.current
                 var isDownloading by remember { mutableStateOf(false) }
 
@@ -981,8 +985,9 @@ fun MainAppScreen(
             }
 
             // ─── OPTIONAL UPDATE DIALOG ───
-            if (showUpdateDialog && updateInfo != null && !updateInfo!!.mustUpdate) {
-                val info = updateInfo!!
+            val optionalUpdateInfo = updateInfo
+            if (showUpdateDialog && optionalUpdateInfo != null && !optionalUpdateInfo.mustUpdate) {
+                val info = optionalUpdateInfo
                 val context = androidx.compose.ui.platform.LocalContext.current
                 var isDownloading by remember { mutableStateOf(false) }
 

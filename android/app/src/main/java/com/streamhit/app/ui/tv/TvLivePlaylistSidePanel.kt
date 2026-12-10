@@ -223,7 +223,7 @@ fun TvLivePlaylistSidePanel(
                                 .weight(1f),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            itemsIndexed(categories, key = { _, cat -> cat }) { catIdx, cat ->
+                            itemsIndexed(categories, key = { idx, cat -> "cat_${idx}_$cat" }) { catIdx, cat ->
                                 val isSelected = cat == selectedCategory
                                 val interactionSource = remember { MutableInteractionSource() }
                                 val isFocused by interactionSource.collectIsFocusedAsState()
@@ -347,7 +347,7 @@ fun TvLivePlaylistSidePanel(
                                 .weight(1f),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            itemsIndexed(displayedChannels, key = { _, ch -> ch.name + ch.id }) { index, ch ->
+                            itemsIndexed(displayedChannels, key = { idx, ch -> "ch_${idx}_${ch.name}_${ch.id}" }) { index, ch ->
                                 val isPlaying = currentChannel?.name.equals(ch.name, ignoreCase = true)
                                 val interactionSource = remember { MutableInteractionSource() }
                                 val isItemFocused by interactionSource.collectIsFocusedAsState()

@@ -74,9 +74,11 @@ fun MediaCard(
         label = "mediaCardScale"
     )
 
-    val cardMeta = remember(item.subjectId, item.title, item.genres, item.isCam) {
-        val titleLower = item.title.lowercase()
-        val genresLower = item.genres.lowercase()
+    val safeTitle = (item.title as String?).orEmpty()
+    val safeGenres = (item.genres as String?).orEmpty()
+    val cardMeta = remember(item.subjectId, safeTitle, safeGenres, item.isCam) {
+        val titleLower = safeTitle.lowercase()
+        val genresLower = safeGenres.lowercase()
         val badge = when {
             titleLower.contains("bengali") || titleLower.contains("bangla") -> CardBadgeType.BANGLA
             titleLower.contains("hindi") -> CardBadgeType.HINDI
@@ -84,11 +86,11 @@ fun MediaCard(
             (item.isCam == true) || titleLower.contains("[cam]") || titleLower.contains("(cam)") -> CardBadgeType.CAM
             else -> CardBadgeType.HD
         }
-        val clean = item.title
+        val clean = safeTitle
             .replace(REGEX_BRACKET_TAGS, "")
             .replace(REGEX_PAREN_TAGS, "")
             .trim()
-            .ifEmpty { item.title }
+            .ifEmpty { safeTitle }
         Pair(badge, clean)
     }
 
