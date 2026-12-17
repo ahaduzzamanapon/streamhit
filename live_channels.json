@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 364,
-  "last_updated": "10:42 AM 17-12-2026 BST",
+  "total_channels": 360,
+  "last_updated": "06:24 PM 17-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -159,16 +159,6 @@
       }
     },
     {
-      "id": "RajdhaniTV.bd@HD",
-      "name": "Rajdhani TV (1080p)",
-      "category": "Bangladesh",
-      "logo": "https://i.imgur.com/MBm2gPz.jpeg",
-      "stream_url": "https://stream.shariarsuvo.com/hls6/rajdhaniweb.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "StarJalsha.in@HD",
       "name": "Star Jalsha HD (720p)",
       "category": "Bangladesh",
@@ -264,16 +254,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/IQtAKIa.png",
       "stream_url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_starz/live.livx/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ASpor.tr@SD",
-      "name": "A Spor SD (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/ZhkZzLf.png",
-      "stream_url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -804,16 +784,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/d2ZVpVo.png",
       "stream_url": "http://186.33.57.100:8000/play/a2o3/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "DiemaSport.bg@SD",
-      "name": "Diema Sport (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/NFsWTVp.png",
-      "stream_url": "https://cdn.bulgariatv.workers.dev/diemasport.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2059,16 +2029,6 @@
       }
     },
     {
-      "id": "ONGolf.vn@SD",
-      "name": "ON Golf (1080p)",
-      "category": "Sports",
-      "logo": "https://raw.githubusercontent.com/HaNoiIPTV/HaNoiIPTV.m3u/refs/heads/master/ON%20Golf.png",
-      "stream_url": "https://vmttv.dpdns.org/tv360/?id=vtvcab-23-golf-channel",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "ONSports.vn@HD",
       "name": "ON Sports HD (720p)",
       "category": "Sports",
@@ -2689,16 +2649,6 @@
       }
     },
     {
-      "id": "SkySportF1.it@SD",
-      "name": "Sky Sport F1 (Italy)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Sky_Sport_F1_-_Logo_2020.svg/960px-Sky_Sport_F1_-_Logo_2020.svg.png",
-      "stream_url": "https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fvavoo.to%2Fvavoo-iptv%2Fplay%2F22890389722acc4573933d",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "SlopesTV.us@SD",
       "name": "Slopes TV (720p)",
       "category": "Sports",
@@ -2794,16 +2744,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/UxflVoU.png",
       "stream_url": "http://88.212.7.14/live/sport2_cz_avc_25p/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Sportivnyy.ru@SD",
-      "name": "Sportivnyy (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/ujS6mMo.png",
-      "stream_url": "https://live-3.otcnet.ru/sportivny/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3459,6 +3399,16 @@
       }
     },
     {
+      "id": "beINSports2.qa@France",
+      "name": "beIN Sports 2 France",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/vUJZSvs.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=941422",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "beINSports3.qa@MENA",
       "name": "beIN Sports 3 (720p)",
       "category": "Sports",
@@ -3524,6 +3474,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/uqVwDrB.png",
       "stream_url": "http://edge01.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "beINSportsEnglish2.qa@SD",
+      "name": "beIN Sports English 2",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/dWNbCyx.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=1313540",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
