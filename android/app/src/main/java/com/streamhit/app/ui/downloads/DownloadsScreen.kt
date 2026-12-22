@@ -150,66 +150,77 @@ fun DownloadsScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .background(BgDark)
         ) {
-            // Top App Bar
-            Row(
+            // Frosted Glass Top App Bar
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .glassHeaderBar(accentColor = AccentEmerald)
             ) {
-                IconButton(onClick = { selectedSeriesForDetail = null }) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color.White
-                    )
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = seriesTitle,
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${episodes.size} Episodes downloaded",
-                        color = AccentEmerald,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                // Delete All button
-                if (episodes.isNotEmpty()) {
-                    IconButton(onClick = {
-                        episodes.forEach { ep ->
-                            MediaDownloadManager.deleteDownload(context, ep.downloadId)
-                        }
-                        MediaDownloadManager.refreshDownloadStatuses(context)
-                        selectedSeriesForDetail = null
-                    }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlassIconCircle(onClick = { selectedSeriesForDetail = null }, size = 34.dp) {
                         Icon(
-                            imageVector = Icons.Default.DeleteSweep,
-                            contentDescription = "Delete All Episodes",
-                            tint = TextMuted,
-                            modifier = Modifier.size(24.dp)
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp)
                         )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = seriesTitle,
+                            color = Color.White,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${episodes.size} Episodes downloaded",
+                            color = AccentEmerald,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    // Delete All button
+                    if (episodes.isNotEmpty()) {
+                        GlassIconCircle(
+                            onClick = {
+                                episodes.forEach { ep ->
+                                    MediaDownloadManager.deleteDownload(context, ep.downloadId)
+                                }
+                                MediaDownloadManager.refreshDownloadStatuses(context)
+                                selectedSeriesForDetail = null
+                            },
+                            size = 34.dp,
+                            accentColor = AccentPink
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteSweep,
+                                contentDescription = "Delete All Episodes",
+                                tint = AccentPink,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // Series Poster Banner Card
+            // Frosted Glass Series Poster Banner Card
             if (firstItem != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .background(BgCard, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .glassPanel(shape = RoundedCornerShape(18.dp), accentColor = AccentEmerald, elevated = true)
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -290,21 +301,19 @@ fun DownloadsScreen(
     } else {
         // Main Downloads Screen View
         Column(
-            modifier = modifier
-                .fillMaxSize()
-                .background(BgDark)
+            modifier = modifier.fillMaxSize()
         ) {
-        // Compact Cinema Downloads Header
-        Surface(
-            color = Color(0xFF070B14).copy(alpha = 0.98f),
-            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.05f)),
-            modifier = Modifier.fillMaxWidth()
+        // Frosted Glass Downloads Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassHeaderBar(accentColor = AccentEmerald)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -398,10 +407,8 @@ fun DownloadsScreen(
         }
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(BgDark),
-            contentPadding = PaddingValues(bottom = 90.dp)
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 104.dp)
         ) {
 
             // Background Download Optimization Status Banner
@@ -744,13 +751,11 @@ fun DownloadConcurrencySelectorCard(
     pendingCount: Int,
     onSelectLimit: (Int) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF0F172A),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .glassPanel(shape = RoundedCornerShape(18.dp), accentColor = AccentCyan, elevated = true)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -887,16 +892,17 @@ fun BackgroundDownloadStatusBanner(
     isGranted: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (isGranted) Color(0xFF0F2624) else Color(0xFF131F33),
-        border = BorderStroke(
-            1.2.dp,
-            if (isGranted) Color(0xFF00F5D4).copy(alpha = 0.5f) else AccentCyan.copy(alpha = 0.4f)
-        ),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
+            .glassPanel(
+                shape = RoundedCornerShape(18.dp),
+                accentColor = if (isGranted) AccentEmerald else AccentCyan,
+                elevated = true,
+                borderWidth = 1.2.dp,
+                accentGlowAlpha = 0.42f
+            )
             .clickable { onClick() }
     ) {
         Row(
@@ -972,13 +978,12 @@ fun DownloadedSeriesFolderCard(
     val totalBytes = episodes.sumOf { if (it.totalBytes > 0) it.totalBytes else it.downloadedBytes }
     val formattedTotalSize = DownloadItem.formatFileSize(totalBytes)
 
-    Card(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        shape = RoundedCornerShape(12.dp)
+            .glassPanel(shape = RoundedCornerShape(16.dp), accentColor = AccentEmerald, elevated = true)
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -1052,13 +1057,12 @@ fun DownloadedEpisodeItemCard(
     onPlayClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    Card(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clickable(onClick = onPlayClick),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        shape = RoundedCornerShape(10.dp)
+            .glassPanel(shape = RoundedCornerShape(14.dp), accentColor = AccentCyan)
+            .clickable(onClick = onPlayClick)
     ) {
         Row(
             modifier = Modifier
@@ -1141,12 +1145,11 @@ fun DownloadingItemCard(
     onResumeClick: () -> Unit = {},
     onRetryClick: () -> Unit = {}
 ) {
-    Card(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        shape = RoundedCornerShape(12.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .glassPanel(shape = RoundedCornerShape(16.dp), accentColor = AccentCyan, elevated = true)
     ) {
         Row(
             modifier = Modifier
@@ -1323,13 +1326,12 @@ fun DownloadedItemCard(
     onPlayClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    Card(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clickable(onClick = onPlayClick),
-        colors = CardDefaults.cardColors(containerColor = BgCard),
-        shape = RoundedCornerShape(12.dp)
+            .glassPanel(shape = RoundedCornerShape(16.dp), accentColor = AccentEmerald, elevated = true)
+            .clickable(onClick = onPlayClick)
     ) {
         Row(
             modifier = Modifier

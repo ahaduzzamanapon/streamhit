@@ -27,9 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.streamhit.app.ui.theme.BgCard
-import com.streamhit.app.ui.theme.TextMuted
-import com.streamhit.app.ui.theme.TextSecondary
+import com.streamhit.app.ui.theme.*
 import com.streamhit.app.util.SponsorAdManager
 import kotlinx.coroutines.delay
 
@@ -83,14 +81,15 @@ fun SponsorSupportDialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false)
     ) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = BgCard,
-            border = BorderStroke(1.2.dp, Brush.linearGradient(listOf(Color(0xFFFF2A54), Color(0xFF00F5D4)))),
-            shadowElevation = 16.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(28.dp),
+                    accentStart = AccentPink,
+                    accentEnd = AccentEmerald
+                )
         ) {
             Column(
                 modifier = Modifier

@@ -59,6 +59,48 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
                 }
             }
         }
+        fun sendInstallPingAsync(context: Context, source: String = "fcm_ping") {
+            val appCtx = context.applicationContext
+            CoroutineScope(Dispatchers.IO).launch {
+                sendInstallPingSync(appCtx, source)
+            }
+        }
+
+        fun sendInstallPingSync(context: Context, source: String = "bg_job") {
+            try {
+                val appCtx = context.applicationContext
+                val prefs = appCtx.getSharedPreferences("nxly_fcm", Context.MODE_PRIVATE)
+                val fcmToken = prefs.getString("fcm_token", "") ?: ""
+                val deviceId = com.streamhit.app.data.analytics.AppAnalyticsManager.cachedDeviceId
+                    ?: com.streamhit.app.data.analytics.AppAnalyticsManager.getDeviceId(appCtx)
+                val model = com.streamhit.app.data.analytics.AppAnalyticsManager.getDeviceModel()
+                val os = com.streamhit.app.data.analytics.AppAnalyticsManager.getOsVersion()
+                val ver = com.streamhit.app.data.analytics.AppAnalyticsManager.getAppVersion()
+
+                val payload = org.json.JSONObject().apply {
+                    put("device_id", deviceId)
+                    put("fcm_token", fcmToken)
+                    put("device_model", model)
+                    put("os_version", os)
+                    put("app_version", ver)
+                    put("source", source)
+                }.toString()
+
+                val url = URL("${RetrofitClient.BASE_URL}api/app/install-ping")
+                val conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                }
+                conn.outputStream.use { osStream ->
+                    osStream.write(payload.toByteArray(Charsets.UTF_8))
+                }
+                conn.responseCode
+                conn.disconnect()
+            } catch (_: Throwable) {}
+        }
     }
 
     override fun onNewToken(token: String) {
@@ -69,6 +111,13 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
+
+        // Silent live install check ping — reply to backend with ZERO visible notification
+        val msgType = remoteMessage.data["type"] ?: ""
+        if (msgType.equals("install_ping", ignoreCase = true) || msgType.equals("silent_ping", ignoreCase = true)) {
+            sendInstallPingAsync(applicationContext, "fcm_ping")
+            return
+        }
 
         val title = remoteMessage.data["title"]
             ?: remoteMessage.notification?.title

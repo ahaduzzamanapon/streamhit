@@ -3,28 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NXLY Stream Desktop</title>
+  <title>NXLY Stream — PC Edition</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Custom Frameless Windows Titlebar -->
+  <!-- Frameless Windows Titlebar -->
   <header class="titlebar">
-    <div class="titlebar-brand">
-      <img src="../assets/icon.png" alt="NXLY" class="brand-logo">
-      <span class="brand-name">NXLY <span class="accent">Stream</span></span>
-      <span class="platform-badge">PC Edition</span>
+    <div class="titlebar-left">
+      <img src="../assets/icon.png" alt="NXLY" class="tb-logo">
+      <span class="tb-name">NXLY STREAM</span>
+      <span class="tb-badge">PC EDITION</span>
     </div>
-
-    <div class="titlebar-search">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="globalSearchInput" placeholder="Search movies, series, anime... (Ctrl+K)" autocomplete="off">
-    </div>
-
     <div class="titlebar-right">
-      <button class="vip-pill" id="titlebarVipPill" onclick="switchView('account')">
-        <span id="titlebarVipText">👑 Free VIP</span>
-      </button>
-      <div class="window-controls">
+      <button class="tb-pill" id="tbVipBadge" onclick="openSubView('account')">VIP INACTIVE</button>
+      <span class="tb-clock" id="tbClock">--:-- --</span>
+      <div class="win-controls">
         <button class="win-btn" id="btnWinMin" title="Minimize">&#x2013;</button>
         <button class="win-btn" id="btnWinMax" title="Maximize">&#x25A1;</button>
         <button class="win-btn win-close" id="btnWinClose" title="Close">&#x2715;</button>
@@ -32,81 +25,109 @@
     </div>
   </header>
 
-  <div class="app-shell">
-    <!-- Left Sidebar Navigation -->
-    <aside class="sidebar">
-      <nav class="nav-list">
-        <button class="nav-item active" data-view="home">
-          <span class="nav-icon">🏠</span>
-          <span class="nav-label">Home</span>
-        </button>
-        <button class="nav-item" data-view="explore">
-          <span class="nav-icon">🎬</span>
-          <span class="nav-label">Movies & Series</span>
-        </button>
-        <button class="nav-item" data-view="sports">
-          <span class="nav-icon">🏏</span>
-          <span class="nav-label">Live Sports</span>
-          <span class="live-dot"></span>
-        </button>
-        <button class="nav-item" data-view="tv">
-          <span class="nav-icon">📺</span>
-          <span class="nav-label">Live TV</span>
-        </button>
-        <button class="nav-item" data-view="search">
-          <span class="nav-icon">🔎</span>
-          <span class="nav-label">Search</span>
-        </button>
-        <button class="nav-item" data-view="downloads">
-          <span class="nav-icon">📥</span>
-          <span class="nav-label">Downloads</span>
-          <span class="nav-badge" id="navDownloadsBadge" style="display:none;">0</span>
-        </button>
-        <button class="nav-item" data-view="account">
-          <span class="nav-icon">👑</span>
-          <span class="nav-label">VIP & Account</span>
-        </button>
-      </nav>
+  <!-- TV SPLASH OVERLAY -->
+  <div class="tv-splash" id="tvSplash">
+    <div class="splash-ring">
+      <span class="splash-play">▶</span>
+    </div>
+    <div class="splash-title">NXLY STREAM</div>
+    <div class="splash-sub">Windows PC &amp; Laptop Edition • 4K &amp; Ultra HD</div>
+  </div>
 
-      <div class="sidebar-footer">
-        <div class="ref-mini-card" onclick="switchView('account')">
-          <div class="ref-mini-title">🎁 Referral Code</div>
-          <div class="ref-mini-code" id="sidebarRefCode">------</div>
-          <div class="ref-mini-sub" id="sidebarVipStatus">Invite for 3-Day VIP</div>
+  <!-- MAIN APP CONTAINER -->
+  <div class="stage">
+    <!-- 1. ANDROID TV HUB HOME SCREEN -->
+    <section class="screen active" id="screen-hub">
+      <div class="hub-top-bar">
+        <div class="hub-brand">
+          <div class="hub-play-box">▶</div>
+          <span class="hub-brand-text">NXLY STREAM</span>
+          <span class="hub-edition-pill">DESKTOP EDITION</span>
         </div>
-        <div class="version-line" id="sidebarVersion">v1.0.36 • Windows</div>
+        <div class="hub-actions">
+          <button class="hub-chip-btn" onclick="openSubView('search')">🔎 Search</button>
+          <button class="hub-chip-btn" onclick="openSubView('downloads')">📥 Downloads <span id="hubDlBadge" style="display:none;">0</span></button>
+          <button class="hub-chip-btn vip-chip" id="hubVipChip" onclick="openSubView('account')">👑 Free VIP</button>
+        </div>
       </div>
-    </aside>
 
-    <!-- Main Scrollable Viewport -->
-    <main class="main-content" id="mainScrollArea">
-      <!-- HOME VIEW -->
-      <section class="view active" id="view-home">
-        <div class="hero-slider" id="heroSlider">
-          <div class="hero-skeleton">Loading Featured Content...</div>
-        </div>
-        <div id="continueWatchingContainer"></div>
-        <div id="homeFeedContainer">
-          <div class="loading-box">Loading NXLY Stream catalog...</div>
-        </div>
-      </section>
+      <div class="hub-center">
+        <h1 class="hub-heading">Select What You Want to Watch</h1>
+        <p class="hub-subheading">Navigate with ◀ / ▶ or Mouse and press Enter to open</p>
 
-      <!-- EXPLORE VIEW -->
-      <section class="view" id="view-explore">
-        <div class="view-header">
+        <div class="hub-tiles-row" id="hubTilesRow">
+          <!-- Tile 1: Movies & Series -->
+          <div class="tv-hub-card card-movies focused" tabindex="0" data-index="0" onclick="openMoviesBrowser()">
+            <div class="hub-card-top">
+              <span class="hub-badge badge-blue">CINEMA &amp; SERIES</span>
+              <div class="hub-icon-circle">🎬</div>
+            </div>
+            <div class="hub-card-bottom">
+              <h2>Movies &amp; Series</h2>
+              <p>Thousands of HD Movies, Hollywood, Bollywood &amp; Dubbed Cinema</p>
+              <div class="hub-ok-pill">▶ Click or Press Enter</div>
+            </div>
+          </div>
+
+          <!-- Tile 2: Live Events -->
+          <div class="tv-hub-card card-events" tabindex="0" data-index="1" onclick="openLiveEventsScreen()">
+            <div class="hub-card-top">
+              <span class="hub-badge badge-red"><span class="dot-red"></span> LIVE SPORTS</span>
+              <div class="hub-icon-circle">🏏</div>
+            </div>
+            <div class="hub-card-bottom">
+              <h2>Live Events</h2>
+              <p>Live Cricket, Football &amp; Global Sports Streaming</p>
+              <div class="hub-ok-pill">▶ Click or Press Enter</div>
+            </div>
+          </div>
+
+          <!-- Tile 3: Live TV -->
+          <div class="tv-hub-card card-livetv" tabindex="0" data-index="2" onclick="openLiveTvScreen()">
+            <div class="hub-card-top">
+              <span class="hub-badge badge-green"><span class="dot-green"></span> LIVE NOW</span>
+              <div class="hub-icon-circle">📺</div>
+            </div>
+            <div class="hub-card-bottom">
+              <h2>Live TV</h2>
+              <p>All Local &amp; International News, Sports &amp; Entertainment</p>
+              <div class="hub-ok-pill">▶ Click or Press Enter</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hub-bottom-hints">
+        <div class="key-hint"><span class="key-cap">◄ ►</span> Select</div>
+        <div class="key-hint"><span class="key-cap">ENTER</span> Open</div>
+        <div class="key-hint"><span class="key-cap">ESC</span> Back</div>
+        <div class="key-hint"><span class="key-cap">CTRL+K</span> Search</div>
+      </div>
+    </section>
+
+    <!-- 2. MOVIES & SERIES BROWSER -->
+    <section class="screen" id="screen-movies">
+      <div class="sub-header">
+        <div class="sub-header-left">
+          <button class="back-btn" onclick="backToHub()">← Hub</button>
           <div>
-            <h1>Explore Movies & Series</h1>
-            <p class="view-sub">Filter by category, genre, release year, or popularity</p>
-          </div>
-          <div class="type-pills" id="exploreTypePills">
-            <button class="pill active" data-type="0">All</button>
-            <button class="pill" data-type="1">Movies</button>
-            <button class="pill" data-type="2">TV Series</button>
-            <button class="pill" data-type="7">Anime</button>
+            <h2>CINEMA &amp; SERIES</h2>
+            <p class="sub-desc">HD Movies, Web Series, Anime &amp; Hindi/Bangla Dubbed</p>
           </div>
         </div>
+        <div class="sub-header-right">
+          <div class="tab-pills" id="moviesModeTabs">
+            <button class="tab-pill active" data-tab="home" onclick="switchMoviesTab('home')">Trending Home</button>
+            <button class="tab-pill" data-tab="1" onclick="switchMoviesTab('1')">Movies</button>
+            <button class="tab-pill" data-tab="2" onclick="switchMoviesTab('2')">TV Series</button>
+            <button class="tab-pill" data-tab="7" onclick="switchMoviesTab('7')">Anime</button>
+          </div>
+          <button class="back-btn" onclick="openSubView('search')">🔎 Search</button>
+        </div>
+      </div>
 
-        <div class="filter-bar">
+      <div class="scroll-body" id="moviesScrollBody">
+        <div id="moviesFilterBar" class="filter-bar" style="display:none;">
           <select id="filterGenre">
             <option value="All">All Genres</option>
             <option value="Action">Action</option>
@@ -115,9 +136,7 @@
             <option value="Comedy">Comedy</option>
             <option value="Crime">Crime</option>
             <option value="Drama">Drama</option>
-            <option value="Fantasy">Fantasy</option>
             <option value="Horror">Horror</option>
-            <option value="Mystery">Mystery</option>
             <option value="Romance">Romance</option>
             <option value="Sci-Fi">Sci-Fi</option>
             <option value="Thriller">Thriller</option>
@@ -128,253 +147,255 @@
             <option value="2025">2025</option>
             <option value="2024">2024</option>
             <option value="2023">2023</option>
-            <option value="2022">2022</option>
-            <option value="2021">2021</option>
-            <option value="2020">2020</option>
           </select>
           <select id="filterSort">
             <option value="recommend">Recommended</option>
             <option value="hottest">Most Popular</option>
-            <option value="latest">Latest Added</option>
+            <option value="latest">Latest</option>
             <option value="rating">Top Rated</option>
           </select>
-          <button class="btn-primary" onclick="loadExploreFeed(true)">Apply Filters</button>
+          <button class="btn-green" onclick="loadExploreGrid(true)">Apply</button>
         </div>
 
-        <div class="poster-grid" id="exploreGrid"></div>
-        <div class="load-more-wrap">
-          <button class="btn-secondary" id="btnExploreMore" onclick="loadExploreFeed(false)" style="display:none;">Load More</button>
+        <div id="moviesHomeFeed"></div>
+        <div id="moviesExploreGrid" class="poster-grid" style="display:none;"></div>
+        <div style="text-align:center; padding:16px;">
+          <button class="back-btn" id="btnLoadMoreMovies" style="display:none;" onclick="loadExploreGrid(false)">Load More</button>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- LIVE SPORTS VIEW -->
-      <section class="view" id="view-sports">
-        <div class="view-header">
+    <!-- 3. LIVE & UPCOMING EVENTS (Matches TvLiveEventsOverlay) -->
+    <section class="screen" id="screen-events">
+      <div class="sub-header">
+        <div class="sub-header-left">
+          <button class="back-btn" onclick="backToHub()">← Hub</button>
           <div>
-            <h1>🏏 Live Sports & Matches</h1>
-            <p class="view-sub">Stream Cricket, Football & Major Tournaments directly on PC</p>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h2>LIVE &amp; UPCOMING EVENTS</h2>
+              <span class="tag-red">LIVE SPORTS</span>
+            </div>
+            <p class="sub-desc">Live Cricket, Football &amp; Global Sports Streaming • Click any Match to Play</p>
           </div>
-          <button class="btn-secondary" onclick="loadLiveSports(true)">🔄 Refresh Matches</button>
         </div>
-        <div class="chip-row" id="sportsFilterChips">
-          <button class="chip active" data-filter="All">All Matches</button>
-          <button class="chip" data-filter="Live Now">🔴 Live Now</button>
-          <button class="chip" data-filter="Cricket">🏏 Cricket</button>
-          <button class="chip" data-filter="Football">⚽ Football</button>
-          <button class="chip" data-filter="Upcoming">⏰ Upcoming</button>
+        <div class="sub-header-right">
+          <div class="tab-pills" id="sportsChips">
+            <button class="tab-pill active" onclick="setSportsFilter('All', this)">All</button>
+            <button class="tab-pill" onclick="setSportsFilter('Live Now', this)">🔴 Live Now</button>
+            <button class="tab-pill" onclick="setSportsFilter('Cricket', this)">🏏 Cricket</button>
+            <button class="tab-pill" onclick="setSportsFilter('Football', this)">⚽ Football</button>
+          </div>
+          <button class="back-btn" onclick="loadLiveSports(true)">🔄 Refresh</button>
         </div>
-        <div class="sports-grid" id="sportsGrid">
-          <div class="loading-box">Loading live sports matches...</div>
-        </div>
-      </section>
+      </div>
 
-      <!-- LIVE TV VIEW -->
-      <section class="view" id="view-tv">
-        <div class="view-header">
+      <div class="scroll-body">
+        <div class="tv-events-grid" id="eventsGrid"></div>
+      </div>
+    </section>
+
+    <!-- 4. LIVE TV CHANNELS -->
+    <section class="screen" id="screen-tv">
+      <div class="sub-header">
+        <div class="sub-header-left">
+          <button class="back-btn" onclick="backToHub()">← Hub</button>
           <div>
-            <h1>📺 Live TV Channels</h1>
-            <p class="view-sub">Bangla, Sports, News, Movies & Kids TV Channels</p>
-          </div>
-          <div style="display:flex; gap:10px; align-items:center;">
-            <input type="text" id="tvSearchInput" class="inline-input" placeholder="Filter channels...">
-            <button class="btn-secondary" onclick="loadLiveTv(true)">🔄 Refresh</button>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h2>LIVE TV CHANNELS</h2>
+              <span class="tag-green">LIVE NOW</span>
+            </div>
+            <p class="sub-desc">Bangla, Sports, News, Movies &amp; International TV</p>
           </div>
         </div>
-        <div class="chip-row" id="tvCategoryChips"></div>
-        <div class="tv-grid" id="tvGrid">
-          <div class="loading-box">Loading Live TV channels...</div>
+        <div class="sub-header-right">
+          <input type="text" id="tvFilterInput" class="dark-input" placeholder="Search channel..." oninput="renderTvChannels()">
+          <button class="back-btn" onclick="loadLiveTv(true)">🔄 Refresh</button>
         </div>
-      </section>
+      </div>
 
-      <!-- SEARCH VIEW -->
-      <section class="view" id="view-search">
-        <div class="view-header">
+      <div class="scroll-body">
+        <div class="tab-pills" id="tvCatChips" style="margin-bottom:16px;"></div>
+        <div class="tv-channels-grid" id="tvChannelsGrid"></div>
+      </div>
+    </section>
+
+    <!-- 5. SEARCH SCREEN -->
+    <section class="screen" id="screen-search">
+      <div class="sub-header">
+        <div class="sub-header-left">
+          <button class="back-btn" onclick="backToHub()">← Hub</button>
           <div>
-            <h1>🔎 Search Catalog</h1>
-            <p class="view-sub">Find any movie, web series, Hindi dubbed or anime title</p>
+            <h2>SEARCH CATALOG</h2>
+            <p class="sub-desc">Find Movies, Series, Anime &amp; Dubbed Content</p>
           </div>
         </div>
-        <div class="search-hero-box">
-          <input type="text" id="searchPageInput" placeholder="Type title (e.g., Pushpa 2, Avengers, Solo Leveling)..." autocomplete="off">
-          <button class="btn-primary" onclick="executeSearch()">Search</button>
+      </div>
+      <div class="scroll-body">
+        <div class="search-bar-big">
+          <input type="text" id="searchInput" placeholder="Type title and press Enter (e.g. Pushpa 2, Avengers, Solo Leveling)...">
+          <button class="btn-green" onclick="runSearch()">Search</button>
         </div>
-        <div class="chip-row" id="recentSearchesRow"></div>
-        <div class="poster-grid" id="searchGrid">
-          <div class="empty-hint">Type a keyword above and press Enter to search NXLY Stream.</div>
-        </div>
-      </section>
+        <div class="tab-pills" id="recentSearchChips" style="margin-bottom:16px;"></div>
+        <div class="poster-grid" id="searchResultsGrid"></div>
+      </div>
+    </section>
 
-      <!-- DOWNLOADS VIEW -->
-      <section class="view" id="view-downloads">
-        <div class="view-header">
+    <!-- 6. OFFLINE DOWNLOADS -->
+    <section class="screen" id="screen-downloads">
+      <div class="sub-header">
+        <div class="sub-header-left">
+          <button class="back-btn" onclick="backToHub()">← Hub</button>
           <div>
-            <h1>📥 Offline Downloads</h1>
-            <p class="view-sub">Saved locally to your PC in <span id="downloadsFolderPath">Videos\NXLY Stream</span></p>
+            <h2>OFFLINE DOWNLOADS</h2>
+            <p class="sub-desc">Saved in <span id="dlDirPath">Videos\NXLY Stream</span></p>
           </div>
-          <button class="btn-secondary" onclick="window.nxlyDesktop.openDownloadsFolder()">📂 Open Folder</button>
         </div>
-        <div class="downloads-list" id="downloadsList">
-          <div class="empty-hint">No downloaded movies or episodes yet.</div>
-        </div>
-      </section>
+        <button class="back-btn" onclick="window.nxlyDesktop.openDownloadsFolder()">📂 Open Folder</button>
+      </div>
+      <div class="scroll-body">
+        <div class="dl-list" id="downloadsList"></div>
+      </div>
+    </section>
 
-      <!-- VIP & ACCOUNT VIEW -->
-      <section class="view" id="view-account">
-        <div class="view-header">
+    <!-- 7. VIP & ACCOUNT -->
+    <section class="screen" id="screen-account">
+      <div class="sub-header">
+        <div class="sub-header-left">
+          <button class="back-btn" onclick="backToHub()">← Hub</button>
           <div>
-            <h1>👑 VIP Pass & Account</h1>
-            <p class="view-sub">Manage your Ad-Free VIP membership, referral rewards, and Windows device info</p>
+            <h2>VIP PASS &amp; REFERRAL</h2>
+            <p class="sub-desc">Ad-Free VIP status synced directly with NXLY Server</p>
           </div>
-          <button class="btn-secondary" onclick="syncReferralStatus(true)">🔄 Sync VIP Status</button>
         </div>
-
+        <button class="back-btn" onclick="syncReferralStatus(true)">🔄 Sync VIP</button>
+      </div>
+      <div class="scroll-body">
         <div class="account-grid">
-          <div class="account-card vip-hero-card">
-            <div class="vip-status-badge" id="accountVipBadge">FREE PLAN</div>
-            <h2 id="accountVipHeading">Unlock 3-Day Ad-Free VIP</h2>
-            <p id="accountVipDesc" class="view-sub">Invite friends using your referral code or get VIP activated by Admin for zero sponsor countdowns!</p>
-
-            <div class="my-code-box">
+          <div class="acc-card acc-gold">
+            <span class="tag-gold" id="accVipBadge">FREE PLAN</span>
+            <h3 id="accVipTitle" style="margin:10px 0 6px;">Unlock 3-Day Ad-Free VIP</h3>
+            <p class="sub-desc">Share your Referral Code or request VIP activation using this code:</p>
+            <div class="code-box">
               <div>
-                <div class="label-sm">YOUR REFERRAL CODE</div>
-                <div class="big-code" id="accountMyCode">------</div>
+                <div style="font-size:11px;color:#94A3B8;font-weight:700;">YOUR REFERRAL CODE</div>
+                <div class="big-code" id="accMyCode">------</div>
               </div>
-              <button class="btn-primary" onclick="copyMyReferralCode()">📋 Copy Code</button>
+              <button class="btn-green" onclick="copyReferralCode()">📋 Copy</button>
             </div>
-            <div class="ref-stats-line">Total Friends Invited: <strong id="accountTotalRefs">0</strong></div>
+            <div style="font-size:13px;color:#94A3B8;">Total Referrals: <strong id="accRefCount" style="color:#fff;">0</strong></div>
           </div>
 
-          <div class="account-card">
-            <h3>🎁 Have a Referral Code?</h3>
-            <p class="view-sub" style="margin-bottom:14px;">Enter a friend's 6-character code to unlock <strong>3 Days Free Ad-Free VIP</strong> for both of you.</p>
-            <div class="claim-row">
-              <input type="text" id="claimCodeInput" placeholder="Enter 6-digit code" maxlength="10">
-              <button class="btn-primary" id="btnClaimCode" onclick="claimFriendReferralCode()">Claim VIP</button>
+          <div class="acc-card">
+            <h3>🎁 Claim Friend's Code</h3>
+            <p class="sub-desc" style="margin:6px 0 14px;">Enter a 6-character code to unlock 3 Days Ad-Free VIP.</p>
+            <div style="display:flex; gap:10px;">
+              <input type="text" id="claimInput" class="dark-input" placeholder="6-DIGIT CODE" maxlength="10" style="flex:1; text-transform:uppercase; font-family:monospace; font-size:15px;">
+              <button class="btn-green" onclick="claimReferral()">Claim</button>
             </div>
-            <div id="claimStatusMsg" class="status-msg" style="display:none;"></div>
+            <div id="claimMsg" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
 
-            <div class="device-info-box">
-              <h4>💻 Windows Device Telemetry</h4>
-              <div class="info-row"><span>Device Model:</span> <strong id="infoDeviceModel">Windows PC</strong></div>
-              <div class="info-row"><span>Operating System:</span> <strong id="infoOsVersion">Windows 10/11</strong></div>
-              <div class="info-row"><span>App Version:</span> <strong id="infoAppVersion">1.0.36 (Desktop)</strong></div>
-              <div class="info-row"><span>Device ID:</span> <code id="infoDeviceId">-</code></div>
+            <div class="dev-meta">
+              <div><span>Device Model:</span> <strong id="devModelTxt">-</strong></div>
+              <div><span>OS Version:</span> <strong id="devOsTxt">-</strong></div>
+              <div><span>App Version:</span> <strong id="devVerTxt">-</strong></div>
+              <div><span>Device ID:</span> <code id="devIdTxt">-</code></div>
             </div>
           </div>
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
   </div>
 
-  <!-- DETAILS MODAL -->
-  <div class="modal-backdrop" id="detailsModal" style="display:none;">
-    <div class="details-modal">
-      <button class="modal-close-btn" onclick="closeDetailsModal()">✕</button>
-      <div id="detailsModalContent">
-        <div class="loading-box">Loading details...</div>
-      </div>
+  <!-- DETAILS MODAL (NO BACKDROP BLUR FOR ZERO LAG) -->
+  <div class="overlay-modal" id="detailsModal" style="display:none;">
+    <div class="details-card">
+      <button class="modal-x" onclick="closeDetails()">✕</button>
+      <div id="detailsBody"></div>
     </div>
   </div>
 
-  <!-- MULTI-SERVER PICKER MODAL (Live TV & Live Sports) -->
-  <div class="modal-backdrop" id="serverModal" style="display:none;">
-    <div class="compact-modal">
-      <div class="compact-modal-header">
-        <h3 id="serverModalTitle">Select Stream Server</h3>
-        <button class="modal-close-inline" onclick="closeServerModal()">✕</button>
+  <!-- SERVER / QUALITY PICKER MODAL -->
+  <div class="overlay-modal" id="pickerModal" style="display:none;">
+    <div class="picker-card">
+      <div class="picker-head">
+        <h3 id="pickerTitle">Select</h3>
+        <button class="modal-x-inline" onclick="closePicker()">✕</button>
       </div>
-      <div id="serverModalList" class="server-list"></div>
-    </div>
-  </div>
-
-  <!-- QUALITY PICKER MODAL (Watch or Download) -->
-  <div class="modal-backdrop" id="qualityModal" style="display:none;">
-    <div class="compact-modal">
-      <div class="compact-modal-header">
-        <h3 id="qualityModalTitle">Select Video Quality</h3>
-        <button class="modal-close-inline" onclick="closeQualityModal()">✕</button>
-      </div>
-      <div id="qualityModalList" class="server-list"></div>
+      <div id="pickerList" class="picker-list"></div>
     </div>
   </div>
 
   <!-- SPONSOR UNLOCK MODAL -->
-  <div class="modal-backdrop" id="sponsorModal" style="display:none; z-index: 9500;">
-    <div class="sponsor-modal">
-      <div class="sponsor-header">
+  <div class="overlay-modal" id="sponsorModal" style="display:none; z-index:9500;">
+    <div class="sponsor-card">
+      <div class="sponsor-top">
         <div>
           <h3 id="sponsorTitle">👑 VIP Sponsor Center</h3>
-          <div class="sponsor-sub" id="sponsorMsg">Support NXLY Stream! Wait a few seconds to unlock HD playback.</div>
+          <div class="sub-desc" id="sponsorMsg">Wait a few seconds to unlock HD playback.</div>
         </div>
-        <div class="sponsor-actions">
-          <span class="sponsor-timer" id="sponsorCountdownPill">Wait 10s...</span>
-          <button class="btn-primary" id="sponsorContinueBtn" disabled onclick="completeSponsorUnlock()">Continue</button>
-          <button class="btn-secondary" id="sponsorOpenBrowserBtn" onclick="openSponsorInBrowser()">Open in Browser ↗</button>
-          <button class="modal-close-inline" onclick="cancelSponsorUnlock()">✕</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="sponsor-pill" id="sponsorTimer">Wait 10s...</span>
+          <button class="btn-green" id="sponsorOkBtn" disabled onclick="finishSponsorUnlock()">Continue</button>
+          <button class="back-btn" onclick="openSponsorExternal()">Open Browser ↗</button>
+          <button class="modal-x-inline" onclick="cancelSponsor()">✕</button>
         </div>
       </div>
-      <div class="sponsor-webview-wrap" id="sponsorWebviewWrap"></div>
+      <div class="sponsor-frame" id="sponsorWebWrap"></div>
     </div>
   </div>
 
-  <!-- ADMIN NOTICE POPUP MODAL -->
-  <div class="modal-backdrop" id="noticeModal" style="display:none; z-index: 9600;">
-    <div class="compact-modal" style="max-width:460px; border-color: rgba(0,198,255,0.45);">
-      <div class="compact-modal-header">
-        <h3 id="noticeModalTitle">📢 Notice</h3>
-        <button class="modal-close-inline" onclick="closeNoticeModal()">✕</button>
+  <!-- ADMIN NOTICE POPUP -->
+  <div class="overlay-modal" id="noticeModal" style="display:none; z-index:9600;">
+    <div class="picker-card" style="max-width:460px;">
+      <div class="picker-head">
+        <h3 id="noticeTitle">📢 Notice</h3>
+        <button class="modal-x-inline" onclick="closeNotice()">✕</button>
       </div>
-      <p id="noticeModalMsg" style="color:#CBD5E1; line-height:1.6; font-size:14px; margin:14px 0 20px;"></p>
+      <p id="noticeText" style="color:#CBD5E1; font-size:14px; line-height:1.6; margin:12px 0 18px;"></p>
       <div style="display:flex; gap:10px; justify-content:flex-end;">
-        <button class="btn-secondary" onclick="closeNoticeModal()">Close</button>
-        <button class="btn-primary" id="noticeModalActionBtn" style="display:none;">Open</button>
+        <button class="back-btn" onclick="closeNotice()">Close</button>
+        <button class="btn-green" id="noticeActBtn" style="display:none;">Open</button>
       </div>
     </div>
   </div>
 
-  <!-- BUILT-IN DESKTOP HD VIDEO PLAYER OVERLAY -->
+  <!-- BUILT-IN HD PLAYER OVERLAY -->
   <div class="player-overlay" id="playerOverlay" style="display:none;">
-    <div class="player-topbar">
+    <div class="player-bar">
       <div style="display:flex; align-items:center; gap:12px;">
-        <button class="player-btn" onclick="closePlayer()" title="Back (Esc)">← Back</button>
+        <button class="back-btn" onclick="closePlayer()">← Back</button>
         <div>
-          <div class="player-title" id="playerTitle">Playing Video</div>
-          <div class="player-subtitle" id="playerSubLabel">HD Stream</div>
+          <div style="font-size:15px; font-weight:800;" id="playerTitle">Playing</div>
+          <div style="font-size:11.5px; color:#10B981; font-weight:700;" id="playerTag">HD STREAM</div>
         </div>
       </div>
-      <div class="player-top-actions">
-        <select id="playerQualitySelect" class="player-select" style="display:none;" onchange="switchPlayerQuality(this.value)"></select>
-        <select id="playerSubtitleSelect" class="player-select" style="display:none;" onchange="switchPlayerSubtitle(this.value)"></select>
-        <button class="player-btn" id="btnNextEpisode" style="display:none;" onclick="playNextEpisodeFromPlayer()">Next Ep ⏭</button>
-        <button class="player-btn" onclick="togglePlayerFullscreen()" title="Fullscreen (F)">⛶ Fullscreen</button>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="playerQSelect" class="dark-select" style="display:none;" onchange="changePlayerQuality(this.value)"></select>
+        <select id="playerSubSelect" class="dark-select" style="display:none;" onchange="changePlayerSubtitle(this.value)"></select>
+        <button class="back-btn" id="btnPlayerNextEp" style="display:none;" onclick="playNextEp()">Next Ep ⏭</button>
+        <button class="back-btn" onclick="togglePlayerFull()">⛶ Fullscreen</button>
       </div>
     </div>
-
-    <div class="player-video-wrap">
+    <div class="player-stage">
       <video id="desktopVideo" controls autoplay playsinline crossorigin="anonymous"></video>
-      <div class="player-loader" id="playerLoader" style="display:none;">
-        <div class="spinner"></div>
-        <span id="playerLoaderText">Buffering HD Stream...</span>
+      <div class="player-busy" id="playerBusy" style="display:none;">
+        <div class="tv-spinner"></div>
+        <span>Loading Stream...</span>
       </div>
-      <div class="player-error-box" id="playerErrorBox" style="display:none;">
-        <p id="playerErrorText">Unable to load stream.</p>
-        <div style="display:flex; gap:10px; margin-top:12px;">
-          <button class="btn-primary" onclick="retryPlayerWithProxy()">🔄 Try Proxy Server</button>
-          <button class="btn-secondary" onclick="closePlayer()">Close</button>
+      <div class="player-err" id="playerErr" style="display:none;">
+        <p>Stream connection failed. Try Proxy Server or another Server.</p>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+          <button class="btn-green" onclick="tryProxyFallback()">🔄 Try Proxy Server</button>
+          <button class="back-btn" onclick="closePlayer()">Close</button>
         </div>
       </div>
-    </div>
-
-    <div class="player-shortcuts-hint">
-      Shortcuts: <span>Space</span> Play/Pause • <span>← / →</span> Seek ±10s • <span>↑ / ↓</span> Volume • <span>F</span> Fullscreen • <span>Esc</span> Exit
     </div>
   </div>
 
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
 
   <script src="../node_modules/hls.js/dist/hls.min.js"></script>
   <script src="../node_modules/dashjs/dist/dash.all.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
-

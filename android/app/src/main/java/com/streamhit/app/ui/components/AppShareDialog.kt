@@ -29,10 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.streamhit.app.ui.theme.AccentEmerald
-import com.streamhit.app.ui.theme.BgCard
-import com.streamhit.app.ui.theme.TextMuted
-import com.streamhit.app.ui.theme.TextSecondary
+import com.streamhit.app.ui.theme.*
 
 const val APP_SHARE_URL = "https://nxly.online/download"
 const val APP_SHARE_TEXT = "🎬 Watch thousands of Movies, TV Shows & Live TV channels in HD for FREE on NXLY Stream!\n\nDownload the app now: https://nxly.online/download"
@@ -47,13 +44,15 @@ fun AppShareDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = BgCard,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(26.dp),
+                    accentStart = AccentEmerald,
+                    accentEnd = AccentCyan
+                )
         ) {
             Column(
                 modifier = Modifier
@@ -269,16 +268,15 @@ fun WatchLockShareDialog(
         onDismissRequest = { /* Cannot dismiss without sharing */ },
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = Color(0xFF0F1728),
-            border = androidx.compose.foundation.BorderStroke(
-                1.5.dp,
-                Brush.linearGradient(listOf(Color(0xFF00C6FF), Color(0xFF0164FF)))
-            ),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(28.dp),
+                    accentStart = AccentEmerald,
+                    accentEnd = AccentBlue
+                )
         ) {
             Column(
                 modifier = Modifier
@@ -437,15 +435,15 @@ fun ShareAppBannerCard(
     modifier: Modifier = Modifier,
     onShareClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF0D1424),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            Brush.linearGradient(listOf(Color(0xFF00C6FF).copy(alpha = 0.45f), Color(0xFF0164FF).copy(alpha = 0.20f)))
-        ),
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .glassPanel(
+                shape = RoundedCornerShape(18.dp),
+                accentColor = AccentEmerald,
+                elevated = true,
+                accentGlowAlpha = 0.36f
+            )
             .clickable(onClick = onShareClick)
     ) {
         Row(

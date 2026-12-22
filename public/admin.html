@@ -907,10 +907,19 @@
                         </div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-icon green">▶</div>
+                        <div class="stat-icon green">●</div>
+                        <div class="stat-info">
+                            <div class="label">Live Online Now</div>
+                            <div class="value" id="dashOnlineCount">–</div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;" id="dashOnlineSub">📱 0 App • 🌐 0 Web</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon cyan">▶</div>
                         <div class="stat-info">
                             <div class="label">Currently Watching</div>
                             <div class="value" id="dashWatchingCount">–</div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;" id="dashWatchingSub">📱 0 App • 🌐 0 Web</div>
                         </div>
                     </div>
                     <div class="stat-card">
@@ -956,6 +965,25 @@
                         <button class="btn-secondary" onclick="switchNavTab('notifications')">🔔 Send Push Notification</button>
                         <button class="btn-secondary" onclick="switchNavTab('app-users')">📱 View Live Devices</button>
                         <button class="btn-danger" onclick="cancelStuckReelsJob()">❌ Clear Stuck Reel Queue</button>
+                    </div>
+                </div>
+
+                <!-- Quick Global VIP Pause / Resume Widget -->
+                <div class="card" id="dashVipPauseCard" style="margin-top:16px; border:1px solid rgba(255,215,0,0.28); background:linear-gradient(135deg, rgba(255,215,0,0.06), rgba(239,68,68,0.04));">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                        <div style="display:flex; align-items:center; gap:14px;">
+                            <div style="font-size:30px;" id="dashVipPauseIcon">👑</div>
+                            <div>
+                                <div style="font-size:15.5px; font-weight:700; color:#fff;">Global VIP Ad-Free Control (সব ডিভাইসের জন্য)</div>
+                                <div style="font-size:12.5px; color:#A0AEC0; margin-top:2px;">
+                                    Status: <b id="dashVipPauseStatus" style="color:#10B981;">ACTIVE (VIP ইউজাররা Ad-Free)</b>
+                                    <span id="dashVipPausedSince" style="margin-left:8px; color:#FBBF24;"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" id="btnDashToggleVipPause" onclick="toggleGlobalVipPause()" class="btn-danger" style="padding:10px 20px; font-size:13px; font-weight:800; border-radius:8px; cursor:pointer;">
+                            ⏸ Pause All VIP (সবাইকে Ads দেখাও)
+                        </button>
                     </div>
                 </div>
 
@@ -1018,24 +1046,76 @@
                         </div>
                     </div>
 
-                    <!-- 4 Stat Counters -->
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-top:16px; margin-bottom:10px;">
+                    <!-- Live Monetag EST Timezone Clock Bar -->
+                    <div style="margin-top:14px; padding:12px 16px; border-radius:14px; background:linear-gradient(135deg, rgba(0,245,212,0.09), rgba(59,130,246,0.08)); border:1px solid rgba(0,245,212,0.28); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:rgba(0,245,212,0.16); border:1px solid rgba(0,245,212,0.4); color:#00F5D4; font-size:12px; font-weight:800;">
+                                🕒 MONETAG TIME (EST / UTC-5)
+                            </span>
+                            <span id="monetagLiveClock" style="font-size:17px; font-weight:800; color:#FFFFFF; font-family:monospace; letter-spacing:0.3px;">--:--:-- EST</span>
+                            <span id="monetagLiveDate" style="font-size:12.5px; font-weight:700; color:#94A3B8; background:rgba(255,255,255,0.06); padding:3px 10px; border-radius:8px;">--.--.----</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:12px; color:#CBD5E1;">
+                            <span>🇧🇩 BD Time: <strong id="monetagBdClock" style="color:#E2E8F0; font-family:monospace;">--:--:--</strong></span>
+                            <span style="color:#94A3B8;">• Monetag নতুন দিন শুরু হয়: <strong style="color:#00F5D4;">00:00 EST (বাংলাদেশ ১১:০০ AM)</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- 4 Stat Counters (Monetag EST Timezone) -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:14px; margin-top:14px; margin-bottom:10px;">
                         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px;">
-                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">💖 Total Clicks (মোট ক্লিক)</div>
-                            <div style="font-size:24px; font-weight:700; color:#FF2A54;" id="statTotalClicks">0</div>
+                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">🔥 Clicks Today (EST / আজকে ক্লিক)</div>
+                            <div style="font-size:26px; font-weight:800; color:#00F5D4;" id="statTodayClicks">0</div>
+                            <div style="font-size:11.5px; color:#94A3B8; margin-top:4px;">All-Time Total: <strong id="statTotalClicks" style="color:#FF2A54;">0</strong></div>
                         </div>
                         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px;">
-                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">🔥 Clicks Today (আজকে ক্লিক)</div>
-                            <div style="font-size:24px; font-weight:700; color:#00F5D4;" id="statTodayClicks">0</div>
+                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">👁️ Ads Shown Today (EST / আজকে দেখানো)</div>
+                            <div style="font-size:26px; font-weight:800; color:#FFFFFF;" id="statTodayViews">0</div>
+                            <div style="font-size:11.5px; color:#94A3B8; margin-top:4px;">All-Time Shown: <strong id="statTotalViews" style="color:#E2E8F0;">0</strong></div>
                         </div>
                         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px;">
-                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">👁️ Total Shown (পপআপ দেখানো হয়েছে)</div>
-                            <div style="font-size:24px; font-weight:700; color:#FFFFFF;" id="statTotalViews">0</div>
+                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">📈 Today CTR (EST)</div>
+                            <div style="font-size:26px; font-weight:800; color:#38BDF8;" id="statTodayCtr">0%</div>
+                            <div style="font-size:11.5px; color:#94A3B8; margin-top:4px;">Overall CTR: <strong id="statOverallCtr" style="color:#CBD5E1;">0%</strong></div>
                         </div>
                         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px;">
-                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">✕ Direct Watch / Skip</div>
-                            <div style="font-size:24px; font-weight:700; color:#A0AEC0;" id="statTotalCancels">0</div>
+                            <div style="font-size:12px; color:#A0AEC0; margin-bottom:6px;">✕ Skips Today (EST / Direct)</div>
+                            <div style="font-size:26px; font-weight:800; color:#F59E0B;" id="statTodayCancels">0</div>
+                            <div style="font-size:11.5px; color:#94A3B8; margin-top:4px;">All-Time Skips: <strong id="statTotalCancels" style="color:#A0AEC0;">0</strong></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- 📅 Day-Wise Monetag Comparison Report Card (EST / UTC-5) -->
+                <div class="card" style="margin-top:18px; border:1px solid rgba(56,189,248,0.25);">
+                    <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+                        <div>
+                            <h2 style="color:#38BDF8;">📅 Day-Wise Ads Shown & Clicks Report (Monetag EST Time)</h2>
+                            <div class="subtitle">প্রতিদিনের তারিখ Monetag-এর EST (`UTC-5`) অনুযায়ী সাজানো — Monetag Statistics-এর By Date টেবিলের সাথে সরাসরি মিলিয়ে দেখুন</div>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <button type="button" class="btn-secondary monetag-range-btn" id="btnRange7" onclick="setMonetagDaysRange(7)" style="padding:6px 12px; font-size:12px; border-color:rgba(0,245,212,0.5); color:#00F5D4;">7 Days</button>
+                            <button type="button" class="btn-secondary monetag-range-btn" id="btnRange14" onclick="setMonetagDaysRange(14)" style="padding:6px 12px; font-size:12px;">14 Days</button>
+                            <button type="button" class="btn-secondary monetag-range-btn" id="btnRange30" onclick="setMonetagDaysRange(30)" style="padding:6px 12px; font-size:12px;">30 Days</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto; margin-top:8px;">
+                        <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+                            <thead>
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.12); color:#94A3B8; font-size:12px;">
+                                    <th style="padding:10px 12px;">Date (Monetag EST)</th>
+                                    <th style="padding:10px 12px; text-align:right;">👁️ Ads Shown (Impressions)</th>
+                                    <th style="padding:10px 12px; text-align:right;">🔥 Ad Clicks (Panel)</th>
+                                    <th style="padding:10px 12px; text-align:right;">✕ Skips</th>
+                                    <th style="padding:10px 12px; text-align:right;">📈 CTR</th>
+                                    <th style="padding:10px 12px; text-align:right;">📱 Unique Devices</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monetagDailyStatsBody">
+                                <tr><td colspan="6" style="padding:16px; text-align:center; color:#A0AEC0;">Loading Monetag EST day-wise report...</td></tr>
+                            </tbody>
+                            <tfoot id="monetagDailyStatsFoot"></tfoot>
+                        </table>
                     </div>
                 </div>
 
@@ -1277,7 +1357,7 @@
                         <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
                             <thead>
                                 <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#A0AEC0;">
-                                    <th style="padding:10px;">Time (বাংলাদেশ সময় / BD Time)</th>
+                                    <th style="padding:10px;">Time (Monetag EST / BD)</th>
                                     <th style="padding:10px;">Placement / Video</th>
                                     <th style="padding:10px;">Device Model</th>
                                     <th style="padding:10px;">Country</th>
@@ -1319,6 +1399,25 @@
                             <div class="metric-title">👑 Active VIP Ad-Free Devices</div>
                             <div class="metric-value" id="refActiveVip" style="color:#FFD700;">0</div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- ⏸ GLOBAL VIP PAUSE / RESUME MASTER CONTROL -->
+                <div class="card" id="refVipPauseCard" style="margin-bottom:20px; border:1px solid rgba(255,215,0,0.35); background:linear-gradient(135deg, rgba(255,215,0,0.07), rgba(239,68,68,0.05));">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                        <div>
+                            <h2 style="color:#FFD700; margin-bottom:4px;">👑 Global VIP Pause / Resume (সব ইউজারের জন্য)</h2>
+                            <div class="subtitle" id="refVipPauseDesc">
+                                Pause করলে সব VIP ইউজারও সাথে সাথে Ads দেখবে — আর Resume করলে পজ থাকা সময়টুকু অটো যোগ হয়ে তাদের VIP আবার চালু হয়ে যাবে।
+                            </div>
+                            <div style="margin-top:8px; font-size:13px;">
+                                Current State: <b id="refVipPauseStatus" style="color:#10B981;">👑 VIP ACTIVE (VIP ইউজাররা Ad-Free)</b>
+                                <span id="refVipPausedSince" style="margin-left:8px; color:#FBBF24; font-size:12px;"></span>
+                            </div>
+                        </div>
+                        <button type="button" id="btnRefToggleVipPause" onclick="toggleGlobalVipPause()" class="btn-danger" style="padding:12px 22px; font-size:13.5px; font-weight:800; border-radius:8px; cursor:pointer;">
+                            ⏸ Pause All VIP (সবাইকে Ads দেখাও)
+                        </button>
                     </div>
                 </div>
 
@@ -1827,6 +1926,67 @@
 
             <!-- 4. APP USERS & DEVICES ────────────────────────────────────── -->
             <section class="tab-panel" id="panel-app-users">
+                <!-- LIVE INSTALLED VS UNINSTALLED MONITOR -->
+                <div class="card" style="margin-bottom:18px;">
+                    <div class="card-header">
+                        <div>
+                            <h2>📡 Live Installed vs Uninstalled Monitor</h2>
+                            <div class="subtitle">Check live how many devices currently have NXLY Stream installed (Firebase Silent Token Check + Background Pings — 0 notifications sent)</div>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-primary" id="btnRunInstallHealth" onclick="loadInstallHealth(true)">🔍 Check Live Installed Devices</button>
+                        </div>
+                    </div>
+                    <div class="metrics-grid" style="margin-bottom:12px;">
+                        <div class="metric-card">
+                            <div class="metric-title">📱 Currently Installed (Live)</div>
+                            <div class="metric-value" id="ihInstalledAll" style="color:#00F5D4;">—</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">🗑️ Confirmed Uninstalled</div>
+                            <div class="metric-value" id="ihUninstalledAll" style="color:#FF4D6D;">—</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">🆕 Last 48h New Installs Kept</div>
+                            <div class="metric-value" id="ihRecentRetention" style="color:#FFD700;">—</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">💓 Active / BG Pings (24h)</div>
+                            <div class="metric-value" id="ihBgPings" style="color:#38BDF8;">—</div>
+                        </div>
+                    </div>
+                    <div id="ihDetailsBox" style="font-size:12px; color:var(--text-muted);">Click <b>Check Live Installed Devices</b> to scan all registered Android devices live.</div>
+                </div>
+
+                <!-- LIVE APP CRASH LOGS VIEWER -->
+                <div class="card" style="margin-bottom:18px;">
+                    <div class="card-header">
+                        <div>
+                            <h2>🐞 Live App Crash Reporter</h2>
+                            <div class="subtitle" id="crashLogsSub">Automatic stack traces captured from any crashing Android device</div>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-secondary" onclick="loadCrashLogs()">🔄 Refresh Crashes</button>
+                            <button class="btn-danger" onclick="clearCrashLogs()">🗑️ Clear Logs</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time (BD)</th>
+                                    <th>Device &amp; OS</th>
+                                    <th>App Ver</th>
+                                    <th>Error &amp; Stack Trace</th>
+                                </tr>
+                            </thead>
+                            <tbody id="crashLogsTableBody">
+                                <tr><td colspan="4" style="text-align:center; padding:18px; color:var(--text-muted);">No crashes recorded yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="card">
                     <div class="card-header">
                         <div>
@@ -1839,11 +1999,13 @@
                         </div>
                     </div>
 
-                    <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
                         <button type="button" class="btn-secondary active" id="btnFilterAll" onclick="setUserTypeFilter('all')">👥 All Users (<span id="userStatAll">0</span>)</button>
+                        <button type="button" class="btn-secondary" id="btnFilterOnline" onclick="setUserTypeFilter('online')" style="color:#10B981;">● Online Now (<span id="userStatOnline">0</span>)</button>
+                        <button type="button" class="btn-secondary" id="btnFilterWatching" onclick="setUserTypeFilter('watching')" style="color:#00F0FF;"><i class="fa-solid fa-play"></i> Watching Now (<span id="userStatWatching">0</span>)</button>
+                        <button type="button" class="btn-secondary" id="btnFilterVip" onclick="setUserTypeFilter('vip')" style="color:#FBBF24;">👑 VIP (<span id="userStatVip">0</span>)</button>
                         <button type="button" class="btn-secondary" id="btnFilterApp" onclick="setUserTypeFilter('app')">📱 App (<span id="userStatApp">0</span>)</button>
                         <button type="button" class="btn-secondary" id="btnFilterWeb" onclick="setUserTypeFilter('web')">🌐 Web (<span id="userStatWeb">0</span>)</button>
-                        <button type="button" class="btn-secondary" id="btnFilterWatching" onclick="setUserTypeFilter('watching')" style="color:#00F0FF;"><i class="fa-solid fa-play"></i> Watching (<span id="userStatWatching">0</span>)</button>
                     </div>
 
                     <!-- Country Filter Pills & Selector -->
@@ -1858,21 +2020,25 @@
                     </div>
 
                     <div class="table-responsive">
-                        <table>
+                        <table id="appUsersTable" style="font-size:12.5px;">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Status</th>
-                                    <th>Device / Platform & IP</th>
-                                    <th>Country</th>
-                                    <th>Current Activity</th>
-                                    <th>First Visited</th>
-                                    <th>Last Active</th>
-                                    <th>Total Watch Time</th>
+                                    <th style="padding:8px 6px;">#</th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('status')">Status <span class="sort-ind" data-col="status">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('device_model')">Device & IP <span class="sort-ind" data-col="device_model">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('app_version')">Ver <span class="sort-ind" data-col="app_version">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('vip')">VIP <span class="sort-ind" data-col="vip">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('daily_active_seconds')">Watch Time <span class="sort-ind" data-col="daily_active_seconds">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('ads_viewed')">Ads <span class="sort-ind" data-col="ads_viewed">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('ad_clicks')">Clicks <span class="sort-ind" data-col="ad_clicks">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('activity')">Activity <span class="sort-ind" data-col="activity">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('country')">Country <span class="sort-ind" data-col="country">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('first_seen')">First <span class="sort-ind" data-col="first_seen">⇅</span></th>
+                                    <th style="cursor:pointer; user-select:none; white-space:nowrap; padding:8px 6px;" onclick="sortUsersBy('last_seen')">Last Active <span class="sort-ind" data-col="last_seen">↓</span></th>
                                 </tr>
                             </thead>
                             <tbody id="usersTableBody">
-                                <tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">Loading user telemetry...</td></tr>
+                                <tr><td colspan="12" style="text-align:center; padding:30px; color:var(--text-muted);">Loading user telemetry...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -2015,41 +2181,110 @@
             <!-- 8. PUSH NOTIFICATIONS ─────────────────────────────────────── -->
             <section class="tab-panel" id="panel-notifications">
                 <div class="card">
-                    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
                             <h2>🔔 Firebase Cloud Messaging (FCM) Push</h2>
-                            <div class="subtitle">Send instant alerts to all installed Android devices</div>
+                            <div class="subtitle">Search any Movie, TV Series, Live TV Channel or Live Sport Match — auto deep-link &amp; auto-write notifications</div>
                         </div>
                         <span id="fcmDeviceCountBadge" style="padding:6px 14px; background:rgba(16,185,129,0.15); color:#10b981; border-radius:16px; font-size:13px; font-weight:700;">
                             📱 Checking devices...
                         </span>
                     </div>
+
+                    <!-- 🔍 QUICK CONTENT SEARCH & DEEP-LINK PICKER -->
+                    <div style="background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22); border-radius:12px; padding:16px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span style="font-size:13px; font-weight:700; color:#e2e8f0;">🔍 Content Search &amp; Auto Deep-Link:</span>
+                                <button type="button" id="pushTabMovie" class="btn-secondary" onclick="switchPushSearchType('movie')" style="padding:6px 12px; font-size:12px; font-weight:700; background:rgba(16,185,129,0.22); color:#34d399; border-color:rgba(16,185,129,0.5);">🎬 Movies / Series</button>
+                                <button type="button" id="pushTabTv" class="btn-secondary" onclick="switchPushSearchType('tv')" style="padding:6px 12px; font-size:12px; font-weight:700;">📺 Live TV</button>
+                                <button type="button" id="pushTabSport" class="btn-secondary" onclick="switchPushSearchType('sport')" style="padding:6px 12px; font-size:12px; font-weight:700;">🏏 Live Sports</button>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span style="font-size:11px; color:#94a3b8; font-weight:600;">Auto-Write Language:</span>
+                                <select id="pushAutoLang" class="form-control" onchange="regenerateAutoPushCopy()" style="padding:4px 10px; font-size:12px; height:auto; width:auto;">
+                                    <option value="bn">🇧🇩 বাংলা + English</option>
+                                    <option value="en">🌐 English</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:8px; margin-bottom:12px;">
+                            <input type="text" id="pushSearchInput" class="form-control" oninput="debouncedPushSearch()" onkeydown="if(event.key==='Enter'){event.preventDefault();runPushContentSearch();}" placeholder="Search movie or series (e.g. Avengers Doomsday, Dark, Panchayat)...">
+                            <button type="button" class="btn-secondary" onclick="runPushContentSearch()" style="white-space:nowrap; padding:0 16px; font-weight:700;">🔍 Search</button>
+                        </div>
+
+                        <!-- Live Search Results Strip -->
+                        <div id="pushSearchResults" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; max-height:270px; overflow-y:auto; padding-right:4px;">
+                            <div style="grid-column:1/-1; color:#94a3b8; font-size:12px; padding:10px;">Loading trending movies...</div>
+                        </div>
+
+                        <!-- Selected Deep-Link Summary Chip -->
+                        <div id="pushSelectedBanner" style="display:none; margin-top:12px; padding:10px 14px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); border-radius:10px; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                                <img id="pushSelectedThumb" src="" alt="" style="width:42px; height:54px; object-fit:cover; border-radius:6px; background:#0f172a; display:none;">
+                                <div style="min-width:0;">
+                                    <div id="pushSelectedTitle" style="font-size:13px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+                                    <div id="pushSelectedMeta" style="font-size:11px; color:#6ee7b7; margin-top:2px;"></div>
+                                </div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <button type="button" class="btn-secondary" onclick="regenerateAutoPushCopy(true)" style="padding:5px 10px; font-size:11.5px; color:#38bdf8; border-color:rgba(56,189,248,0.45); font-weight:700;">✨ অন্য স্টাইলে লিখুন</button>
+                                <button type="button" class="btn-secondary" onclick="clearPushSelection()" style="padding:5px 10px; font-size:11.5px; color:#f87171; border-color:rgba(248,113,113,0.4);">✕ Clear</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <form onsubmit="handleSendPushNotification(event)">
+                        <input type="hidden" id="pushDetailPath" value="">
+                        <input type="hidden" id="pushSubjectType" value="1">
+                        <input type="hidden" id="pushStreamUrl" value="">
+                        <input type="hidden" id="pushTargetName" value="">
+
                         <div class="form-grid">
                             <div class="form-group">
-                                <label>Notification Title</label>
-                                <input type="text" id="pushTitle" class="form-control" required placeholder="e.g. New Movie Added: Dune 2!">
+                                <label style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span>Notification Title</span>
+                                    <button type="button" onclick="regenerateAutoPushCopy(true)" style="background:none; border:none; color:#38bdf8; font-size:11px; font-weight:700; cursor:pointer; padding:0;">✨ Auto-Write</button>
+                                </label>
+                                <input type="text" id="pushTitle" class="form-control" required placeholder="e.g. 🎬 এখনই দেখুন: Avengers: Doomsday 🔥">
                             </div>
                             <div class="form-group">
                                 <label>Notification Action / Destination</label>
                                 <select id="pushActionType" class="form-control" onchange="handlePushActionChange()">
-                                    <option value="movie">🎬 Open Movie / Content</option>
+                                    <option value="movie">🎬 Open Movie / Series Deep-Link</option>
+                                    <option value="live_tv">📺 Open Live TV Channel</option>
+                                    <option value="live_sport">🏏 Open Live Sport Match</option>
                                     <option value="share">🎁 Open App Share Dialog (Viral Invite)</option>
                                 </select>
                             </div>
                             <div class="form-group" id="pushSubjectGroup">
-                                <label>Target Deep-Link Subject ID (Optional)</label>
-                                <input type="text" id="pushSubjectId" class="form-control" placeholder="e.g. 1511967966181605720">
+                                <label id="pushSubjectLabel">Target Deep-Link ID / Slug (Auto-filled)</label>
+                                <input type="text" id="pushSubjectId" class="form-control" placeholder="e.g. 1319930206253107928">
                             </div>
                             <div class="form-group">
-                                <label>Poster / Cover Image URL (Optional)</label>
-                                <input type="text" id="pushImage" class="form-control" placeholder="https://.../poster.jpg (shows rich big picture in Android notification)">
+                                <label>Poster / Cover Image URL (Auto-filled)</label>
+                                <input type="text" id="pushImage" class="form-control" oninput="updatePushImagePreview()" placeholder="https://.../poster.jpg (shows rich big picture in Android notification)">
                             </div>
                         </div>
+
                         <div class="form-group" style="margin-bottom:14px;">
                             <label>Notification Message Body</label>
-                            <textarea id="pushBody" class="form-control" required placeholder="Watch free in Full HD on NXLY Stream App!"></textarea>
+                            <textarea id="pushBody" class="form-control" rows="3" required placeholder="Watch free in Full HD on NXLY Stream App!"></textarea>
                         </div>
+
+                        <!-- Live Android Notification Preview -->
+                        <div id="pushPreviewCard" style="display:none; margin-bottom:14px; padding:12px; background:rgba(2,6,23,0.7); border:1px solid rgba(148,163,184,0.2); border-radius:10px;">
+                            <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">📱 Android Notification Preview</div>
+                            <div style="display:flex; gap:12px; align-items:flex-start;">
+                                <div style="flex:1; min-width:0;">
+                                    <div id="pushPrevTitle" style="font-size:13.5px; font-weight:700; color:#f8fafc;"></div>
+                                    <div id="pushPrevBody" style="font-size:12px; color:#cbd5e1; margin-top:4px; line-height:1.45;"></div>
+                                </div>
+                                <img id="pushPrevImg" src="" alt="" style="width:96px; height:58px; object-fit:cover; border-radius:6px; display:none; border:1px solid rgba(255,255,255,0.12);">
+                            </div>
+                        </div>
+
                         <button type="submit" class="btn-primary" id="btnSendPush">🚀 Broadcast to All Devices</button>
                     </form>
                 </div>
@@ -2806,13 +3041,13 @@
                 case 'facebook': loadFacebookTab(); break;
                 case 'youtube': loadYouTubeTab(); break;
                 case 'tiktok': loadTikTokTab(); break;
-                case 'app-users': fetchAppUsersPage(1); break;
+                case 'app-users': fetchAppUsersPage(1); loadInstallHealth(false); loadCrashLogs(); break;
                 case 'banners': fetchBanners(); break;
                 case 'blocklist': loadBlockedContents(); break;
                 case 'sports': fetchSports(); break;
                 case 'tv': fetchTvChannels(); break;
                 case 'version': fetchAppVersion(); break;
-                case 'notifications': fetchPushStats(); break;
+                case 'notifications': fetchPushStats(); initPushSearchPicker(); break;
                 case 'sponsors': loadAdStats(); break;
                 case 'referrals': loadReferralStats(); break;
                 case 'popup': loadAppPopupSettings(); break;
@@ -2829,6 +3064,7 @@
                     document.getElementById('refTotalUsers').textContent = data.total_users || 0;
                     document.getElementById('refTotalClaims').textContent = data.total_claims || 0;
                     document.getElementById('refActiveVip').textContent = data.active_premium_users || 0;
+                    updateGlobalVipPauseUI(Boolean(data.vip_paused), data.vip_paused_at_bd || '');
 
                     const vipBody = document.getElementById('activeVipUsersTableBody');
                     if (vipBody) {
@@ -2938,6 +3174,83 @@
             }
         }
 
+        let _globalVipPaused = false;
+
+        function updateGlobalVipPauseUI(paused, pausedAtBd = '') {
+            _globalVipPaused = !!paused;
+            const statusText = _globalVipPaused
+                ? '⏸ VIP PAUSED — এখন সব ইউজার (VIP সহ) Ads দেখছে!'
+                : '👑 VIP ACTIVE — VIP ইউজাররা Ad-Free';
+            const statusColor = _globalVipPaused ? '#F87171' : '#10B981';
+            const sinceText = (_globalVipPaused && pausedAtBd) ? `(Paused: ${pausedAtBd})` : '';
+            const btnText = _globalVipPaused
+                ? '▶ Resume All VIP (VIP আবার চালু করো)'
+                : '⏸ Pause All VIP (সবাইকে Ads দেখাও)';
+
+            ['dashVipPauseStatus', 'refVipPauseStatus'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.textContent = statusText; el.style.color = statusColor; }
+            });
+            ['dashVipPausedSince', 'refVipPausedSince'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = sinceText;
+            });
+            const dashIcon = document.getElementById('dashVipPauseIcon');
+            if (dashIcon) dashIcon.textContent = _globalVipPaused ? '⏸' : '👑';
+
+            ['btnDashToggleVipPause', 'btnRefToggleVipPause'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.textContent = btnText;
+                if (_globalVipPaused) {
+                    btn.style.background = 'linear-gradient(135deg, #10B981, #059669)';
+                    btn.style.color = '#fff';
+                    btn.style.border = 'none';
+                } else {
+                    btn.style.background = 'linear-gradient(135deg, #EF4444, #DC2626)';
+                    btn.style.color = '#fff';
+                    btn.style.border = 'none';
+                }
+            });
+        }
+
+        async function loadGlobalVipPauseStatus() {
+            try {
+                const res = await fetch('/api/admin/vip/pause-status', { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await res.json();
+                if (d.code === 0) {
+                    updateGlobalVipPauseUI(Boolean(d.vip_paused), d.vip_paused_at_bd || '');
+                }
+            } catch (e) {}
+        }
+
+        async function toggleGlobalVipPause() {
+            const nextPaused = !_globalVipPaused;
+            const confirmMsg = nextPaused
+                ? '⏸ আপনি কি সব ইউজারের VIP সাময়িকভাবে PAUSE করতে চান?\n\nPause করলে সব VIP ইউজারও Ads দেখবে (কারো VIP দিন নষ্ট হবে না; Resume করলে পজ থাকা সময় অটো ফেরত যোগ হবে)।'
+                : '▶ আপনি কি সব ইউজারের VIP আবার RESUME করতে চান?\n\nResume করলে পজ থাকা সময়টুকু অটো যোগ হয়ে সব VIP ইউজার আবার Ad-Free হয়ে যাবে।';
+            if (!confirm(confirmMsg)) return;
+            try {
+                const res = await fetch('/api/admin/vip/pause-toggle', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ paused: nextPaused })
+                });
+                const d = await res.json();
+                if (d.code === 0) {
+                    updateGlobalVipPauseUI(Boolean(d.vip_paused), d.vip_paused_at_bd || '');
+                    showToast(d.message || (nextPaused ? '⏸ VIP Paused!' : '▶ VIP Resumed!'));
+                    if (typeof currentTab !== 'undefined' && currentTab === 'referrals') {
+                        loadReferralStats();
+                    }
+                } else {
+                    alert('Error: ' + (d.error || 'Failed to update VIP pause state'));
+                }
+            } catch (e) {
+                alert('Network error: ' + e);
+            }
+        }
+
         // ── SPONSOR AD & MONETIZATION STATS ────────────────────────────────
         let _currentAdEnabled = true;
 
@@ -3002,8 +3315,102 @@
 
         var _playerWebViewUrls = [];
         var _playerWebViewDirty = false;
+        var _monetagDailyStatsCache = [];
+        var _monetagDaysRange = 7;
+
+        function updateMonetagLiveClock() {
+            const clockEl = document.getElementById('monetagLiveClock');
+            const dateEl = document.getElementById('monetagLiveDate');
+            const bdEl = document.getElementById('monetagBdClock');
+            if (!clockEl) return;
+            const nowMs = Date.now();
+            // Monetag official timezone is fixed EST = UTC-5 (subtract 5 hours from UTC)
+            const estDate = new Date(nowMs - 5 * 3600 * 1000);
+            const pad = n => String(n).padStart(2, '0');
+            const hh24 = estDate.getUTCHours();
+            const hh12 = hh24 % 12 || 12;
+            const ampm = hh24 >= 12 ? 'PM' : 'AM';
+            const mm = pad(estDate.getUTCMinutes());
+            const ss = pad(estDate.getUTCSeconds());
+            const dd = pad(estDate.getUTCDate());
+            const mo = pad(estDate.getUTCMonth() + 1);
+            const yr = estDate.getUTCFullYear();
+            clockEl.innerText = `${pad(hh24)}:${mm}:${ss} EST (${pad(hh12)}:${mm} ${ampm})`;
+            if (dateEl) dateEl.innerText = `${dd}.${mo}.${yr}`;
+            if (bdEl) {
+                const bdDate = new Date(nowMs + 6 * 3600 * 1000);
+                const bH24 = bdDate.getUTCHours();
+                const bH12 = bH24 % 12 || 12;
+                const bAmPm = bH24 >= 12 ? 'PM' : 'AM';
+                bdEl.innerText = `${pad(bH12)}:${pad(bdDate.getUTCMinutes())}:${pad(bdDate.getUTCSeconds())} ${bAmPm}`;
+            }
+        }
+        setInterval(updateMonetagLiveClock, 1000);
+        setTimeout(updateMonetagLiveClock, 100);
+
+        function setMonetagDaysRange(days) {
+            _monetagDaysRange = days;
+            [7, 14, 30].forEach(d => {
+                const btn = document.getElementById(`btnRange${d}`);
+                if (!btn) return;
+                if (d === days) {
+                    btn.style.borderColor = 'rgba(0,245,212,0.55)';
+                    btn.style.color = '#00F5D4';
+                } else {
+                    btn.style.borderColor = '';
+                    btn.style.color = '';
+                }
+            });
+            renderMonetagDailyStats();
+        }
+
+        function renderMonetagDailyStats() {
+            const tbody = document.getElementById('monetagDailyStatsBody');
+            const tfoot = document.getElementById('monetagDailyStatsFoot');
+            if (!tbody) return;
+            const rows = (_monetagDailyStatsCache || []).slice(0, _monetagDaysRange);
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="padding:18px; text-align:center; color:#A0AEC0;">No day-wise ad events recorded yet.</td></tr>';
+                if (tfoot) tfoot.innerHTML = '';
+                return;
+            }
+            let sumImpr = 0, sumClicks = 0, sumCancels = 0;
+            tbody.innerHTML = rows.map(r => {
+                sumImpr += (r.impressions || 0);
+                sumClicks += (r.clicks || 0);
+                sumCancels += (r.cancels || 0);
+                const badge = r.is_today
+                    ? '<span style="margin-left:8px; padding:2px 8px; border-radius:999px; background:rgba(0,245,212,0.18); color:#00F5D4; font-size:10.5px; font-weight:800;">TODAY (EST)</span>'
+                    : (r.is_yesterday ? '<span style="margin-left:8px; padding:2px 8px; border-radius:999px; background:rgba(148,163,184,0.16); color:#CBD5E1; font-size:10.5px; font-weight:700;">YESTERDAY</span>' : '');
+                const rowBg = r.is_today ? 'background:rgba(0,245,212,0.05);' : '';
+                return `
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.05); ${rowBg}">
+                        <td style="padding:11px 12px; font-weight:700; color:#F8FAFC; white-space:nowrap;">${r.date_monetag || r.date}${badge}</td>
+                        <td style="padding:11px 12px; text-align:right; font-weight:700; color:#FFFFFF;">${(r.impressions || 0).toLocaleString()}</td>
+                        <td style="padding:11px 12px; text-align:right; font-weight:800; color:#00F5D4;">${(r.clicks || 0).toLocaleString()}</td>
+                        <td style="padding:11px 12px; text-align:right; color:#F59E0B;">${(r.cancels || 0).toLocaleString()}</td>
+                        <td style="padding:11px 12px; text-align:right; font-weight:700; color:#38BDF8;">${r.ctr || 0}%</td>
+                        <td style="padding:11px 12px; text-align:right; color:#CBD5E1;">${(r.unique_devices || 0).toLocaleString()}</td>
+                    </tr>
+                `;
+            }).join('');
+            const avgCtr = sumImpr > 0 ? ((sumClicks / sumImpr) * 100).toFixed(1) : '0.0';
+            if (tfoot) {
+                tfoot.innerHTML = `
+                    <tr style="border-top:2px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.03); font-weight:800;">
+                        <td style="padding:11px 12px; color:#E2E8F0;">Total (${rows.length} Days EST)</td>
+                        <td style="padding:11px 12px; text-align:right; color:#FFFFFF;">${sumImpr.toLocaleString()}</td>
+                        <td style="padding:11px 12px; text-align:right; color:#00F5D4;">${sumClicks.toLocaleString()}</td>
+                        <td style="padding:11px 12px; text-align:right; color:#F59E0B;">${sumCancels.toLocaleString()}</td>
+                        <td style="padding:11px 12px; text-align:right; color:#38BDF8;">${avgCtr}%</td>
+                        <td style="padding:11px 12px; text-align:right; color:#94A3B8;">—</td>
+                    </tr>
+                `;
+            }
+        }
 
         async function loadAdStats() {
+            updateMonetagLiveClock();
             try {
                 const res = await fetch('/api/admin/ad/stats', { headers: { 'Authorization': `Bearer ${token}` } });
                 if (res.status === 401) return;
@@ -3012,11 +3419,14 @@
                     const clicks = d.total_clicks || 0;
                     const today = d.today_clicks || 0;
                     const views = d.total_impressions || 0;
+                    const todayViews = d.today_impressions || 0;
                     const cancels = d.total_cancels || 0;
+                    const todayCancels = d.today_cancels || 0;
                     const ctr = (d.ctr || 0) + '%';
+                    const todayCtr = (d.today_ctr || 0) + '%';
 
                     if (document.getElementById('dashSponsorClicks')) {
-                        document.getElementById('dashSponsorClicks').innerText = `${clicks} (${today} Today)`;
+                        document.getElementById('dashSponsorClicks').innerText = `${clicks} (${today} Today EST)`;
                     }
                     if (document.getElementById('dashSponsorCtr')) {
                         document.getElementById('dashSponsorCtr').innerText = `${ctr} (${views} Views)`;
@@ -3027,15 +3437,22 @@
                         statusEl.style.color = d.enabled ? '#00F5D4' : '#FF2A54';
                     }
                     if (document.getElementById('dashSponsorSummaryClicks')) {
-                        document.getElementById('dashSponsorSummaryClicks').innerText = `${clicks} (${today} Today)`;
+                        document.getElementById('dashSponsorSummaryClicks').innerText = `${clicks} (${today} Today EST)`;
                     }
                     if (document.getElementById('dashSponsorSummaryCtr')) {
                         document.getElementById('dashSponsorSummaryCtr').innerText = `${ctr} (${views} Views)`;
                     }
-                    if (document.getElementById('statTotalClicks')) document.getElementById('statTotalClicks').innerText = clicks;
-                    if (document.getElementById('statTodayClicks')) document.getElementById('statTodayClicks').innerText = today;
-                    if (document.getElementById('statTotalViews')) document.getElementById('statTotalViews').innerText = views;
-                    if (document.getElementById('statTotalCancels')) document.getElementById('statTotalCancels').innerText = cancels;
+                    if (document.getElementById('statTotalClicks')) document.getElementById('statTotalClicks').innerText = clicks.toLocaleString();
+                    if (document.getElementById('statTodayClicks')) document.getElementById('statTodayClicks').innerText = today.toLocaleString();
+                    if (document.getElementById('statTotalViews')) document.getElementById('statTotalViews').innerText = views.toLocaleString();
+                    if (document.getElementById('statTodayViews')) document.getElementById('statTodayViews').innerText = todayViews.toLocaleString();
+                    if (document.getElementById('statTodayCtr')) document.getElementById('statTodayCtr').innerText = todayCtr;
+                    if (document.getElementById('statOverallCtr')) document.getElementById('statOverallCtr').innerText = ctr;
+                    if (document.getElementById('statTotalCancels')) document.getElementById('statTotalCancels').innerText = cancels.toLocaleString();
+                    if (document.getElementById('statTodayCancels')) document.getElementById('statTodayCancels').innerText = todayCancels.toLocaleString();
+
+                    _monetagDailyStatsCache = Array.isArray(d.daily_stats) ? d.daily_stats : [];
+                    renderMonetagDailyStats();
 
                     updateToggleSwitchUI(d.enabled);
 
@@ -3096,25 +3513,25 @@
                             tbody.innerHTML = '<tr><td colspan="5" style="padding:16px; text-align:center; color:#A0AEC0;">No clicks recorded yet.</td></tr>';
                         } else {
                             tbody.innerHTML = d.recent_clicks.map(c => {
-                                let timeDisplay = c.time || '-';
-                                if (c.created_at) {
+                                let estDisplay = c.time_est || c.time || '-';
+                                let bdDisplay = c.time_bd || '';
+                                if (c.created_at && !c.time_est) {
                                     try {
-                                        timeDisplay = new Date(c.created_at * 1000).toLocaleString('en-US', {
-                                            day: 'numeric',
-                                            month: 'short',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                            hour12: true,
-                                            timeZone: 'Asia/Dhaka'
-                                        });
-                                    } catch(e) {
-                                        timeDisplay = c.time || '-';
-                                    }
+                                        const dtEst = new Date((c.created_at * 1000) - 5 * 3600 * 1000);
+                                        const pad = n => String(n).padStart(2, '0');
+                                        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                                        const h24 = dtEst.getUTCHours();
+                                        const h12 = h24 % 12 || 12;
+                                        estDisplay = `${dtEst.getUTCDate()} ${months[dtEst.getUTCMonth()]}, ${pad(h12)}:${pad(dtEst.getUTCMinutes())} ${h24 >= 12 ? 'PM' : 'AM'} EST`;
+                                    } catch(e) {}
                                 }
                                 return `
                                     <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                                        <td style="padding:10px; color:#A0AEC0; white-space:nowrap; font-weight:500;">${timeDisplay}</td>
-                                        <td style="padding:10px; font-weight:600; color:#00F5D4;">${c.video_title || 'Media'}</td>
+                                        <td style="padding:10px; white-space:nowrap;">
+                                            <div style="color:#00F5D4; font-weight:700;">${estDisplay}</div>
+                                            ${bdDisplay ? `<div style="color:#64748B; font-size:11px;">BD: ${bdDisplay}</div>` : ''}
+                                        </td>
+                                        <td style="padding:10px; font-weight:600; color:#E2E8F0;">${c.video_title || 'Media'}</td>
                                         <td style="padding:10px; color:#E2E8F0;">${c.device_model || 'Android'}</td>
                                         <td style="padding:10px; color:#E2E8F0;">${c.country || 'Unknown'}</td>
                                         <td style="padding:10px; color:#718096; font-family:monospace;">${c.ip || '-'}</td>
@@ -3515,14 +3932,24 @@
         // ── DASHBOARD STATS ──────────────────────────────────────────────────
         async function loadDashboardStats() {
             loadAdStats();
+            loadGlobalVipPauseStatus();
             try {
                 const res = await fetch('/api/admin/active-users', { headers: { 'Authorization': `Bearer ${token}` } });
                 if (res.status === 401) { handleLogout(); return; }
                 const d = await res.json();
                 if (d.code === 0) {
+                    const onlineTotal = d.active_users || 0;
+                    const appOn = d.app || 0;
+                    const webOn = d.web || 0;
+                    const watchTotal = d.watching_users || 0;
+                    const appW = d.app_watching !== undefined ? d.app_watching : watchTotal;
+                    const webW = d.web_watching || 0;
                     document.getElementById('dashTotalInstalls').innerText = d.total_users || 0;
-                    document.getElementById('dashWatchingCount').innerText = d.watching_users || 0;
-                    document.getElementById('headerLiveUsers').innerText = `${d.active_users || 0} Online (${d.watching_users || 0} Watching)`;
+                    if (document.getElementById('dashOnlineCount')) document.getElementById('dashOnlineCount').innerText = onlineTotal;
+                    if (document.getElementById('dashOnlineSub')) document.getElementById('dashOnlineSub').innerText = `📱 ${appOn} App • 🌐 ${webOn} Web`;
+                    document.getElementById('dashWatchingCount').innerText = watchTotal;
+                    if (document.getElementById('dashWatchingSub')) document.getElementById('dashWatchingSub').innerText = `📱 ${appW} App • 🌐 ${webW} Web`;
+                    document.getElementById('headerLiveUsers').innerText = `${onlineTotal} Online (📱${appOn} • 🌐${webOn}) | ▶ ${watchTotal} Watching`;
                 }
                 const vRes = await fetch('/api/app/version');
                 const vData = await vRes.json();
@@ -3534,7 +3961,12 @@
 
         function startLiveUsersPolling() {
             if (_liveUsersInterval) clearInterval(_liveUsersInterval);
-            _liveUsersInterval = setInterval(loadDashboardStats, 10000); // Poll every 10s
+            _liveUsersInterval = setInterval(() => {
+                loadDashboardStats();
+                if (typeof currentTab !== 'undefined' && currentTab === 'app-users') {
+                    fetchAppUsersPage(_usersCurrentPage || 1);
+                }
+            }, 10000); // Poll every 10s
         }
 
         // ── REELS CREATOR TAB ────────────────────────────────────────────────
@@ -4018,13 +4450,65 @@
             return String.fromCodePoint(...codePoints);
         }
 
+        let _userSortCol = 'last_seen';
+        let _userSortDir = 'desc';
+
+        function sortUsersBy(col) {
+            if (_userSortCol === col) {
+                _userSortDir = (_userSortDir === 'desc') ? 'asc' : 'desc';
+            } else {
+                _userSortCol = col;
+                _userSortDir = (col === 'device_model' || col === 'country' || col === 'activity' || col === 'app_version') ? 'asc' : 'desc';
+            }
+            document.querySelectorAll('#appUsersTable .sort-ind').forEach(el => {
+                const c = el.getAttribute('data-col');
+                if (c === _userSortCol) {
+                    el.innerText = _userSortDir === 'asc' ? '↑' : '↓';
+                    el.style.color = 'var(--accent-cyan)';
+                } else {
+                    el.innerText = '⇅';
+                    el.style.color = '';
+                }
+            });
+            renderUsersTablePage(1);
+        }
+
+        async function revokeUserVip(refCode, refDeviceId, appDeviceId, modelName) {
+            const label = refCode ? `${refCode} (${modelName})` : modelName;
+            if (!confirm(`🚫 ${label}-এর VIP এক্সেস বাতিল করতে চান?`)) return;
+            try {
+                const res = await fetch('/api/admin/referrals/grant-vip', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'revoke',
+                        referral_code: refCode || '',
+                        device_id: refDeviceId || appDeviceId || ''
+                    })
+                });
+                const d = await res.json();
+                if (d.code === 0) {
+                    showToast(d.message || '🚫 VIP বাতিল করা হয়েছে!');
+                    await fetchAppUsersPage(_usersCurrentPage || 1);
+                } else {
+                    alert('Failed: ' + (d.error || d.message || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error revoking VIP: ' + e);
+            }
+        }
+
         function setUserTypeFilter(type) {
             _userTypeFilter = type;
             const btnAll = document.getElementById('btnFilterAll');
+            const btnOnline = document.getElementById('btnFilterOnline');
+            const btnVip = document.getElementById('btnFilterVip');
             const btnApp = document.getElementById('btnFilterApp');
             const btnWeb = document.getElementById('btnFilterWeb');
             const btnWatching = document.getElementById('btnFilterWatching');
             if (btnAll) btnAll.classList.toggle('active', type === 'all');
+            if (btnOnline) btnOnline.classList.toggle('active', type === 'online');
+            if (btnVip) btnVip.classList.toggle('active', type === 'vip');
             if (btnApp) btnApp.classList.toggle('active', type === 'app');
             if (btnWeb) btnWeb.classList.toggle('active', type === 'web');
             if (btnWatching) btnWatching.classList.toggle('active', type === 'watching');
@@ -4084,8 +4568,12 @@
                 const appCount = d.app_count !== undefined ? d.app_count : _allUsers.filter(u => u.user_type === 'app').length;
                 const webCount = d.web_count !== undefined ? d.web_count : _allUsers.filter(u => u.user_type === 'web').length;
                 const totalCount = d.total_installs !== undefined ? d.total_installs : _allUsers.length;
-                const watchingCount = d.watching_count !== undefined ? d.watching_count : _allUsers.filter(u => u.is_watching).length;
+                const onlineCount = d.live_count !== undefined ? d.live_count : _allUsers.filter(u => u.is_online).length;
+                const watchingCount = d.watching_count !== undefined ? d.watching_count : _allUsers.filter(u => u.is_online && u.is_watching).length;
+                const vipCount = d.vip_count !== undefined ? d.vip_count : _allUsers.filter(u => u.is_vip).length;
                 if (document.getElementById('userStatAll')) document.getElementById('userStatAll').innerText = totalCount;
+                if (document.getElementById('userStatOnline')) document.getElementById('userStatOnline').innerText = onlineCount;
+                if (document.getElementById('userStatVip')) document.getElementById('userStatVip').innerText = vipCount;
                 if (document.getElementById('userStatApp')) document.getElementById('userStatApp').innerText = appCount;
                 if (document.getElementById('userStatWeb')) document.getElementById('userStatWeb').innerText = webCount;
                 if (document.getElementById('userStatWatching')) document.getElementById('userStatWatching').innerText = watchingCount;
@@ -4097,9 +4585,13 @@
         function renderUsersTablePage(page = 1) {
             _usersCurrentPage = page;
             const filterVal = (document.getElementById('usersFilterInput')?.value || '').toLowerCase().trim();
-            let filtered = _allUsers;
+            let filtered = _allUsers.slice();
             if (_userTypeFilter === 'watching') {
-                filtered = filtered.filter(u => u.is_watching);
+                filtered = filtered.filter(u => u.is_online && u.is_watching);
+            } else if (_userTypeFilter === 'online') {
+                filtered = filtered.filter(u => u.is_online);
+            } else if (_userTypeFilter === 'vip') {
+                filtered = filtered.filter(u => u.is_vip);
             } else if (_userTypeFilter !== 'all') {
                 filtered = filtered.filter(u => u.user_type === _userTypeFilter);
             }
@@ -4113,12 +4605,60 @@
                 filtered = filtered.filter(u => 
                     (u.device_model || '').toLowerCase().includes(filterVal) || 
                     (u.os_version || '').toLowerCase().includes(filterVal) || 
+                    (u.app_version || '').toLowerCase().includes(filterVal) || 
+                    (u.referral_code || '').toLowerCase().includes(filterVal) || 
                     (u.ip || '').includes(filterVal) ||
                     (u.country || '').toLowerCase().includes(filterVal) ||
                     (u.country_code || '').toLowerCase().includes(filterVal) ||
-                    (u.current_watching || '').toLowerCase().includes(filterVal)
+                    (u.current_watching || '').toLowerCase().includes(filterVal) ||
+                    (u.last_watched_title || '').toLowerCase().includes(filterVal)
                 );
             }
+
+            // Column sorting
+            const dir = _userSortDir === 'asc' ? 1 : -1;
+            filtered.sort((a, b) => {
+                let va, vb;
+                switch (_userSortCol) {
+                    case 'status':
+                        va = (a.is_online && a.is_watching) ? 2 : (a.is_online ? 1 : 0);
+                        vb = (b.is_online && b.is_watching) ? 2 : (b.is_online ? 1 : 0);
+                        if (va !== vb) return (va - vb) * dir;
+                        return ((a.last_seen || 0) - (b.last_seen || 0)) * dir;
+                    case 'device_model':
+                        va = (a.device_model || '').toLowerCase();
+                        vb = (b.device_model || '').toLowerCase();
+                        return va.localeCompare(vb) * dir;
+                    case 'app_version':
+                        va = (a.app_version || '').toLowerCase();
+                        vb = (b.app_version || '').toLowerCase();
+                        return va.localeCompare(vb) * dir;
+                    case 'vip':
+                        va = a.is_vip ? (100000 + (a.vip_days_left || 0)) : 0;
+                        vb = b.is_vip ? (100000 + (b.vip_days_left || 0)) : 0;
+                        return (va - vb) * dir;
+                    case 'ads_viewed':
+                        return ((a.ads_viewed || 0) - (b.ads_viewed || 0)) * dir;
+                    case 'ad_clicks':
+                        return ((a.ad_clicks || 0) - (b.ad_clicks || 0)) * dir;
+                    case 'country':
+                        va = (a.country || 'zzz').toLowerCase();
+                        vb = (b.country || 'zzz').toLowerCase();
+                        return va.localeCompare(vb) * dir;
+                    case 'activity':
+                        va = (a.current_watching || a.last_watched_title || '').toLowerCase();
+                        vb = (b.current_watching || b.last_watched_title || '').toLowerCase();
+                        return va.localeCompare(vb) * dir;
+                    case 'first_seen':
+                        return ((a.first_seen || 0) - (b.first_seen || 0)) * dir;
+                    case 'daily_active_seconds':
+                        return ((a.daily_active_seconds || 0) - (b.daily_active_seconds || 0)) * dir;
+                    case 'last_seen':
+                    default:
+                        return ((a.last_seen || 0) - (b.last_seen || 0)) * dir;
+                }
+            });
+
             document.getElementById('usersCountSub').innerText = `Total Recorded: ${_allUsers.length} (${filtered.length} in view) | Showing Page ${page}`;
             const totalPages = Math.max(1, Math.ceil(filtered.length / USERS_PAGE_SIZE));
             const startIdx = (page - 1) * USERS_PAGE_SIZE;
@@ -4126,24 +4666,56 @@
 
             const tbody = document.getElementById('usersTableBody');
             if (pageItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--text-muted);">No users found for this filter.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:20px; color:var(--text-muted);">No users found for this filter.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = pageItems.map((u, i) => {
-                const isWatching = u.is_watching;
-                const isOnline = u.is_online;
+                const isOnline = Boolean(u.is_online);
+                const isWatching = Boolean(isOnline && u.is_watching);
                 const statusBadge = isWatching 
                     ? `<span style="color:#00F0FF; font-weight:700;">▶ Watching</span>` 
                     : (isOnline ? `<span style="color:#10B981; font-weight:700;">● Online</span>` : `<span style="color:var(--text-muted);">Offline</span>`);
-                const watchTitle = u.current_watching ? `🎬 ${u.current_watching}` : `<span style="color:var(--text-muted);">Browsing</span>`;
+                const lastTitle = u.last_watched_title || '';
+                let watchTitle;
+                if (isWatching) {
+                    watchTitle = `<span style="color:#00F0FF; font-weight:600;">🎬 ${u.current_watching || 'Watching Video'}</span>`;
+                } else if (isOnline) {
+                    watchTitle = `<span style="color:#10B981;">Browsing</span>` + (lastTitle ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Last: ${lastTitle}</div>` : '');
+                } else {
+                    watchTitle = lastTitle ? `<span style="color:var(--text-muted);">Last: ${lastTitle}</span>` : `<span style="color:var(--text-muted);">–</span>`;
+                }
                 const firstSeen = u.first_seen ? new Date(u.first_seen * 1000).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'Asia/Dhaka' }) : '–';
                 const lastSeen = u.last_seen ? new Date(u.last_seen * 1000).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Dhaka' }) : '–';
-                const durMin = Math.round((u.daily_active_seconds || 0) / 60);
+                const durSec = u.daily_active_seconds || 0;
+                const durMin = Math.round(durSec / 60);
+                const watchDurLabel = durMin >= 60 ? `${Math.floor(durMin / 60)}h ${durMin % 60}m` : (durMin > 0 ? `${durMin}m` : (durSec > 0 ? `${durSec}s` : '0m'));
                 const isWeb = u.user_type === 'web';
                 const typeBadge = isWeb
                     ? `<span style="background:rgba(59,130,246,0.15); color:#60a5fa; font-size:10.5px; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:6px;">🌐 Web</span>`
                     : `<span style="background:rgba(16,185,129,0.15); color:#34d399; font-size:10.5px; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:6px;">📱 App</span>`;
+
+                const verBadge = `<span style="background:rgba(148,163,184,0.12); border:1px solid var(--border-subtle); color:#e2e8f0; font-size:11.5px; padding:2px 7px; border-radius:5px; font-weight:600; white-space:nowrap;">${u.app_version || (isWeb ? 'Web' : '–')}</span>`;
+
+                const escJs = s => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const vipCell = u.is_vip
+                    ? `<div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                           <span style="background:rgba(251,191,36,0.16); color:#fbbf24; border:1px solid rgba(251,191,36,0.35); font-size:11px; padding:2px 7px; border-radius:5px; font-weight:700; white-space:nowrap;">👑 VIP (${u.vip_days_left}d)</span>
+                           <div style="display:flex; align-items:center; gap:5px;">
+                               ${u.referral_code ? `<code style="font-size:10.5px; color:var(--text-muted);">${u.referral_code}</code>` : ''}
+                               <button type="button" onclick="revokeUserVip('${escJs(u.referral_code)}','${escJs(u.referral_device_id)}','${escJs(u.device_id)}','${escJs(u.device_model)}')" style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.4); border-radius:4px; padding:1px 6px; font-size:10.5px; font-weight:700; cursor:pointer;">Revoke</button>
+                           </div>
+                       </div>`
+                    : `<span style="color:var(--text-muted); font-size:12px;">Free</span>`;
+
+                const adsViewed = u.ads_viewed || 0;
+                const adClicks = u.ad_clicks || 0;
+                const adsSeenHtml = adsViewed > 0
+                    ? `<span style="color:#a78bfa; font-weight:700;">👁 ${adsViewed}</span>`
+                    : `<span style="color:var(--text-muted);">0</span>`;
+                const adClicksHtml = adClicks > 0
+                    ? `<span style="color:#f472b6; font-weight:700;">🖱 ${adClicks}</span>`
+                    : `<span style="color:var(--text-muted);">0</span>`;
 
                 const flag = getFlagEmoji(u.country_code);
                 const countryDisplay = (u.country && u.country !== 'Unknown')
@@ -4152,19 +4724,23 @@
 
                 return `
                     <tr>
-                        <td>${startIdx + i + 1}</td>
-                        <td>${statusBadge}</td>
-                        <td>
+                        <td style="padding:8px 6px;">${startIdx + i + 1}</td>
+                        <td style="padding:8px 6px; white-space:nowrap;">${statusBadge}</td>
+                        <td style="padding:8px 6px;">
                             <strong>${u.device_model || (isWeb ? 'Web Browser' : 'Android Device')}</strong> ${typeBadge}
                             <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
                                 ${u.os_version || (isWeb ? 'Web' : 'Android')} • IP: <code style="color:var(--accent-cyan); font-size:11px;">${u.ip || '–'}</code>
                             </div>
                         </td>
-                        <td>${countryDisplay}</td>
-                        <td>${watchTitle}</td>
-                        <td>${firstSeen}</td>
-                        <td>${lastSeen}</td>
-                        <td><span style="color:var(--accent-cyan); font-weight:700;">⏱️ ${durMin} mins</span></td>
+                        <td style="padding:8px 6px;">${verBadge}</td>
+                        <td style="padding:8px 6px;">${vipCell}</td>
+                        <td style="padding:8px 6px; white-space:nowrap;"><span style="color:var(--accent-cyan); font-weight:700;">⏱️ ${watchDurLabel}</span></td>
+                        <td style="padding:8px 6px; text-align:center;">${adsSeenHtml}</td>
+                        <td style="padding:8px 6px; text-align:center;">${adClicksHtml}</td>
+                        <td style="padding:8px 6px;">${watchTitle}</td>
+                        <td style="padding:8px 6px;">${countryDisplay}</td>
+                        <td style="padding:8px 6px; white-space:nowrap;">${firstSeen}</td>
+                        <td style="padding:8px 6px; white-space:nowrap;">${lastSeen}</td>
                     </tr>
                 `;
             }).join('');
@@ -4189,6 +4765,88 @@
                 showToast('Device data cleared!');
                 fetchAppUsersPage(1);
             } catch(e) {}
+        }
+
+        async function loadInstallHealth(runFcmCheck = false) {
+            const btn = document.getElementById('btnRunInstallHealth');
+            const box = document.getElementById('ihDetailsBox');
+            if (runFcmCheck && btn) {
+                btn.disabled = true;
+                btn.textContent = '⏳ Scanning Live Devices...';
+            }
+            try {
+                const res = await fetch(`/api/admin/install-health?check_fcm=${runFcmCheck ? 1 : 0}&hours=48`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const d = await res.json();
+                if (d.code !== 0) throw new Error(d.error || 'Failed');
+                if (d.checked_fcm) {
+                    document.getElementById('ihInstalledAll').textContent = `${d.installed_all} (${d.retention_all_pct}%)`;
+                    document.getElementById('ihUninstalledAll').textContent = `${d.uninstalled_all}`;
+                    document.getElementById('ihRecentRetention').textContent = `${d.recent_installed}/${d.recent_total} (${d.retention_recent_pct}%)`;
+                    document.getElementById('ihBgPings').textContent = `${d.active_app_24h} / ${d.bg_pings_24h}`;
+                    const recentUn = (d.uninstalled_devices || []).filter(x => x.is_recent);
+                    if (recentUn.length > 0) {
+                        const rows = recentUn.map(x => `<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:6px;background:rgba(255,77,109,0.14);color:#ff8fa3;border:1px solid rgba(255,77,109,0.3);">${escapeHtml(x.model)}</span>`).join('');
+                        box.innerHTML = `<div style="margin-bottom:4px;"><b>Last 48h Uninstalled Devices (${recentUn.length}):</b></div>${rows}`;
+                    } else {
+                        box.innerHTML = `<span style="color:#00F5D4;">All recent installs verified active!</span>`;
+                    }
+                } else {
+                    document.getElementById('ihInstalledAll').textContent = `${d.total_fcm_devices} reg`;
+                    document.getElementById('ihBgPings').textContent = `${d.active_app_24h} / ${d.bg_pings_24h}`;
+                }
+            } catch (e) {
+                if (box) box.textContent = 'Error checking live install health: ' + e.message;
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '🔍 Check Live Installed Devices';
+                }
+            }
+        }
+
+        async function loadCrashLogs() {
+            const tbody = document.getElementById('crashLogsTableBody');
+            const sub = document.getElementById('crashLogsSub');
+            if (!tbody) return;
+            try {
+                const res = await fetch('/api/admin/crash-logs?limit=50', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const d = await res.json();
+                const logs = d.logs || [];
+                if (sub) sub.textContent = `Crashes in last 24h: ${d.total_24h || 0} | Showing latest ${logs.length}`;
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:18px; color:var(--text-muted);">✅ No crashes recorded!</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = logs.map(l => `
+                    <tr>
+                        <td style="white-space:nowrap; font-size:11.5px;">${escapeHtml(l.time_bd || '')}</td>
+                        <td style="font-size:12px;"><b>${escapeHtml(l.device_model || 'Unknown')}</b><br><span style="color:var(--text-muted);font-size:11px;">${escapeHtml(l.os_version || '')}</span></td>
+                        <td style="font-size:11.5px;">${escapeHtml(l.app_version || '')}</td>
+                        <td style="font-size:11.5px; max-width:520px;">
+                            <div style="color:#ff6b81; font-weight:700;">${escapeHtml(l.exception_class || 'Crash')}: ${escapeHtml(l.message || '')}</div>
+                            <details style="margin-top:4px;">
+                                <summary style="cursor:pointer; color:#38BDF8; font-size:11px;">View Full Stack Trace</summary>
+                                <pre style="white-space:pre-wrap; word-break:break-all; max-height:220px; overflow:auto; background:#090d16; padding:8px; border-radius:6px; font-size:10.5px; color:#cbd5e1; margin-top:4px;">${escapeHtml(l.stack_trace || '')}</pre>
+                            </details>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#ff6b81;">Failed to load crash logs</td></tr>`;
+            }
+        }
+
+        async function clearCrashLogs() {
+            if (!confirm('Clear all recorded crash logs?')) return;
+            try {
+                await fetch('/api/admin/crash-logs/clear', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                showToast('Crash logs cleared!');
+                loadCrashLogs();
+            } catch (e) {}
         }
 
         // ── BANNERS TAB ──────────────────────────────────────────────────────
@@ -4658,18 +5316,323 @@
             } catch(e) {}
         }
 
+        let _pushSearchType = 'movie';
+        let _pushSearchResults = [];
+        let _pushSelectedItem = null;
+        let _pushAutoVariantIdx = 0;
+        let _pushSearchTimer = null;
+        let _pushPickerInited = false;
+
+        function _escPushHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        function initPushSearchPicker() {
+            if (!_pushPickerInited) {
+                _pushPickerInited = true;
+                runPushContentSearch();
+            }
+            const tEl = document.getElementById('pushTitle');
+            const bEl = document.getElementById('pushBody');
+            if (tEl && !tEl._previewBound) {
+                tEl._previewBound = true;
+                tEl.addEventListener('input', updatePushPreviewCard);
+            }
+            if (bEl && !bEl._previewBound) {
+                bEl._previewBound = true;
+                bEl.addEventListener('input', updatePushPreviewCard);
+            }
+        }
+
+        function switchPushSearchType(type) {
+            _pushSearchType = type;
+            const tabMap = { movie: 'pushTabMovie', tv: 'pushTabTv', sport: 'pushTabSport' };
+            Object.entries(tabMap).forEach(([k, id]) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                if (k === type) {
+                    btn.style.background = 'rgba(16,185,129,0.22)';
+                    btn.style.color = '#34d399';
+                    btn.style.borderColor = 'rgba(16,185,129,0.5)';
+                } else {
+                    btn.style.background = '';
+                    btn.style.color = '';
+                    btn.style.borderColor = '';
+                }
+            });
+            const inp = document.getElementById('pushSearchInput');
+            if (inp) {
+                if (type === 'movie') inp.placeholder = 'Search movie or series (e.g. Avengers Doomsday, Dark, Panchayat)...';
+                else if (type === 'tv') inp.placeholder = 'Search Live TV channel (e.g. Star Jalsha, Zee Bangla, T Sports, GTV)...';
+                else inp.placeholder = 'Search Live Sport match (e.g. Cricket, Football, India, IPL, Real Madrid)...';
+                inp.value = '';
+            }
+            runPushContentSearch();
+        }
+
+        function debouncedPushSearch() {
+            clearTimeout(_pushSearchTimer);
+            _pushSearchTimer = setTimeout(() => runPushContentSearch(), 320);
+        }
+
+        async function runPushContentSearch() {
+            const box = document.getElementById('pushSearchResults');
+            const q = (document.getElementById('pushSearchInput')?.value || '').trim();
+            if (!box) return;
+            box.innerHTML = `<div style="grid-column:1/-1; color:#94a3b8; font-size:12px; padding:10px;">⏳ Searching ${_pushSearchType === 'movie' ? 'Movies & Series' : (_pushSearchType === 'tv' ? 'Live TV Channels' : 'Live Sports Matches')}...</div>`;
+            try {
+                const res = await fetch(`/api/admin/push/search?type=${encodeURIComponent(_pushSearchType)}&q=${encodeURIComponent(q)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const d = await res.json();
+                _pushSearchResults = d.items || [];
+                if (!_pushSearchResults.length) {
+                    box.innerHTML = `<div style="grid-column:1/-1; color:#94a3b8; font-size:12px; padding:10px;">No results found for "${_escPushHtml(q)}". Try another keyword.</div>`;
+                    return;
+                }
+                box.innerHTML = _pushSearchResults.map((it, idx) => {
+                    let badgeHtml = '';
+                    let subText = '';
+                    if (it.type === 'movie') {
+                        const kind = it.subject_type === 2 ? 'TV Series' : 'Movie';
+                        badgeHtml = `<span style="background:rgba(56,189,248,0.18);color:#38bdf8;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">${kind}</span>` +
+                            (it.rating ? ` <span style="color:#fbbf24;font-size:10px;font-weight:700;">⭐ ${it.rating}</span>` : '') +
+                            (it.year ? ` <span style="color:#94a3b8;font-size:10px;">${_escPushHtml(it.year)}</span>` : '');
+                        subText = it.genre || it.detail_path || '';
+                    } else if (it.type === 'live_tv') {
+                        badgeHtml = `<span style="background:rgba(239,68,68,0.2);color:#f87171;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">🔴 LIVE TV</span> <span style="color:#94a3b8;font-size:10px;">${_escPushHtml(it.category || '')}</span>`;
+                        subText = 'Tap to auto-fill & write push';
+                    } else {
+                        const isLive = it.status === 'LIVE';
+                        badgeHtml = isLive
+                            ? `<span style="background:rgba(239,68,68,0.22);color:#f87171;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">🔴 LIVE NOW</span>`
+                            : `<span style="background:rgba(245,158,11,0.2);color:#fbbf24;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">⏰ UPCOMING</span>`;
+                        badgeHtml += ` <span style="color:#94a3b8;font-size:10px;">${_escPushHtml(it.category || 'Sports')}</span>`;
+                        subText = it.tournament || it.start_time || '';
+                    }
+                    const thumb = it.poster
+                        ? `<img src="${_escPushHtml(it.poster)}" onerror="this.style.display='none'" style="width:42px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0;background:#0f172a;">`
+                        : `<div style="width:42px;height:56px;border-radius:6px;flex-shrink:0;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:18px;">${it.type === 'movie' ? '🎬' : (it.type === 'live_tv' ? '📺' : '🏏')}</div>`;
+                    return `
+                        <div onclick="selectPushSearchResult(${idx})" style="display:flex; gap:10px; align-items:center; padding:8px; background:rgba(30,41,59,0.75); border:1px solid rgba(148,163,184,0.16); border-radius:8px; cursor:pointer; transition:border-color 0.15s;" onmouseover="this.style.borderColor='#10b981'" onmouseout="this.style.borderColor='rgba(148,163,184,0.16)'">
+                            ${thumb}
+                            <div style="min-width:0; flex:1;">
+                                <div style="font-size:12.5px; font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${_escPushHtml(it.title)}">${_escPushHtml(it.title)}</div>
+                                <div style="margin-top:3px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">${badgeHtml}</div>
+                                <div style="font-size:10.5px; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${_escPushHtml(subText)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                box.innerHTML = `<div style="grid-column:1/-1; color:#f87171; font-size:12px; padding:10px;">Search failed: ${_escPushHtml(err.message || err)}</div>`;
+            }
+        }
+
+        function _buildAutoPushCopy(item, lang, variantIdx) {
+            if (!item) return { title: '', body: '' };
+            const t = item.title || 'NXLY Stream';
+            const yr = item.year ? ` (${item.year})` : '';
+            const rt = item.rating ? `⭐ ${item.rating}` : 'HD';
+            const isBn = lang !== 'en';
+
+            if (item.type === 'movie') {
+                const isSeries = item.subject_type === 2;
+                const bnTemplates = isSeries ? [
+                    { title: `🔥 এখনই দেখুন: ${t}${yr} — সব এপিসোড রেডি!`, body: `${rt} রেটেড জনপ্রিয় সিরিজটি ফুল HD কোয়ালিটিতে ফ্রি দেখুন NXLY Stream অ্যাপে। ট্যাপ করে দেখা শুরু করুন 👇` },
+                    { title: `🎬 নতুন সিরিজ আপডেট: ${t} 🔥`, body: `বাফারিং ছাড়াই 360p থেকে 1080p HD-তে এখনই উপভোগ করুন ${t}! ডাইরেক্ট প্লে করতে ট্যাপ করুন 🍿` },
+                    { title: `⚡ ট্রেন্ডিং সিরিজ: ${t} এখন লাইভ!`, body: `সবচেয়ে জনপ্রিয় সিরিজ ${t} এখন একদম ফ্রিতে NXLY Stream-এ! মিস করবেন না, এখনই ওপেন করুন 👇` }
+                ] : [
+                    { title: `🎬 এখনই দেখুন: ${t}${yr} ফুল HD! 🔥`, body: `${t} এখন ফুল HD (360p–1080p) কোয়ালিটিতে একদম ফ্রিতে NXLY Stream অ্যাপে! ট্যাপ করে এখনই প্লে করুন 👇` },
+                    { title: `🔥 নতুন মুভি চলে এসেছে: ${t}!`, body: `${rt} রেটেড সুপারহিট মুভি ${t} কোনো সাবস্ক্রিপশন ছাড়াই ফ্রিতে দেখুন ও ডাউনলোড করুন NXLY Stream-এ 🍿` },
+                    { title: `🍿 আজকের সেরা মুভি: ${t}${yr} ✨`, body: `বিনোদনের সেরা অভিজ্ঞতা! এক ক্লিকেই ${t} ফুল মুভি দেখুন NXLY Stream অ্যাপে 👇` }
+                ];
+                const enTemplates = isSeries ? [
+                    { title: `🔥 Now Streaming: ${t}${yr} — All Episodes!`, body: `Watch ${t} (${rt}) in Full HD free on NXLY Stream App. Tap to start watching now! 👇` },
+                    { title: `🎬 Trending Series: ${t} is Live!`, body: `Stream every episode of ${t} smoothly in 360p–1080p HD for free on NXLY Stream 🍿` }
+                ] : [
+                    { title: `🎬 Watch Now: ${t}${yr} in Full HD! 🔥`, body: `${t} (${rt}) is now ready to stream & download free on NXLY Stream App. Tap to play! 👇` },
+                    { title: `🍿 New Movie Alert: ${t} is Here!`, body: `Enjoy ${t} in crystal clear HD with zero subscription on NXLY Stream. Open now! ⚡` }
+                ];
+                const arr = isBn ? bnTemplates : enTemplates;
+                return arr[variantIdx % arr.length];
+            }
+
+            if (item.type === 'live_tv') {
+                const bnTemplates = [
+                    { title: `📺 LIVE চলছে: ${t}! 🔥`, body: `বাফারিং ছাড়া একদম ফ্রিতে ${t} লাইভ টিভি দেখুন NXLY Stream অ্যাপে — এখনই ট্যাপ করে দেখুন 📡` },
+                    { title: `🔴 এখন লাইভ: ${t} HD চ্যানেল!`, body: `আপনার প্রিয় চ্যানেল ${t} এখন সরাসরি চলছে NXLY Stream-এ! মোবাইল ও টিভিতে ফ্রি উপভোগ করুন 👇` },
+                    { title: `⚡ ফ্রি লাইভ টিভি: ${t} এখনই দেখুন!`, body: `যেকোনো জায়গা থেকে একদম ফ্রি HD কোয়ালিটিতে ${t} লাইভ দেখুন NXLY Stream অ্যাপে 📺` }
+                ];
+                const enTemplates = [
+                    { title: `📺 Watch LIVE Now: ${t}! 🔥`, body: `Stream ${t} live in smooth HD for free on NXLY Stream App. Tap to tune in now! 📡` },
+                    { title: `🔴 On Air Now: ${t} Live TV!`, body: `Enjoy ${t} buffer-free on mobile & Android TV — tap to watch free on NXLY Stream 👇` }
+                ];
+                const arr = isBn ? bnTemplates : enTemplates;
+                return arr[variantIdx % arr.length];
+            }
+
+            // Live Sport Match
+            const isLive = item.status === 'LIVE';
+            const cat = (item.category || '').toLowerCase();
+            const emoji = cat.includes('foot') || cat.includes('soc') ? '⚽' : (cat.includes('cri') ? '🏏' : '🏆');
+            const tourney = item.tournament ? ` (${item.tournament})` : '';
+            const bnTemplates = isLive ? [
+                { title: `🔴 LIVE ম্যাচ চলছে: ${t}! ${emoji}`, body: `${t}${tourney} সরাসরি HD-তে একদম ফ্রিতে দেখুন NXLY Stream অ্যাপে! মিস করবেন না, এখনই জয়েন করুন 👇` },
+                { title: `${emoji} এখনই দেখুন LIVE: ${t} 🔥`, body: `রোমাঞ্চকর ম্যাচ ${t} এখন সরাসরি সম্প্রচার হচ্ছে NXLY Stream-এ! ফ্রি HD স্ট্রিম দেখতে ট্যাপ করুন 📺` },
+                { title: `⚡ লাইভ খেলা চলছে: ${t}!`, body: `বাফারিং ছাড়া ফ্রি HD কোয়ালিটিতে ${t}${tourney} লাইভ উপভোগ করুন — এখনই ওপেন করুন 👇` }
+            ] : [
+                { title: `⏰ আজকের বড় ম্যাচ: ${t}! ${emoji}`, body: `${t}${tourney} লাইভ খেলা ফ্রি HD-তে দেখতে তৈরি থাকুন NXLY Stream অ্যাপে! এখনই ওপেন করুন 🔥` },
+                { title: `${emoji} মিস করবেন না: ${t} লাইভ আসছে!`, body: `সরাসরি ফ্রি HD-তে ${t}${tourney} দেখুন শুধু NXLY Stream অ্যাপে 👇` }
+            ];
+            const enTemplates = isLive ? [
+                { title: `🔴 LIVE NOW: ${t}! ${emoji}`, body: `Watch ${t}${tourney} live in HD for free on NXLY Stream App! Tap to join the action now 👇` },
+                { title: `${emoji} Live Match Alert: ${t} 🔥`, body: `Don't miss ${t} streaming live & buffer-free right now on NXLY Stream! 📺` }
+            ] : [
+                { title: `⏰ Upcoming Big Match: ${t}! ${emoji}`, body: `Get ready to stream ${t}${tourney} live in HD for free on NXLY Stream App! 🔥` }
+            ];
+            const arr = isBn ? bnTemplates : enTemplates;
+            return arr[variantIdx % arr.length];
+        }
+
+        function selectPushSearchResult(idx) {
+            const item = _pushSearchResults[idx];
+            if (!item) return;
+            _pushSelectedItem = item;
+            _pushAutoVariantIdx = 0;
+
+            const actionSel = document.getElementById('pushActionType');
+            const subIdInp = document.getElementById('pushSubjectId');
+            const dpathInp = document.getElementById('pushDetailPath');
+            const stypeInp = document.getElementById('pushSubjectType');
+            const streamInp = document.getElementById('pushStreamUrl');
+            const nameInp = document.getElementById('pushTargetName');
+            const imgInp = document.getElementById('pushImage');
+
+            if (item.type === 'movie') {
+                if (actionSel) actionSel.value = 'movie';
+                if (subIdInp) subIdInp.value = item.subject_id || '';
+                if (dpathInp) dpathInp.value = item.detail_path || '';
+                if (stypeInp) stypeInp.value = String(item.subject_type || 1);
+                if (streamInp) streamInp.value = '';
+                if (nameInp) nameInp.value = item.title || '';
+            } else if (item.type === 'live_tv') {
+                if (actionSel) actionSel.value = 'live_tv';
+                if (subIdInp) subIdInp.value = item.target_id || '';
+                if (dpathInp) dpathInp.value = '';
+                if (stypeInp) stypeInp.value = '0';
+                if (streamInp) streamInp.value = item.stream_url || '';
+                if (nameInp) nameInp.value = item.title || '';
+            } else {
+                if (actionSel) actionSel.value = 'live_sport';
+                if (subIdInp) subIdInp.value = item.target_id || '';
+                if (dpathInp) dpathInp.value = '';
+                if (stypeInp) stypeInp.value = '0';
+                if (streamInp) streamInp.value = item.stream_url || '';
+                if (nameInp) nameInp.value = item.title || '';
+            }
+            if (imgInp) imgInp.value = item.poster || '';
+
+            handlePushActionChange();
+            regenerateAutoPushCopy(false);
+
+            const banner = document.getElementById('pushSelectedBanner');
+            const thumb = document.getElementById('pushSelectedThumb');
+            const sTitle = document.getElementById('pushSelectedTitle');
+            const sMeta = document.getElementById('pushSelectedMeta');
+            if (banner) {
+                banner.style.display = 'flex';
+                if (thumb) {
+                    if (item.poster) { thumb.src = item.poster; thumb.style.display = 'block'; }
+                    else { thumb.style.display = 'none'; }
+                }
+                if (sTitle) sTitle.textContent = `✅ Selected: ${item.title}`;
+                if (sMeta) {
+                    if (item.type === 'movie') {
+                        sMeta.textContent = `Deep-Link Ready → ${item.subject_type === 2 ? 'TV Series' : 'Movie'} | ID: ${item.subject_id} | Path: ${item.detail_path}`;
+                    } else if (item.type === 'live_tv') {
+                        sMeta.textContent = `Live TV Selected → ${item.category || 'Live TV'} | Channel: ${item.title}`;
+                    } else {
+                        sMeta.textContent = `Live Sport Selected → ${item.status || 'LIVE'} | ${item.tournament || item.category || 'Sports'}`;
+                    }
+                }
+            }
+            showToast(`Auto-filled deep-link & notification for "${item.title}"!`);
+        }
+
+        function regenerateAutoPushCopy(cycle = false) {
+            if (cycle) _pushAutoVariantIdx += 1;
+            const lang = document.getElementById('pushAutoLang')?.value || 'bn';
+            const titleInput = document.getElementById('pushTitle');
+            const bodyInput = document.getElementById('pushBody');
+            if (_pushSelectedItem) {
+                const copy = _buildAutoPushCopy(_pushSelectedItem, lang, _pushAutoVariantIdx);
+                if (titleInput) titleInput.value = copy.title;
+                if (bodyInput) bodyInput.value = copy.body;
+            } else {
+                const act = document.getElementById('pushActionType')?.value || 'movie';
+                if (act === 'share') {
+                    if (titleInput) titleInput.value = lang === 'en' ? '🎁 Share NXLY Stream & Unlock Free VIP!' : '🎁 বন্ধুদের সাথে শেয়ার করুন ও ৩ দিনের ফ্রি VIP নিন!';
+                    if (bodyInput) bodyInput.value = lang === 'en' ? 'Invite your friends to NXLY Stream and enjoy ad-free HD movies, live sports & TV!' : 'NXLY Stream অ্যাপটি বন্ধুদের সাথে শেয়ার করে আনলক করুন অ্যাড-ফ্রি HD মুভি, লাইভ ক্রিকেট ও টিভি!';
+                }
+            }
+            updatePushPreviewCard();
+        }
+
+        function clearPushSelection() {
+            _pushSelectedItem = null;
+            const banner = document.getElementById('pushSelectedBanner');
+            if (banner) banner.style.display = 'none';
+            ['pushSubjectId', 'pushDetailPath', 'pushStreamUrl', 'pushTargetName', 'pushImage', 'pushTitle', 'pushBody'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            updatePushPreviewCard();
+        }
+
+        function updatePushImagePreview() {
+            updatePushPreviewCard();
+        }
+
+        function updatePushPreviewCard() {
+            const card = document.getElementById('pushPreviewCard');
+            const t = (document.getElementById('pushTitle')?.value || '').trim();
+            const b = (document.getElementById('pushBody')?.value || '').trim();
+            const img = (document.getElementById('pushImage')?.value || '').trim();
+            if (!card) return;
+            if (!t && !b) {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'block';
+            document.getElementById('pushPrevTitle').textContent = t || 'Notification Title';
+            document.getElementById('pushPrevBody').textContent = b || 'Notification message body...';
+            const imgEl = document.getElementById('pushPrevImg');
+            if (imgEl) {
+                if (img) { imgEl.src = img; imgEl.style.display = 'block'; }
+                else { imgEl.style.display = 'none'; }
+            }
+        }
+
         function handlePushActionChange() {
             const act = document.getElementById('pushActionType')?.value;
             const subGrp = document.getElementById('pushSubjectGroup');
+            const subLbl = document.getElementById('pushSubjectLabel');
             const titleInput = document.getElementById('pushTitle');
             const bodyInput = document.getElementById('pushBody');
             if (act === 'share') {
                 if (subGrp) subGrp.style.display = 'none';
-                if (!titleInput.value) titleInput.value = '🎁 বন্ধুদের সাথে শেয়ার করুন ও আনলিমিটেড মুভি উপভোগ করুন!';
+                if (!titleInput.value) titleInput.value = '🎁 বন্ধুদের সাথে শেয়ার করুন ও ৩ দিনের ফ্রি VIP নিন!';
                 if (!bodyInput.value) bodyInput.value = 'NXLY Stream অ্যাপটি এখনই বন্ধুদের সাথে শেয়ার করুন এবং সব প্রিমিয়াম কনটেন্ট ফ্রিতে দেখুন!';
             } else {
                 if (subGrp) subGrp.style.display = 'block';
+                if (subLbl) {
+                    subLbl.textContent = act === 'movie'
+                        ? 'Target Deep-Link Subject ID (Auto-filled)'
+                        : (act === 'live_tv' ? 'Target Live TV Channel ID (Auto-filled)' : 'Target Live Sport Match ID (Auto-filled)');
+                }
             }
+            updatePushPreviewCard();
         }
 
         async function handleSendPushNotification(e) {
@@ -4684,6 +5647,10 @@
                     body: document.getElementById('pushBody').value.trim(),
                     action: actionType,
                     subject_id: actionType === 'share' ? 'share' : document.getElementById('pushSubjectId').value.trim(),
+                    detail_path: actionType === 'movie' ? (document.getElementById('pushDetailPath')?.value || '').trim() : '',
+                    subject_type: parseInt(document.getElementById('pushSubjectType')?.value || '1', 10) || 1,
+                    stream_url: (document.getElementById('pushStreamUrl')?.value || '').trim(),
+                    target_name: (document.getElementById('pushTargetName')?.value || '').trim(),
                     image: (document.getElementById('pushImage')?.value || '').trim()
                 };
                 const res = await fetch('/api/admin/push/send', {
@@ -4696,9 +5663,7 @@
                     throw new Error(d.detail || d.message || `Server returned status ${res.status}`);
                 }
                 showToast(d.message || `Push broadcast sent to ${d.sent_count || 0} device(s)!`);
-                document.getElementById('pushTitle').value = '';
-                document.getElementById('pushBody').value = '';
-                if (document.getElementById('pushImage')) document.getElementById('pushImage').value = '';
+                clearPushSelection();
                 fetchPushStats();
             } catch(err) {
                 alert('Broadcast error: ' + (err.message || err));

@@ -64,6 +64,10 @@ interface ApiService {
     @POST("api/app/heartbeat")
     suspend fun sendHeartbeat(@Body payload: Map<String, String>): Response<Map<String, Any>>
 
+    // Silent Live Install Verification Ping
+    @POST("api/app/install-ping")
+    suspend fun sendInstallPing(@Body payload: Map<String, String>): Response<Map<String, Any>>
+
     // FCM Push Notification Token Registration
     @POST("api/fcm/register")
     suspend fun registerFcmToken(@Body payload: Map<String, String>): Response<Map<String, Any>>

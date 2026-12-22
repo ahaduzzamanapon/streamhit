@@ -28,11 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.streamhit.app.ui.theme.AccentEmerald
-import com.streamhit.app.ui.theme.BgCard
-import com.streamhit.app.ui.theme.BgSurface
-import com.streamhit.app.ui.theme.TextMuted
-import com.streamhit.app.ui.theme.TextSecondary
+import com.streamhit.app.ui.theme.*
 import com.streamhit.app.util.ReferralManager
 
 @Composable
@@ -70,14 +66,15 @@ fun ReferralFirstLaunchDialog(
         },
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false)
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = BgSurface,
-            border = BorderStroke(1.2.dp, Brush.linearGradient(listOf(Color(0xFFFFD700), Color(0xFF00F5D4)))),
-            shadowElevation = 20.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(26.dp),
+                    accentStart = AccentGold,
+                    accentEnd = AccentEmerald
+                )
         ) {
             Column(
                 modifier = Modifier

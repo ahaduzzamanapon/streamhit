@@ -5,11 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.MotionEvent
 import android.view.ViewGroup
-import android.webkit.JavascriptInterface
+import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -21,29 +19,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.streamhit.app.ui.theme.BgDark
-import com.streamhit.app.ui.theme.StreamfitTheme
+import com.streamhit.app.ui.components.HUMAN_VERIFICATION_STATE_JS
+import com.streamhit.app.ui.theme.*
 import com.streamhit.app.util.SponsorAdManager
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 class SponsorWebViewActivity : ComponentActivity() {
 
     private var webView: WebView? = null
     private var hasClickedState = false
     private var isCompletedState = false
+    private var isHumanVerificationState = false
     private var remainingSecondsState = 30
     private var durationClickedState = 10
 
@@ -58,10 +63,16 @@ class SponsorWebViewActivity : ComponentActivity() {
         durationClickedState = durationClicked
         remainingSecondsState = durationNoClick
 
-        // Strict back press handler: back is blocked until click+10s or 30s timeout finishes
+        // Strict back press handler: back is blocked during human verification AND until countdown finishes
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (isCompletedState) {
+                if (isHumanVerificationState) {
+                    Toast.makeText(
+                        this@SponsorWebViewActivity,
+                        "⚠️ Please complete human verification below first!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else if (isCompletedState) {
                     finish()
                 } else if (!hasClickedState) {
                     Toast.makeText(
@@ -85,10 +96,11 @@ class SponsorWebViewActivity : ComponentActivity() {
                     targetUrl = targetUrl,
                     durationClicked = durationClicked,
                     durationNoClick = durationNoClick,
-                    onStatusUpdate = { clicked, remaining, complete ->
+                    onStatusUpdate = { clicked, remaining, complete, verifying ->
                         hasClickedState = clicked
                         remainingSecondsState = remaining
                         isCompletedState = complete
+                        isHumanVerificationState = verifying
                     },
                     onTimerFinished = { wasClicked ->
                         if (!isDownloadAd) {
@@ -117,9 +129,12 @@ class SponsorWebViewActivity : ComponentActivity() {
 
     override fun onDestroy() {
         try {
+            // Persist advertiser attribution & retargeting cookies before WebView teardown
+            CookieManager.getInstance().flush()
+        } catch (_: Throwable) {}
+        try {
             webView?.apply {
                 stopLoading()
-                clearHistory()
                 removeAllViews()
                 destroy()
             }
@@ -129,25 +144,13 @@ class SponsorWebViewActivity : ComponentActivity() {
     }
 }
 
-// Javascript bridge for multi-layer web click detection
-class WebClickBridge(private val onUserClick: () -> Unit) {
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    @JavascriptInterface
-    fun onAdClicked() {
-        mainHandler.post {
-            onUserClick()
-        }
-    }
-}
-
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun SponsorWebScreen(
     targetUrl: String,
     durationClicked: Int = 10,
     durationNoClick: Int = 30,
-    onStatusUpdate: (Boolean, Int, Boolean) -> Unit,
+    onStatusUpdate: (Boolean, Int, Boolean, Boolean) -> Unit,
     onTimerFinished: (Boolean) -> Unit,
     onBindWebView: (WebView) -> Unit
 ) {
@@ -155,14 +158,99 @@ fun SponsorWebScreen(
     var secondsRemaining by remember { mutableIntStateOf(durationNoClick) }
     var isComplete by remember { mutableStateOf(false) }
 
+    // Human verification gate states (pauses countdown & blocks return until user verifies)
+    var activeWebView by remember { mutableStateOf<WebView?>(null) }
+    var isHumanVerificationActive by remember { mutableStateOf(false) }
+    var isVerifyingProgress by remember { mutableStateOf(false) }
+    var verifyingStartMs by remember { mutableLongStateOf(0L) }
+    var consecutiveClearChecks by remember { mutableIntStateOf(0) }
+    var verificationCooldownUntilMs by remember { mutableLongStateOf(0L) }
+
     // Report status to Activity for back press handling
-    LaunchedEffect(hasClicked, secondsRemaining, isComplete) {
-        onStatusUpdate(hasClicked, secondsRemaining, isComplete)
+    LaunchedEffect(hasClicked, secondsRemaining, isComplete, isHumanVerificationActive) {
+        onStatusUpdate(hasClicked, secondsRemaining, isComplete, isHumanVerificationActive)
     }
 
-    // Function called whenever user clicks on ad
+    fun finishVerificationAndReloadAd() {
+        isHumanVerificationActive = false
+        isVerifyingProgress = false
+        verifyingStartMs = 0L
+        consecutiveClearChecks = 0
+        // Reset click flag so tapping the Verify checkbox doesn't count as an ad click
+        hasClicked = false
+        // Ensure enough time remains to actually display the reloaded ad before returning
+        if (secondsRemaining < durationClicked) {
+            secondsRemaining = durationClicked
+        }
+        verificationCooldownUntilMs = System.currentTimeMillis() + 2500L
+
+        // Reload sponsor URL cleanly so AdEx doesn't stay stuck and the real ad loads
+        activeWebView?.let { wv ->
+            try {
+                wv.stopLoading()
+                wv.loadUrl(targetUrl)
+            } catch (_: Throwable) {}
+        }
+    }
+
+    fun handleVerificationState(state: String) {
+        val now = System.currentTimeMillis()
+        if (now < verificationCooldownUntilMs || isComplete) return
+
+        when (state) {
+            "CHALLENGE" -> {
+                consecutiveClearChecks = 0
+                isVerifyingProgress = false
+                verifyingStartMs = 0L
+                isHumanVerificationActive = true
+            }
+            "VERIFYING" -> {
+                consecutiveClearChecks = 0
+                isHumanVerificationActive = true
+                if (!isVerifyingProgress) {
+                    isVerifyingProgress = true
+                    verifyingStartMs = now
+                } else if (verifyingStartMs > 0L && (now - verifyingStartMs) >= 3500L) {
+                    // User completed Verify & AdEx finished/stalled on "✓ Verifying" -> reload real ad & resume timer
+                    finishVerificationAndReloadAd()
+                }
+            }
+            "VERIFIED" -> {
+                consecutiveClearChecks = 0
+                if (isHumanVerificationActive) {
+                    if (!isVerifyingProgress) {
+                        isVerifyingProgress = true
+                        verifyingStartMs = now
+                    } else if (verifyingStartMs > 0L && (now - verifyingStartMs) >= 1200L) {
+                        finishVerificationAndReloadAd()
+                    }
+                }
+            }
+            else -> {
+                if (isHumanVerificationActive) {
+                    consecutiveClearChecks++
+                    if (consecutiveClearChecks >= 2) {
+                        finishVerificationAndReloadAd()
+                    }
+                }
+            }
+        }
+    }
+
+    fun inspectWebViewForVerification(wv: WebView?) {
+        if (wv == null || isComplete) return
+        if (System.currentTimeMillis() < verificationCooldownUntilMs) return
+        try {
+            wv.evaluateJavascript(HUMAN_VERIFICATION_STATE_JS) { rawResult ->
+                val state = rawResult?.trim()?.replace("\"", "") ?: "0"
+                handleVerificationState(state)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    // Function called whenever user clicks on a real ad (ignored while human verification is active)
     val registerClick: () -> Unit = {
-        if (!hasClicked && !isComplete) {
+        if (!isHumanVerificationActive && !hasClicked && !isComplete) {
             hasClicked = true
             // If user clicked, switch timer to durationClicked (e.g. 10s)
             if (secondsRemaining > durationClicked) {
@@ -171,10 +259,13 @@ fun SponsorWebScreen(
         }
     }
 
-    // Countdown timer loop
+    // Countdown timer loop — COMPLETELY PAUSED while human verification is required!
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000L)
+            if (isHumanVerificationActive) {
+                continue
+            }
             if (secondsRemaining > 1) {
                 secondsRemaining--
             } else {
@@ -184,6 +275,15 @@ fun SponsorWebScreen(
                 onTimerFinished(hasClicked)
                 break
             }
+        }
+    }
+
+    // Periodically inspect visible WebView DOM every 800ms for human verification arrival & completion
+    LaunchedEffect(activeWebView) {
+        val wv = activeWebView ?: return@LaunchedEffect
+        while (!isComplete) {
+            delay(800L)
+            inspectWebViewForVerification(wv)
         }
     }
 
@@ -199,89 +299,212 @@ fun SponsorWebScreen(
         label = "glowAlpha"
     )
 
+    val alertRed = Color(0xFFFF1E3C)
+    val alertRedDark = Color(0xFFB80024)
+    val alertYellow = Color(0xFFFFE600)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(BgDark)
     ) {
-        // Floating cyber top status bar
-        Surface(
-            color = Color(0xFF0F1728),
-            shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
+        if (isHumanVerificationActive) {
+            // High-impact Bold RED Top Banner when human verification is active
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(Brush.horizontalGradient(listOf(alertRed, alertRedDark)))
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = if (hasClicked) "⚡" else "💖",
-                        fontSize = 18.sp
+                        text = if (isVerifyingProgress) "VERIFYING... RELOADING AD" else "HUMAN VERIFICATION REQUIRED",
+                        color = Color.White,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp,
+                        modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFF5A0010),
+                        border = BorderStroke(1.5.dp, alertYellow)
+                    ) {
                         Text(
-                            text = "NXLY Stream • Sponsor Center",
-                            color = Color.White,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold
+                            text = if (isVerifyingProgress) "WAIT..." else "PAUSED",
+                            color = alertYellow,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.6.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (isVerifyingProgress) {
+                        "Verification detected! Reloading sponsor ad automatically..."
+                    } else {
+                        "Timer is paused! Please complete the human verification below so the ad can load and unlock your video."
+                    },
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 17.sp,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!isVerifyingProgress) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color(0xFF5A0010),
+                        border = BorderStroke(1.5.dp, alertYellow)
+                    ) {
+                        Text(
+                            text = "↓  TAP VERIFY IN THE BOX BELOW  ↓",
+                            color = alertYellow,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.6.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(alertYellow)
+            )
+        } else {
+            // Frosted Glassmorphism Sponsor Header with Smooth Countdown Progress Bar
+            val totalSecs = (if (hasClicked) durationClicked else durationNoClick).coerceAtLeast(1)
+            val progressFrac by animateFloatAsState(
+                targetValue = (1f - (secondsRemaining.toFloat() / totalSecs.toFloat())).coerceIn(0f, 1f),
+                animationSpec = tween(450, easing = FastOutSlowInEasing),
+                label = "sponsorProgress"
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassHeaderBar(accentColor = if (hasClicked || isComplete) AccentEmerald else AccentPink)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        if (hasClicked || isComplete) listOf(AccentEmerald.copy(alpha = 0.25f), AccentCyan.copy(alpha = 0.15f))
+                                        else listOf(AccentPink.copy(alpha = 0.28f), AccentGold.copy(alpha = 0.14f))
+                                    )
+                                )
+                                .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (hasClicked) "⚡" else "💖",
+                                fontSize = 16.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "NXLY Stream • Sponsor Center",
+                                color = Color.White,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = when {
+                                    isComplete -> "Unlocked! Returning to stream..."
+                                    hasClicked -> "✅ Offer opened! Finishing in ${secondsRemaining}s..."
+                                    else -> "💡 Tap any offer below to unlock in ${durationClicked}s"
+                                },
+                                color = when {
+                                    isComplete || hasClicked -> AccentEmerald
+                                    else -> TextSecondary
+                                },
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    // Glowing frosted countdown timer capsule
+                    val badgeColor = when {
+                        isComplete || hasClicked -> AccentEmerald
+                        else -> AccentPink
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .border(
+                                1.1.dp,
+                                badgeColor.copy(alpha = glowAlpha),
+                                RoundedCornerShape(50)
+                            )
+                            .background(
+                                badgeColor.copy(alpha = 0.18f),
+                                RoundedCornerShape(50)
+                            )
+                            .padding(horizontal = 13.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = when {
-                                isComplete -> "Completed successfully! Returning..."
-                                hasClicked -> "✅ Click detected! Please wait ${secondsRemaining}s..."
-                                else -> "💡 Click any ad to finish in ${durationClicked}s"
+                                isComplete -> "✅ Done!"
+                                hasClicked -> "⚡ ${secondsRemaining}s"
+                                else -> "⏳ ${secondsRemaining}s"
                             },
-                            color = when {
-                                isComplete || hasClicked -> Color(0xFF00F5D4)
-                                else -> Color(0xFFA0AEC0)
-                            },
-                            fontSize = 11.sp
+                            color = badgeColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black
                         )
                     }
                 }
 
-                // Glowing countdown timer badge
-                val badgeColor = when {
-                    isComplete -> Color(0xFF00F5D4)
-                    hasClicked -> Color(0xFF00F5D4)
-                    else -> Color(0xFFFF2A54)
-                }
-
+                // Thin glowing progress track
                 Box(
                     modifier = Modifier
-                        .border(
-                            1.dp,
-                            badgeColor.copy(alpha = glowAlpha),
-                            RoundedCornerShape(20.dp)
-                        )
-                        .background(
-                            badgeColor.copy(alpha = 0.15f),
-                            RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .background(Color.White.copy(alpha = 0.08f))
                 ) {
-                    Text(
-                        text = when {
-                            isComplete -> "✅ Done!"
-                            hasClicked -> "⚡ ${secondsRemaining}s"
-                            else -> "⏳ ${secondsRemaining}s"
-                        },
-                        color = badgeColor,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(fraction = progressFrac)
+                            .background(
+                                Brush.horizontalGradient(
+                                    if (hasClicked || isComplete) listOf(AccentEmerald, AccentCyan)
+                                    else listOf(AccentPink, AccentGold)
+                                )
+                            )
                     )
                 }
             }
         }
 
-        // WebView with multi-layered Click Detector (crash-hardened)
+        // High-CPM Native WebView: Genuine UA, 1st+3rd-party Cookies, Rich Video Ads, Native Tap Detection & Clean Offer Window Routing
         AndroidView(
             factory = { context ->
                 try {
@@ -290,43 +513,55 @@ fun SponsorWebScreen(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
+
+                    // Enable 1st & 3rd party cookies for RTB bidding & offer conversion attribution (critical for High CPM)
+                    try {
+                        val cm = CookieManager.getInstance()
+                        cm.setAcceptCookie(true)
+                        cm.setAcceptThirdPartyCookies(this, true)
+                    } catch (_: Throwable) {}
+
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
-                        databaseEnabled = true
+                        loadsImagesAutomatically = true
                         useWideViewPort = true
                         loadWithOverviewMode = true
                         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                        userAgentString = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                        mediaPlaybackRequiresUserGesture = false
+                        cacheMode = WebSettings.LOAD_DEFAULT
+                        setSupportMultipleWindows(true)
+                        javaScriptCanOpenWindowsAutomatically = true
+                        // Do NOT hardcode fake Chrome/124 UA — genuine native WebView UA matches real TLS/Client Hints!
                     }
 
-                    // 1. JavaScript click listener bridge
-                    addJavascriptInterface(WebClickBridge { registerClick() }, "AndroidBridge")
-
-                    val injectScript = """
-                        (function() {
-                            if (window.__clickDetectorAttached) return;
-                            window.__clickDetectorAttached = true;
-                            function report() {
-                                try {
-                                    if (window.AndroidBridge && window.AndroidBridge.onAdClicked) {
-                                        window.AndroidBridge.onAdClicked();
-                                    }
-                                } catch(e){}
+                    // Native touch tap detector (no suspicious window.AndroidBridge JS injection into ad DOM!)
+                    var downX = 0f
+                    var downY = 0f
+                    var downTime = 0L
+                    setOnTouchListener { _, ev ->
+                        when (ev.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                downX = ev.x
+                                downY = ev.y
+                                downTime = System.currentTimeMillis()
                             }
-                            document.addEventListener('click', function(e) {
-                                if (e.isTrusted) {
-                                    report();
+                            MotionEvent.ACTION_UP -> {
+                                val dist = abs(ev.x - downX) + abs(ev.y - downY)
+                                val elapsed = System.currentTimeMillis() - downTime
+                                if (dist < 28f && elapsed in 25L..600L && !isHumanVerificationActive) {
+                                    registerClick()
                                 }
-                            }, true);
-                        })();
-                    """.trimIndent()
+                            }
+                        }
+                        false // Always pass touch unmodified to WebView
+                    }
 
                     var pageLoadTime = System.currentTimeMillis()
 
                     webViewClient = object : WebViewClient() {
                         private fun handleUrl(view: WebView?, url: String, hasGesture: Boolean): Boolean {
-                            if (hasGesture) {
+                            if (hasGesture && !isHumanVerificationActive) {
                                 registerClick()
                             }
 
@@ -335,8 +570,7 @@ fun SponsorWebScreen(
                             }
 
                             // Non-http schemes (market://, intent://) indicate store or external offer action
-                            // Only count as click if hasGesture OR page has been loaded for > 2.5s (not immediate redirect on load)
-                            if (hasGesture || (System.currentTimeMillis() - pageLoadTime > 2500L)) {
+                            if (!isHumanVerificationActive && (hasGesture || (System.currentTimeMillis() - pageLoadTime > 2500L))) {
                                 registerClick()
                             }
 
@@ -370,17 +604,18 @@ fun SponsorWebScreen(
 
                         override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                             super.onPageStarted(view, url, favicon)
-                            view?.evaluateJavascript(injectScript, null)
+                            pageLoadTime = System.currentTimeMillis()
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
-                            view?.evaluateJavascript(injectScript, null)
+                            try { CookieManager.getInstance().flush() } catch (_: Throwable) {}
+                            inspectWebViewForVerification(view)
                         }
 
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                             val target = request?.url?.toString() ?: return false
-                            val hasGesture = request?.hasGesture() == true
+                            val hasGesture = request.hasGesture()
                             return handleUrl(view, target, hasGesture)
                         }
 
@@ -398,16 +633,18 @@ fun SponsorWebScreen(
                         }
 
                         override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-                            // Never let Chromium renderer OOM/crash kill the app process
                             try {
                                 (view?.parent as? ViewGroup)?.removeView(view)
                                 view?.destroy()
                             } catch (_: Throwable) {}
+                            activeWebView = null
+                            isHumanVerificationActive = false
                             return true
                         }
                     }
 
-                    // 2. WebChromeClient for popup window clicks (window.open)
+                    // Route genuine user-gesture window.open / target="_blank" offer clicks cleanly so advertiser landing pages actually load!
+                    val parentWebView = this
                     webChromeClient = object : WebChromeClient() {
                         override fun onCreateWindow(
                             view: WebView?,
@@ -415,13 +652,36 @@ fun SponsorWebScreen(
                             isUserGesture: Boolean,
                             resultMsg: android.os.Message?
                         ): Boolean {
-                            if (isUserGesture) {
+                            if (!isUserGesture) return false
+                            if (!isHumanVerificationActive) {
                                 registerClick()
                             }
-                            return super.onCreateWindow(view, isDialog, isUserGesture, resultMsg)
+                            val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                            val tempWebView = WebView(context).apply {
+                                webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
+                                        val nextUrl = req?.url?.toString() ?: return true
+                                        if (nextUrl.startsWith("http://") || nextUrl.startsWith("https://")) {
+                                            parentWebView.loadUrl(nextUrl)
+                                        }
+                                        try { v?.destroy() } catch (_: Throwable) {}
+                                        return true
+                                    }
+                                    override fun onPageStarted(v: WebView?, u: String?, fav: android.graphics.Bitmap?) {
+                                        if (!u.isNullOrBlank() && (u.startsWith("http://") || u.startsWith("https://"))) {
+                                            parentWebView.loadUrl(u)
+                                        }
+                                        try { v?.stopLoading(); v?.destroy() } catch (_: Throwable) {}
+                                    }
+                                }
+                            }
+                            transport.webView = tempWebView
+                            resultMsg.sendToTarget()
+                            return true
                         }
                     }
 
+                    activeWebView = this
                     onBindWebView(this)
                     loadUrl(targetUrl)
                 }
@@ -432,8 +692,7 @@ fun SponsorWebScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .then(if (isHumanVerificationActive) Modifier.border(3.dp, alertRed) else Modifier)
         )
     }
 }
-
-

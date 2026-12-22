@@ -178,10 +178,16 @@ class PlayerActivity : ComponentActivity() {
     var onRemoteKeyEventListener: ((KeyEvent) -> Boolean)? = null
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (onRemoteKeyEventListener?.invoke(event) == true) {
-            return true
+        return try {
+            if (onRemoteKeyEventListener?.invoke(event) == true) {
+                true
+            } else {
+                super.dispatchKeyEvent(event)
+            }
+        } catch (e: IllegalStateException) {
+            // Prevent Jetpack Compose detached LayoutCoordinate crash during rapid D-Pad focus traversal
+            true
         }
-        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -590,6 +596,26 @@ fun AdaptivePlayerScreen(
     }
     var hasSharedToUnlock by remember { mutableStateOf(prefs.getBoolean("unlock_$contentKey", false)) }
     var showWatchLockDialog by remember { mutableStateOf(false) }
+
+    // Inline Ad WebView human verification pause lock
+    var isAdHumanVerificationRequired by remember { mutableStateOf(false) }
+    var wasPlayingBeforeAdVerify by remember { mutableStateOf(false) }
+    val latestAdVerifyRef = rememberUpdatedState(isAdHumanVerificationRequired)
+
+    LaunchedEffect(isAdHumanVerificationRequired) {
+        if (isAdHumanVerificationRequired) {
+            if (!isTvDevice && isFullscreen) {
+                isFullscreen = false
+            }
+            val p = exoPlayer
+            wasPlayingBeforeAdVerify = (p?.isPlaying == true || p?.playWhenReady == true)
+            p?.pause()
+        } else if (wasPlayingBeforeAdVerify) {
+            wasPlayingBeforeAdVerify = false
+            exoPlayer?.play()
+            Toast.makeText(context, "Verification completed! Resuming playback...", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // Load captions ONLY when AI Real-time Audio Translation is actually enabled by user
     val isTtsTranslatorEnabled = com.streamhit.app.util.SubtitleTtsManager.isEnabled
@@ -1826,7 +1852,7 @@ fun AdaptivePlayerScreen(
             player.setMediaItem(mediaItem, initialStartMs)
         }
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = !latestAdVerifyRef.value
     }
 
     // Periodic progress saving for VOD resume accuracy (skipped on Live TV/Events)
@@ -1879,6 +1905,11 @@ fun AdaptivePlayerScreen(
                     totalDuration = dur
                     bufferedPosition = buf
                     bufferedAheadMs = ahead
+                }
+
+                // Keep playback paused while Sponsored ad human verification is pending
+                if (latestAdVerifyRef.value && (p.isPlaying || p.playWhenReady)) {
+                    p.pause()
                 }
 
                 // 20-minute forced watch lock / share-to-continue for Movies and TV Series
@@ -2080,7 +2111,12 @@ fun AdaptivePlayerScreen(
                 onEnterPip = onEnterPip,
                 onExitFullscreen = { if (isTvDevice) onBack() else isFullscreen = false },
                 onTogglePlayPause = {
-                    exoPlayer?.let { p -> if (p.isPlaying) p.pause() else p.play() }
+                    if (isAdHumanVerificationRequired) {
+                        exoPlayer?.pause()
+                        Toast.makeText(context, "Please complete human verification in the ad below to resume.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        exoPlayer?.let { p -> if (p.isPlaying) p.pause() else p.play() }
+                    }
                 },
                 onRewind10 = {
                     exoPlayer?.let { p -> p.seekTo((p.currentPosition - 10000).coerceAtLeast(0)) }
@@ -2157,7 +2193,12 @@ fun AdaptivePlayerScreen(
                     onBack = onBack,
                     onEnterPip = onEnterPip,
                     onTogglePlayPause = {
-                        exoPlayer?.let { p -> if (p.isPlaying) p.pause() else p.play() }
+                        if (isAdHumanVerificationRequired) {
+                            exoPlayer?.pause()
+                            Toast.makeText(context, "Please complete human verification in the ad below to resume.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            exoPlayer?.let { p -> if (p.isPlaying) p.pause() else p.play() }
+                        }
                     },
                     onRewind10 = {
                         exoPlayer?.let { p -> p.seekTo((p.currentPosition - 10000).coerceAtLeast(0)) }
@@ -2178,7 +2219,8 @@ fun AdaptivePlayerScreen(
                     currentServerIndex = currentServerIndex,
                     serverCount = if (isLiveEvent) currentExtraServers.size else (currentChannel?.activeServers?.size ?: 0),
                     audioSyncOffsetMs = audioSyncOffsetMs,
-                    onOpenAudioSync = { showAudioSyncDialog = true }
+                    onOpenAudioSync = { showAudioSyncDialog = true },
+                    isHumanVerificationRequired = isAdHumanVerificationRequired
                 )
 
                 PortraitMediaDetails(
@@ -2221,6 +2263,10 @@ fun AdaptivePlayerScreen(
                     audioSyncOffsetMs = audioSyncOffsetMs,
                     onOpenAudioSync = { showAudioSyncDialog = true },
                     onOpenTranslator = { showTranslatorDialog = true },
+                    isHumanVerificationRequired = isAdHumanVerificationRequired,
+                    onHumanVerificationChanged = { required ->
+                        isAdHumanVerificationRequired = required
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }

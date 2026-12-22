@@ -3,6 +3,7 @@ import re
 import json
 import httpx
 import time
+import datetime
 import asyncio
 import secrets
 import hashlib
@@ -538,11 +539,11 @@ async def admin_upload_apk(request: Request, file: UploadFile = File(...)):
 async def public_get_app_version():
     from main import get_db_pool
     default_version = {
-        "versionCode": 37,
-        "versionName": "1.0.37",
-        "apkUrl": "https://nxly.online/uploads/apks/NXLY-Stream-v1.0.37.apk",
-        "mustUpdate": True,
-        "releaseNotes": "⚡ বড় আপডেট v1.0.37: Android TV হ্যাং ও ক্র্যাশ ফিক্স, আরও দ্রুত ও স্মুথ প্লেয়ার, নতুন TV UI এবং উন্নত কোয়ালিটি ও এপিসোড কন্ট্রোল!"
+        "versionCode": 38,
+        "versionName": "1.0.38",
+        "apkUrl": "https://nxly.online/uploads/apks/NXLY-Stream-v1.0.38.apk",
+        "mustUpdate": False,
+        "releaseNotes": "✨ নতুন আপডেট v1.0.38: প্রিমিয়াম Animated Glassmorphism UI, আরও স্মুথ প্যারালাক্স ব্যানার ও গ্লাস নেভিগেশন, উন্নত প্লেব্যাক ও হাই-স্পিড স্ট্রিমিং!"
     }
     fallback_data = {
         "version": default_version,
@@ -1055,6 +1056,21 @@ async def admin_save_ad_config(request: Request):
             print(f"[AdminAdConfig] Player WebView save error: {e}")
     return {"code": 0, "status": "ok"}
 
+@router.post("/api/admin/vip/pause-toggle")
+async def admin_toggle_global_vip_pause(request: Request):
+    check_admin_auth(request)
+    data = await request.json()
+    paused = bool(data.get("paused", False))
+    from main import set_global_vip_paused
+    return set_global_vip_paused(paused)
+
+@router.get("/api/admin/vip/pause-status")
+async def admin_get_global_vip_pause_status(request: Request):
+    check_admin_auth(request)
+    from main import get_global_vip_pause_state
+    st = get_global_vip_pause_state()
+    return {"code": 0, **st}
+
 @router.get("/api/admin/referrals/stats")
 async def admin_referral_stats(request: Request):
     check_admin_auth(request)
@@ -1068,8 +1084,9 @@ async def admin_grant_vip(request: Request):
     referral_code = str(data.get("referral_code") or "").strip()
     action = str(data.get("action") or "grant").strip().lower()
     if action == "revoke":
+        device_id = str(data.get("device_id") or data.get("referral_device_id") or "").strip()
         from main import revoke_vip_by_referral_code
-        return revoke_vip_by_referral_code(referral_code)
+        return revoke_vip_by_referral_code(referral_code, device_id=device_id)
     days = data.get("days", 3)
     mode = str(data.get("mode") or "add").strip().lower()
     from main import grant_vip_by_referral_code
@@ -1401,6 +1418,237 @@ async def admin_push_stats(request: Request):
         "total_devices": total_devices
     }
 
+_push_tv_m3u_cache = []
+_push_tv_m3u_cache_time = 0
+
+async def _get_push_searchable_tv_channels(pool) -> list:
+    global _push_tv_m3u_cache, _push_tv_m3u_cache_time
+    results = []
+    seen = set()
+
+    # 1. DB channels first
+    if pool:
+        try:
+            async with pool.acquire() as conn:
+                async with conn.cursor(aiomysql.DictCursor) as cur:
+                    await cur.execute("SELECT id, name, logo, category, stream_links FROM live_tv_channels ORDER BY created_at DESC LIMIT 200")
+                    for r in await cur.fetchall():
+                        name = str(r.get("name") or "").strip()
+                        if not name or name.lower() in seen:
+                            continue
+                        seen.add(name.lower())
+                        s_url = ""
+                        try:
+                            links = json.loads(r.get("stream_links") or "[]")
+                            if isinstance(links, list) and links:
+                                first = links[0]
+                                s_url = first.get("url") if isinstance(first, dict) else str(first)
+                        except Exception:
+                            pass
+                        results.append({
+                            "id": f"tv_{r['id']}",
+                            "title": name,
+                            "category": str(r.get("category") or "Live TV"),
+                            "poster": str(r.get("logo") or ""),
+                            "stream_url": s_url,
+                            "source": "db"
+                        })
+        except Exception:
+            pass
+
+    # 2. Live GitHub M3U playlist (same playlist Android LiveTvScreen loads!) — cached 15 mins
+    now = time.time()
+    if not _push_tv_m3u_cache or (now - _push_tv_m3u_cache_time > 900):
+        parsed = []
+        try:
+            m3u_url = "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u"
+            async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+                resp = await client.get(m3u_url, headers={"User-Agent": "Mozilla/5.0"})
+                if resp.status_code == 200:
+                    cur_meta = None
+                    for raw_line in resp.text.splitlines():
+                        line = raw_line.strip()
+                        if line.startswith("#EXTINF:"):
+                            m_logo = re.search(r'tvg-logo="([^"]*)"', line)
+                            m_grp = re.search(r'group-title="([^"]*)"', line)
+                            ch_name = line.split(",")[-1].strip() if "," in line else ""
+                            cur_meta = {
+                                "title": ch_name,
+                                "poster": m_logo.group(1).strip() if m_logo else "",
+                                "category": (m_grp.group(1).strip() if m_grp else "") or "Live TV"
+                            }
+                        elif line and not line.startswith("#") and cur_meta and cur_meta["title"]:
+                            parsed.append({
+                                "id": f"m3u_{len(parsed)+1}",
+                                "title": cur_meta["title"],
+                                "category": cur_meta["category"],
+                                "poster": cur_meta["poster"],
+                                "stream_url": line,
+                                "source": "m3u"
+                            })
+                            cur_meta = None
+        except Exception:
+            pass
+        if parsed:
+            _push_tv_m3u_cache = parsed
+            _push_tv_m3u_cache_time = now
+
+    for ch in _push_tv_m3u_cache:
+        key = ch["title"].lower()
+        if key not in seen:
+            seen.add(key)
+            results.append(ch)
+    return results
+
+@router.get("/api/admin/push/search")
+async def admin_push_search(request: Request, type: str = "movie", q: str = ""):
+    check_admin_auth(request)
+    search_type = (type or "movie").strip().lower()
+    query = (q or "").strip()
+    from main import get_db_pool, request_moviebox_mobile, get_latest_banners, get_movies_pool, is_adult_content, is_blocked_content, _normalize_subject_item, _extract_cover_url
+
+    items = []
+    if search_type == "movie":
+        if query:
+            try:
+                mob = await request_moviebox_mobile(
+                    "/wefeed-mobile-bff/subject-api/search",
+                    method="POST",
+                    data={"keyword": query, "q": query, "page": 1, "pageSize": 20, "type": 0}
+                )
+                for it in ((mob.get("data") or {}).get("items") or []):
+                    st = int(it.get("subjectType") or 1)
+                    if st in (6, 7, 9) or is_adult_content(it) or is_blocked_content(it):
+                        continue
+                    norm = _normalize_subject_item(it, default_type=st)
+                    if not norm["subjectId"]:
+                        continue
+                    rel = str(norm.get("releaseDate") or "")
+                    items.append({
+                        "type": "movie",
+                        "subject_id": norm["subjectId"],
+                        "detail_path": norm["detailPath"],
+                        "subject_type": norm["subjectType"],
+                        "title": norm["title"],
+                        "poster": _extract_cover_url(norm, ""),
+                        "rating": norm["imdbRatingValue"],
+                        "year": rel.split("-")[0] if rel else "",
+                        "genre": ", ".join(norm["genre"][:2]) if isinstance(norm["genre"], list) else str(norm["genre"] or ""),
+                        "has_resource": norm["hasResource"]
+                    })
+            except Exception as e:
+                print(f"[Push Search Movie Error] {e}")
+        else:
+            # No query yet: show live trending banners + hottest BD movies/series for instant 1-click pick!
+            seen_ids = set()
+            try:
+                banners, pool_movies = await asyncio.gather(get_latest_banners(), get_movies_pool(), return_exceptions=True)
+                if isinstance(banners, list):
+                    for b in banners[:8]:
+                        sid = str(b.get("subjectId") or "")
+                        if not sid or sid in seen_ids:
+                            continue
+                        seen_ids.add(sid)
+                        sub = b.get("subject") or {}
+                        rel = str(sub.get("releaseDate") or b.get("releaseDate") or "")
+                        items.append({
+                            "type": "movie",
+                            "subject_id": sid,
+                            "detail_path": str(b.get("detailPath") or sub.get("detailPath") or sid),
+                            "subject_type": int(b.get("subjectType") or sub.get("subjectType") or 1),
+                            "title": str(b.get("title") or sub.get("title") or ""),
+                            "poster": str(b.get("image") or _extract_cover_url(sub, "")),
+                            "rating": str(sub.get("imdbRatingValue") or b.get("imdbRatingValue") or "7.8"),
+                            "year": rel.split("-")[0] if rel else "2026",
+                            "genre": str(sub.get("genre") or "Trending"),
+                            "has_resource": True,
+                            "badge": "Trending Banner"
+                        })
+                if isinstance(pool_movies, list):
+                    for m in pool_movies[:12]:
+                        sid = str(m.get("subjectId") or "")
+                        if not sid or sid in seen_ids:
+                            continue
+                        seen_ids.add(sid)
+                        rel = str(m.get("releaseDate") or "")
+                        items.append({
+                            "type": "movie",
+                            "subject_id": sid,
+                            "detail_path": str(m.get("detailPath") or sid),
+                            "subject_type": int(m.get("subjectType") or 1),
+                            "title": str(m.get("title") or ""),
+                            "poster": _extract_cover_url(m, ""),
+                            "rating": str(m.get("imdbRatingValue") or "7.5"),
+                            "year": rel.split("-")[0] if rel else "2026",
+                            "genre": ", ".join(m["genre"][:2]) if isinstance(m.get("genre"), list) else str(m.get("genre") or ""),
+                            "has_resource": bool(m.get("hasResource", True))
+                        })
+            except Exception as e:
+                print(f"[Push Search Trending Error] {e}")
+
+    elif search_type == "tv":
+        pool = await get_db_pool()
+        all_tv = await _get_push_searchable_tv_channels(pool)
+        ql = query.lower()
+        for ch in all_tv:
+            if ql and (ql not in ch["title"].lower() and ql not in ch["category"].lower()):
+                continue
+            items.append({
+                "type": "live_tv",
+                "target_id": ch["id"],
+                "title": ch["title"],
+                "category": ch["category"],
+                "poster": ch["poster"],
+                "stream_url": ch["stream_url"],
+                "is_live": True
+            })
+            if len(items) >= 30:
+                break
+
+    elif search_type == "sport":
+        try:
+            from sports_updater import get_live_sports_data_async
+            pool = await get_db_pool()
+            sdata = await get_live_sports_data_async(pool=pool)
+            matches = sdata.get("matches") or sdata.get("list") or []
+            # Sort LIVE first, then UPCOMING
+            matches_sorted = sorted(matches, key=lambda m: (0 if str(m.get("status") or "").upper() == "LIVE" else 1))
+            ql = query.lower()
+            for idx, m in enumerate(matches_sorted):
+                title = str(m.get("title") or "").strip()
+                tourney = str(m.get("tournament") or m.get("league") or "").strip()
+                cat = str(m.get("category") or m.get("sport") or "Sports").strip()
+                t1 = str(m.get("team1") or "")
+                t2 = str(m.get("team2") or "")
+                hay = f"{title} {tourney} {cat} {t1} {t2}".lower()
+                if ql and ql not in hay:
+                    continue
+                streams = m.get("streams") or m.get("streamLinks") or []
+                first_stream = ""
+                if isinstance(streams, list) and streams:
+                    s0 = streams[0]
+                    first_stream = s0.get("url") if isinstance(s0, dict) else str(s0)
+                elif m.get("streamUrl"):
+                    first_stream = str(m.get("streamUrl"))
+                poster = str(m.get("banner") or m.get("poster") or m.get("logo") or m.get("team1_logo") or "")
+                items.append({
+                    "type": "live_sport",
+                    "target_id": str(m.get("id") or f"sport_{idx+1}"),
+                    "title": title or f"{t1} vs {t2}".strip(" vs "),
+                    "tournament": tourney,
+                    "category": cat,
+                    "status": str(m.get("status") or "UPCOMING").upper(),
+                    "start_time": str(m.get("start_time") or m.get("time") or ""),
+                    "poster": poster,
+                    "stream_url": first_stream
+                })
+                if len(items) >= 30:
+                    break
+        except Exception as e:
+            print(f"[Push Search Sport Error] {e}")
+
+    return {"code": 0, "type": search_type, "query": query, "count": len(items), "items": items}
+
 @router.post("/api/admin/push/send")
 @router.post("/api/admin/notifications")
 async def admin_push_send(data: dict, request: Request):
@@ -1411,24 +1659,48 @@ async def admin_push_send(data: dict, request: Request):
     detail_path = str(data.get("detail_path") or data.get("detailPath") or "").strip()
     subject_id = str(data.get("subject_id") or data.get("subjectId") or "").strip()
     subject_type = int(data.get("subject_type") or data.get("subjectType") or 1)
-    action = str(data.get("action") or "").strip().lower()
+    action = str(data.get("action") or "movie").strip().lower()
+    stream_url = str(data.get("stream_url") or data.get("streamUrl") or "").strip()
+    target_name = str(data.get("target_name") or data.get("targetName") or "").strip()
 
     if not action and (subject_id.lower() == "share" or detail_path.lower() == "share"):
         action = "share"
 
+    from main import get_db_pool, resolve_detail_path
+    if action == "movie" and subject_id and not detail_path:
+        try:
+            detail_path = await resolve_detail_path(subject_id, "")
+        except Exception:
+            pass
+        if not detail_path:
+            detail_path = subject_id
+
+    extra_detail_path = ""
+    extra_subject_id = ""
     if action == "share":
         detail_path = "share"
         subject_id = "share"
+        extra_detail_path = "share"
+        extra_subject_id = "share"
         deep_link_url = "https://nxly.online/share"
+    elif action == "live_tv":
+        deep_link_url = "https://nxly.online/live-tv"
+        # Leave EXTRA_DETAIL_PATH empty so existing v1.0.37 apps don't treat a TV ID as a movie detail page
+        detail_path = ""
+    elif action == "live_sport":
+        deep_link_url = "https://nxly.online/live-events"
+        detail_path = ""
     elif detail_path:
-        deep_link_url = f"https://nxly.online/movie/{detail_path}"
+        seg = "tv" if subject_type == 2 else "movie"
+        deep_link_url = f"https://nxly.online/{seg}/{detail_path}" + (f"?id={subject_id}" if subject_id else "")
+        extra_detail_path = detail_path
+        extra_subject_id = subject_id
     else:
         deep_link_url = ""
 
     if not title or not body:
         raise HTTPException(status_code=400, detail="Title and message body are required")
 
-    from main import get_db_pool
     pool = await get_db_pool()
     if not pool:
         raise HTTPException(status_code=500, detail="Database pool not available")
@@ -1468,6 +1740,25 @@ async def admin_push_send(data: dict, request: Request):
     sent_count = 0
     failed_tokens = []
 
+    fcm_data = {
+        "title": title,
+        "body": body,
+        "image": image,
+        "action": action,
+        "EXTRA_ACTION": action,
+        "detail_path": detail_path,
+        "subject_id": subject_id,
+        "subject_type": str(subject_type),
+        "url": deep_link_url,
+        "EXTRA_DETAIL_PATH": extra_detail_path,
+        "EXTRA_SUBJECT_ID": extra_subject_id,
+        "EXTRA_TARGET_URL": deep_link_url,
+    }
+    if stream_url:
+        fcm_data["stream_url"] = stream_url
+    if target_name:
+        fcm_data["target_name"] = target_name
+
     async with httpx.AsyncClient(timeout=12.0) as client:
         # Send concurrently in chunks of 50
         chunk_size = 50
@@ -1482,16 +1773,7 @@ async def admin_push_send(data: dict, request: Request):
                             "title": title,
                             "body": body
                         },
-                        "data": {
-                            "title": title,
-                            "body": body,
-                            "image": image,
-                            "action": action,
-                            "detail_path": detail_path,
-                            "subject_id": subject_id,
-                            "subject_type": str(subject_type),
-                            "url": deep_link_url
-                        },
+                        "data": fcm_data,
                         "android": {
                             "priority": "high",
                             "notification": {
@@ -2297,6 +2579,204 @@ async def admin_kill_pid(data: dict, request: Request):
         return {"code": 0, "message": f"Process {pid} terminated"}
     except Exception as e:
         return {"code": 500, "error": str(e)}
+
+
+# ==========================================================================
+# LIVE INSTALLED DEVICES HEALTH (FCM VALIDATE + BACKGROUND PING) & CRASH LOGS
+# ==========================================================================
+@router.get("/api/admin/crash-logs")
+async def admin_get_crash_logs(request: Request, limit: int = 80):
+    check_admin_auth(request)
+    import sqlite3
+    from main import _ACTIVE_DB_PATH, _init_active_db, BD_TZ
+    _init_active_db()
+    limit = max(1, min(limit, 300))
+    logs = []
+    total_24h = 0
+    cutoff_24h = time.time() - 86400
+    try:
+        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            total_24h = cur.execute("SELECT COUNT(*) FROM app_crash_logs WHERE created_at >= ?", (cutoff_24h,)).fetchone()[0]
+            rows = cur.execute("""
+                SELECT id, device_id, device_model, os_version, app_version, thread_name,
+                       exception_class, message, stack_trace, ip, created_at
+                FROM app_crash_logs
+                ORDER BY id DESC
+                LIMIT ?
+            """, (limit,)).fetchall()
+            for r in rows:
+                dt_str = datetime.datetime.fromtimestamp(r["created_at"], BD_TZ).strftime("%Y-%m-%d %I:%M:%S %p")
+                logs.append({
+                    "id": r["id"],
+                    "device_id": r["device_id"],
+                    "device_model": r["device_model"],
+                    "os_version": r["os_version"],
+                    "app_version": r["app_version"],
+                    "thread_name": r["thread_name"],
+                    "exception_class": r["exception_class"],
+                    "message": r["message"],
+                    "stack_trace": r["stack_trace"],
+                    "ip": r["ip"],
+                    "time_bd": dt_str,
+                    "created_at": r["created_at"]
+                })
+    except Exception as e:
+        return {"code": 500, "error": str(e), "logs": []}
+    return {"code": 0, "total_24h": total_24h, "count": len(logs), "logs": logs}
+
+
+@router.post("/api/admin/crash-logs/clear")
+async def admin_clear_crash_logs(request: Request):
+    check_admin_auth(request)
+    import sqlite3
+    from main import _ACTIVE_DB_PATH, _init_active_db
+    _init_active_db()
+    try:
+        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
+            conn.execute("DELETE FROM app_crash_logs")
+        return {"code": 0, "message": "Crash logs cleared"}
+    except Exception as e:
+        return {"code": 500, "error": str(e)}
+
+
+@router.get("/api/admin/install-health")
+async def admin_install_health(request: Request, check_fcm: int = 0, hours: int = 48):
+    """
+    Live Installed vs Uninstalled device health report.
+    When check_fcm=1, runs Firebase FCM HTTP v1 validate_only=True across unique devices
+    (sends ZERO notifications to users) to detect UNREGISTERED (uninstalled) devices live.
+    """
+    check_admin_auth(request)
+    import sqlite3
+    from main import get_db_pool, _ACTIVE_DB_PATH, _init_active_db, BD_TZ
+
+    _init_active_db()
+    now = time.time()
+    hours = max(1, min(hours, 720))
+    cutoff_ts = now - hours * 3600
+
+    bg_pings_24h = 0
+    active_app_24h = 0
+    total_app_sqlite = 0
+    try:
+        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
+            cur = conn.cursor()
+            total_app_sqlite = cur.execute("SELECT COUNT(*) FROM app_installations WHERE device_id NOT LIKE 'web_%' AND app_version != 'Web'").fetchone()[0]
+            active_app_24h = cur.execute("SELECT COUNT(*) FROM app_installations WHERE device_id NOT LIKE 'web_%' AND app_version != 'Web' AND last_seen >= ?", (now - 86400,)).fetchone()[0]
+            bg_pings_24h = cur.execute("SELECT COUNT(*) FROM app_installations WHERE last_install_ping >= ?", (now - 86400,)).fetchone()[0]
+    except Exception:
+        pass
+
+    pool = await get_db_pool()
+    fcm_rows = []
+    if pool:
+        try:
+            async with pool.acquire() as conn:
+                async with conn.cursor(aiomysql.DictCursor) as cur:
+                    await cur.execute("""
+                        SELECT id, token, device_id, model, os, created_at, updated_at
+                        FROM fcm_tokens
+                        ORDER BY id DESC
+                    """)
+                    fcm_rows = await cur.fetchall()
+        except Exception:
+            fcm_rows = []
+
+    # Deduplicate by device_id (latest token per device)
+    unique_devices = []
+    seen_devs = set()
+    for r in fcm_rows:
+        key = r.get("device_id") or r.get("token")
+        if key and key not in seen_devs:
+            seen_devs.add(key)
+            unique_devices.append(r)
+
+    if not check_fcm:
+        return {
+            "code": 0,
+            "checked_fcm": False,
+            "total_fcm_devices": len(unique_devices),
+            "total_app_sqlite": total_app_sqlite,
+            "active_app_24h": active_app_24h,
+            "bg_pings_24h": bg_pings_24h
+        }
+
+    # Live Firebase validate_only check (0 notifications sent)
+    access_token = await _get_fcm_oauth_token()
+    project_id = "nxly-3797c"
+    endpoint = f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send"
+    headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
+
+    sem = asyncio.Semaphore(25)
+    async with httpx.AsyncClient(timeout=12.0) as client:
+        async def check_one(row):
+            async with sem:
+                body = {"validate_only": True, "message": {"token": row["token"], "data": {"type": "install_ping"}}}
+                try:
+                    resp = await client.post(endpoint, headers=headers, json=body)
+                    if resp.status_code == 200:
+                        return row, "INSTALLED"
+                    txt = resp.text
+                    if "UNREGISTERED" in txt or "NOT_FOUND" in txt:
+                        return row, "UNINSTALLED"
+                    return row, "INVALID"
+                except Exception:
+                    return row, "UNKNOWN"
+
+        results = await asyncio.gather(*(check_one(r) for r in unique_devices))
+
+    installed_all = 0
+    uninstalled_all = 0
+    recent_installed = 0
+    recent_uninstalled = 0
+    uninstalled_list = []
+
+    # Server MySQL created_at is naive server local time; compare against datetime.now() - timedelta(hours=hours)
+    recent_dt_cutoff = datetime.datetime.now() - datetime.timedelta(hours=hours)
+
+    for row, st in results:
+        c_at = row.get("created_at")
+        is_recent = isinstance(c_at, datetime.datetime) and c_at >= recent_dt_cutoff
+        if st == "INSTALLED":
+            installed_all += 1
+            if is_recent:
+                recent_installed += 1
+        elif st == "UNINSTALLED":
+            uninstalled_all += 1
+            if is_recent:
+                recent_uninstalled += 1
+            uninstalled_list.append({
+                "device_id": (row.get("device_id") or "")[:16],
+                "model": row.get("model") or "Unknown",
+                "os": row.get("os") or "",
+                "installed_at": str(c_at) if c_at else "",
+                "is_recent": is_recent
+            })
+
+    total_checked = installed_all + uninstalled_all
+    recent_total = recent_installed + recent_uninstalled
+    retention_all_pct = round((installed_all / total_checked) * 100, 1) if total_checked else 0.0
+    retention_recent_pct = round((recent_installed / recent_total) * 100, 1) if recent_total else 0.0
+
+    return {
+        "code": 0,
+        "checked_fcm": True,
+        "window_hours": hours,
+        "total_fcm_devices": len(unique_devices),
+        "installed_all": installed_all,
+        "uninstalled_all": uninstalled_all,
+        "retention_all_pct": retention_all_pct,
+        "recent_total": recent_total,
+        "recent_installed": recent_installed,
+        "recent_uninstalled": recent_uninstalled,
+        "retention_recent_pct": retention_recent_pct,
+        "active_app_24h": active_app_24h,
+        "bg_pings_24h": bg_pings_24h,
+        "uninstalled_devices": uninstalled_list[:60]
+    }
+
 
 
 

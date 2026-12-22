@@ -17,12 +17,28 @@ import math
 import aiomysql
 
 BD_TZ = datetime.timezone(datetime.timedelta(hours=6))
+MONETAG_TZ = datetime.timezone(datetime.timedelta(hours=-5))  # Monetag Statistics official timezone: EST (UTC-5)
 
 def get_bd_now() -> datetime.datetime:
     return datetime.datetime.now(BD_TZ)
 
 def get_bd_today_str() -> str:
     return datetime.datetime.now(BD_TZ).strftime("%Y-%m-%d")
+
+def get_monetag_now() -> datetime.datetime:
+    return datetime.datetime.now(MONETAG_TZ)
+
+def get_monetag_today_str() -> str:
+    return datetime.datetime.now(MONETAG_TZ).strftime("%Y-%m-%d")
+
+def format_monetag_time(ts, fmt="%d %b, %I:%M %p EST") -> str:
+    if not ts:
+        return "-"
+    try:
+        dt = datetime.datetime.fromtimestamp(float(ts), tz=datetime.timezone.utc).astimezone(MONETAG_TZ)
+        return dt.strftime(fmt)
+    except Exception:
+        return "-"
 
 def format_bd_time(ts, fmt="%d %b, %I:%M %p") -> str:
     if not ts:
@@ -490,73 +506,305 @@ def is_adult_content(item: dict) -> bool:
 
     return False
 
+BD_IP_RANGES = [
+    ((103, 112, 52, 1), (103, 112, 55, 254)),
+    ((103, 204, 80, 1), (103, 204, 83, 254)),
+    ((114, 130, 152, 1), (114, 130, 159, 254)),
+    ((103, 106, 236, 1), (103, 106, 239, 254)),
+    ((103, 78, 52, 1), (103, 78, 55, 254)),
+]
+
+def get_random_bd_ip() -> str:
+    start_ip, end_ip = random.choice(BD_IP_RANGES)
+    start_long = (start_ip[0] << 24) | (start_ip[1] << 16) | (start_ip[2] << 8) | start_ip[3]
+    end_long = (end_ip[0] << 24) | (end_ip[1] << 16) | (end_ip[2] << 8) | end_ip[3]
+    random_long = random.randint(start_long, end_long)
+    return f"{(random_long >> 24) & 255}.{(random_long >> 16) & 255}.{(random_long >> 8) & 255}.{random_long & 255}"
+
+def get_bd_h5_headers() -> dict:
+    ip = get_random_bd_ip()
+    return {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Referer": "https://moviebox.ph/",
+        "Origin": "https://moviebox.ph",
+        "Accept": "application/json",
+        "Accept-Language": "en-US,en;q=0.9,bn;q=0.8",
+        "X-Forwarded-For": ip,
+        "CF-Connecting-IP": ip,
+        "X-Real-IP": ip,
+    }
+
+def _normalize_subject_item(it: dict, default_type: int = 1) -> dict:
+    sid = str(it.get("subjectId") or it.get("id") or "").strip()
+    title = str(it.get("title") or "").strip()
+    dpath = str(it.get("detailPath") or "").strip()
+    if not dpath and it.get("detailUrl"):
+        dpath = str(it["detailUrl"]).rstrip("/").split("/")[-1]
+    if not dpath and sid:
+        clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
+        dpath = f"{clean_slug}-{sid}" if clean_slug else sid
+    if dpath and sid:
+        _slug_to_id[dpath] = sid
+        _id_to_slug[sid] = dpath
+        _slug_to_id[sid] = sid
+    if it.get("detailUrl") and sid:
+        raw_slug = str(it["detailUrl"]).rstrip("/").split("/")[-1]
+        if raw_slug:
+            _slug_to_id[raw_slug] = sid
+    cover = it.get("cover") or {}
+    if isinstance(cover, str):
+        cover = {"url": cover}
+    genres = it.get("genre") or []
+    if isinstance(genres, str):
+        genres = [g.strip() for g in genres.split(",") if g.strip()]
+    return {
+        "subjectId": sid,
+        "title": title,
+        "detailPath": dpath,
+        "subjectType": int(it.get("subjectType") or default_type),
+        "cover": cover,
+        "imdbRatingValue": str(it.get("imdbRatingValue") or "7.5"),
+        "releaseDate": str(it.get("releaseDate") or ""),
+        "genre": genres,
+        "countryName": str(it.get("countryName") or ""),
+        "duration": it.get("duration") or "",
+        "hasResource": bool(it.get("hasResource", True)),
+        "isCam": bool(it.get("isCam", False))
+    }
+
+async def _fetch_h5api_bd_get(path: str, timeout: float = 12.0) -> dict:
+    try:
+        resp = await http_client.get(f"{API_BASE}{path}", headers=get_bd_h5_headers(), timeout=timeout)
+        if resp.status_code == 200:
+            return resp.json()
+    except Exception as e:
+        print(f"[BD H5 GET Error] {path}: {e}")
+    return {}
+
+async def _fetch_h5api_bd_filter(channel_id: int = 1, page: int = 1, per_page: int = 24, sort: str = "Hottest", genre: str = "ALL", year: str = "ALL", country: str = "ALL") -> tuple:
+    payload = {
+        "channelId": int(channel_id),
+        "page": int(page),
+        "perPage": int(per_page),
+        "sort": sort
+    }
+    if genre and str(genre).upper() not in ("ALL", "*"):
+        payload["genre"] = str(genre)
+    if year and str(year).upper() not in ("ALL", "*"):
+        payload["year"] = str(year)
+    if country and str(country).upper() not in ("ALL", "*"):
+        payload["country"] = str(country)
+    try:
+        resp = await http_client.post(
+            f"{API_BASE}/wefeed-h5api-bff/subject/filter",
+            headers=get_bd_h5_headers(),
+            json=payload,
+            timeout=12.0
+        )
+        if resp.status_code == 200:
+            data = resp.json().get("data") or {}
+            raw_items = data.get("items") or []
+            pager = data.get("pager") or {}
+            default_type = 2 if int(channel_id) in (2, 1006) else 1
+            cleaned = []
+            for it in raw_items:
+                st = int(it.get("subjectType") or default_type)
+                if st in (6, 7, 9):
+                    continue
+                if is_adult_content(it) or is_blocked_content(it):
+                    continue
+                norm = _normalize_subject_item(it, default_type=default_type)
+                if norm["subjectId"]:
+                    cleaned.append(norm)
+            return cleaned, bool(pager.get("hasMore", len(raw_items) >= per_page))
+    except Exception as e:
+        print(f"[BD H5 Filter Error] {payload}: {e}")
+    return [], False
+
 async def get_latest_banners():
     global _banners_cache, _banners_cache_time
     now = time.time()
-    if _banners_cache and (now - _banners_cache_time < 600):
+    if _banners_cache and (now - _banners_cache_time < 300):
         return _banners_cache
 
     banner_items = []
     seen_ids = set()
 
+    # 1. Include any manually pinned custom banners from Admin Panel DB first
     try:
-        rec_res = await request_moviebox_mobile(
-            "/wefeed-mobile-bff/subject-api/daily-movie-rec",
-            method="POST",
-            data={"page": 1, "pageSize": 20}
-        )
-        raw_items = rec_res.get("data", {}).get("items") or []
-        for it in raw_items:
-            sid = str(it.get("subjectId") or "")
-            if not sid or sid in seen_ids or is_adult_content(it):
-                continue
-            seen_ids.add(sid)
-            title = it.get("title") or ""
-            detail_path = it.get("detailPath") or ""
-            if not detail_path and it.get("detailUrl"):
-                detail_path = it["detailUrl"].rstrip("/").split("/")[-1]
-            if not detail_path:
-                clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
-                detail_path = f"{clean_slug}-{sid}"
-            _slug_to_id[detail_path] = sid
-            _slug_to_id[sid] = sid
+        pool = await get_db_pool()
+        if pool:
+            async with pool.acquire() as conn:
+                async with conn.cursor(aiomysql.DictCursor) as cur:
+                    await cur.execute("SELECT subject_id, title, image_url, detail_path, subject_type FROM banners ORDER BY created_at DESC LIMIT 8")
+                    db_rows = await cur.fetchall()
+                    for r in db_rows:
+                        sid = str(r.get("subject_id") or "").strip()
+                        if not sid or sid == "0" or sid in seen_ids:
+                            continue
+                        if sid in _blocked_subject_ids:
+                            continue
+                        title = str(r.get("title") or "").strip()
+                        img_u = str(r.get("image_url") or "").strip()
+                        dp = str(r.get("detail_path") or "").strip() or sid
+                        st = int(r.get("subject_type") or 1)
+                        seen_ids.add(sid)
+                        _slug_to_id[dp] = sid
+                        _id_to_slug[sid] = dp
+                        banner_items.append({
+                            "subjectId": sid,
+                            "title": title,
+                            "content": title,
+                            "image": img_u,
+                            "cover": {"url": img_u} if img_u else {},
+                            "detailPath": dp,
+                            "subjectType": st,
+                            "imdbRatingValue": "8.2",
+                            "releaseDate": "2026",
+                            "genre": "Featured",
+                            "subject": {
+                                "subjectId": sid,
+                                "title": title,
+                                "detailPath": dp,
+                                "cover": {"url": img_u} if img_u else {},
+                                "genre": "Featured",
+                                "imdbRatingValue": "8.2",
+                                "releaseDate": "2026",
+                                "countryName": "Global",
+                                "subjectType": st
+                            }
+                        })
+    except Exception as e:
+        print(f"[Banners DB Notice] {e}")
 
-            cover = it.get("cover") or {}
-            cover_url = cover.get("url") if isinstance(cover, dict) else (cover if isinstance(cover, str) else "")
-            
-            banner_items.append({
-                "subjectId": sid,
-                "title": title,
-                "content": title,
-                "image": cover_url,
-                "detailPath": detail_path,
-                "subjectType": it.get("subjectType", 1),
-                "subject": {
+    # 2. Primary Dynamic Source: Official MovieBox Live BD Curated Banners (tabId=0 Home + tabId=2 Cinema)
+    def _append_h5_banners(ops_list):
+        for op in (ops_list or []):
+            if op.get("type") != "BANNER":
+                continue
+            for b in ((op.get("banner") or {}).get("items") or []):
+                sub = b.get("subject") or {}
+                sid = str(b.get("subjectId") or sub.get("subjectId") or "").strip()
+                st = int(b.get("subjectType") or sub.get("subjectType") or 0)
+                title = str(b.get("title") or sub.get("title") or "").strip()
+                t_low = title.lower()
+                # Skip MovieBox promo / non-playable web banners (sid=0 or type=0)
+                if not sid or sid == "0" or st in (0, 6, 7, 9):
+                    continue
+                if any(promo in t_low for promo in ("moviebox", "invite friends", "join ", "free premium", "vip")):
+                    continue
+                if sid in seen_ids:
+                    continue
+                if is_adult_content(b) or is_adult_content(sub) or is_blocked_content(b) or is_blocked_content(sub):
+                    continue
+                if sub and sub.get("hasResource") is False:
+                    continue
+
+                img_raw = b.get("image")
+                img_u = img_raw.get("url") if isinstance(img_raw, dict) else (img_raw if isinstance(img_raw, str) else "")
+                if not img_u:
+                    cov = sub.get("cover")
+                    img_u = cov.get("url") if isinstance(cov, dict) else (cov if isinstance(cov, str) else "")
+                if not img_u:
+                    continue
+
+                dp = str(b.get("detailPath") or sub.get("detailPath") or "").strip()
+                if not dp:
+                    clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
+                    dp = f"{clean_slug}-{sid}" if clean_slug else sid
+                _slug_to_id[dp] = sid
+                _id_to_slug[sid] = dp
+                _slug_to_id[sid] = sid
+                seen_ids.add(sid)
+
+                genre_val = sub.get("genre") or "Trending"
+                rating_val = str(sub.get("imdbRatingValue") or "7.8")
+                rel_date = str(sub.get("releaseDate") or "2026")
+                country_val = str(sub.get("countryName") or "Global")
+                banner_items.append({
                     "subjectId": sid,
                     "title": title,
-                    "detailPath": detail_path,
-                    "cover": {"url": cover_url} if cover_url else {},
-                    "genre": it.get("genre", "Trending"),
-                    "imdbRatingValue": str(it.get("imdbRatingValue") or "7.5"),
-                    "releaseDate": it.get("releaseDate") or "2026",
-                    "countryName": it.get("countryName") or "USA",
-                    "subjectType": it.get("subjectType", 1)
-                }
-            })
-    except Exception as e:
-        print(f"Error fetching latest banners: {e}")
+                    "content": title,
+                    "image": img_u,
+                    "cover": {"url": img_u},
+                    "detailPath": dp,
+                    "subjectType": st,
+                    "imdbRatingValue": rating_val,
+                    "releaseDate": rel_date,
+                    "genre": genre_val,
+                    "subject": {
+                        "subjectId": sid,
+                        "title": title,
+                        "detailPath": dp,
+                        "cover": {"url": img_u},
+                        "genre": genre_val,
+                        "imdbRatingValue": rating_val,
+                        "releaseDate": rel_date,
+                        "countryName": country_val,
+                        "subjectType": st
+                    }
+                })
 
+    try:
+        h5_home, h5_movies = await asyncio.gather(
+            _fetch_h5api_bd_get("/wefeed-h5api-bff/home?host=moviebox.ph"),
+            _fetch_h5api_bd_get("/wefeed-h5api-bff/tab-operating?page=1&tabId=2&host=moviebox.ph"),
+            return_exceptions=True
+        )
+        if isinstance(h5_home, dict):
+            _append_h5_banners((h5_home.get("data") or {}).get("operatingList"))
+        if isinstance(h5_movies, dict):
+            _append_h5_banners((h5_movies.get("data") or {}).get("operatingList"))
+    except Exception as e:
+        print(f"Error fetching live BD banners: {e}")
+
+    # 3. Fallback only if BD H5-API completely failed
     if not banner_items:
         try:
-            h5_data = await _make_request(f"{API_BASE}/wefeed-h5api-bff/home?host=moviebox.ph")
-            for op in h5_data.get("data", {}).get("operatingList", []):
-                if op.get("type") == "BANNER":
-                    banner_items.extend(op.get("banner", {}).get("items", []))
+            rec_res = await request_moviebox_mobile(
+                "/wefeed-mobile-bff/subject-api/daily-movie-rec",
+                method="POST",
+                data={"page": 1, "pageSize": 15}
+            )
+            for it in (rec_res.get("data", {}).get("items") or []):
+                sid = str(it.get("subjectId") or "")
+                if not sid or sid in seen_ids or is_adult_content(it):
+                    continue
+                norm = _normalize_subject_item(it, default_type=1)
+                img_u = _extract_cover_url(norm, "")
+                if not img_u:
+                    continue
+                seen_ids.add(sid)
+                banner_items.append({
+                    "subjectId": sid,
+                    "title": norm["title"],
+                    "content": norm["title"],
+                    "image": img_u,
+                    "cover": {"url": img_u},
+                    "detailPath": norm["detailPath"],
+                    "subjectType": norm["subjectType"],
+                    "imdbRatingValue": norm["imdbRatingValue"],
+                    "releaseDate": norm["releaseDate"] or "2026",
+                    "genre": norm["genre"] or "Trending",
+                    "subject": {
+                        "subjectId": sid,
+                        "title": norm["title"],
+                        "detailPath": norm["detailPath"],
+                        "cover": {"url": img_u},
+                        "genre": norm["genre"] or "Trending",
+                        "imdbRatingValue": norm["imdbRatingValue"],
+                        "releaseDate": norm["releaseDate"] or "2026",
+                        "countryName": norm["countryName"] or "Global",
+                        "subjectType": norm["subjectType"]
+                    }
+                })
         except Exception as e:
-            print(f"H5 banner fallback error: {e}")
+            print(f"Fallback banners error: {e}")
 
-    _banners_cache = banner_items
-    _banners_cache_time = now
+    banner_items = banner_items[:12]
+    if banner_items:
+        _banners_cache = banner_items
+        _banners_cache_time = now
     return banner_items
 
 _latest_cache = {}
@@ -721,10 +969,12 @@ def get_random_singapore_ip():
     return f"{(random_long >> 24) & 255}.{(random_long >> 16) & 255}.{(random_long >> 8) & 255}.{random_long & 255}"
 
 _h5_cookie = None
+_h5_cookie_time = 0
 
-async def _get_h5_cookie() -> str:
-    global _h5_cookie
-    if _h5_cookie:
+async def _get_h5_cookie(force_refresh: bool = False) -> str:
+    global _h5_cookie, _h5_cookie_time
+    now = time.time()
+    if _h5_cookie and not force_refresh and (now - _h5_cookie_time < 21600):
         return _h5_cookie
     ip = get_random_singapore_ip()
     headers = {
@@ -744,15 +994,69 @@ async def _get_h5_cookie() -> str:
             parsed = []
             for cookie in cookie_headers:
                 parsed.append(cookie.split(";")[0])
-            _h5_cookie = "; ".join(parsed)
+            if parsed:
+                _h5_cookie = "; ".join(parsed)
+                _h5_cookie_time = now
     except Exception as e:
         print(f"Error getting H5 cookie: {e}")
     return _h5_cookie or ""
 
-async def _fetch_download_resources(subject_id: str, se: int = 1, ep: int = 1, detail_path: str = "") -> dict:
-    cookie = await _get_h5_cookie()
+def _is_synthetic_slug(detail_path: str, subject_id: str = "") -> bool:
+    dp = (detail_path or "").strip()
+    if not dp:
+        return True
+    sid = str(subject_id or "").strip()
+    if sid and (dp == sid or dp.endswith(f"-{sid}")):
+        return True
+    if re.search(r"-\d{15,}$", dp) or re.fullmatch(r"\d{15,}", dp):
+        return True
+    return False
+
+async def _fetch_h5api_detail_by_sid(subject_id: str) -> dict:
+    sid = str(subject_id or "").strip()
+    if not sid:
+        return {}
+    ip = get_random_singapore_ip()
+    headers = {
+        "X-Forwarded-For": ip,
+        "CF-Connecting-IP": ip,
+        "X-Real-IP": ip,
+        "Accept-Language": "en-US,en;q=0.9",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Origin": "https://movieboxhd.net",
+        "Referer": "https://movieboxhd.net/",
+    }
+    try:
+        resp = await http_client.get(f"{API_BASE}/wefeed-h5api-bff/detail?subjectId={sid}", headers=headers, timeout=8.0)
+        if resp.status_code == 200:
+            data = resp.json().get("data") or {}
+            subj = data.get("subject") or {}
+            if isinstance(subj, dict) and subj.get("subjectId"):
+                real_dp = (subj.get("detailPath") or "").strip()
+                if real_dp and not _is_synthetic_slug(real_dp, sid):
+                    _id_to_slug[sid] = real_dp
+                    _slug_to_id[real_dp] = sid
+                for d in (subj.get("dubs") or []):
+                    d_sid = str(d.get("subjectId") or "").strip()
+                    d_dp = (d.get("detailPath") or "").strip()
+                    if d_sid and d_dp and not _is_synthetic_slug(d_dp, d_sid):
+                        if d_sid not in _id_to_slug:
+                            _id_to_slug[d_sid] = d_dp
+                        _slug_to_id[d_dp] = d_sid
+            return data
+    except Exception as e:
+        print(f"[H5-API Detail By SID Error] {sid}: {e}")
+    return {}
+
+async def _fetch_h5_aoneroom_download(subject_id: str, se: int = 1, ep: int = 1, detail_path: str = "", force_cookie_refresh: bool = False) -> dict:
+    cookie = await _get_h5_cookie(force_refresh=force_cookie_refresh)
     url = f"https://h5.aoneroom.com/wefeed-h5-bff/web/subject/download?subjectId={subject_id}&se={se}&ep={ep}"
     ip = get_random_singapore_ip()
+    # MovieBox requires the real hash detailPath slug (e.g. "title-Aea8ARY1bb7"); resolve it if missing/synthetic
+    clean_dp = "" if _is_synthetic_slug(detail_path, subject_id) else detail_path.strip()
+    if not clean_dp:
+        clean_dp = await resolve_detail_path(subject_id, "")
     headers = {
         "X-Forwarded-For": ip,
         "CF-Connecting-IP": ip,
@@ -761,18 +1065,82 @@ async def _fetch_download_resources(subject_id: str, se: int = 1, ep: int = 1, d
         "Accept": "application/json",
         "User-Agent": "okhttp/4.12.0",
         "Origin": "https://123movienow.cc",
-        "Referer": f"https://123movienow.cc/spa/videoPlayPage/movies/{detail_path}?id={subject_id}&type=/movie/detail" if detail_path else f"https://123movienow.cc/spa/videoPlayPage/movies/details?id={subject_id}&type=/movie/detail",
+        "Referer": f"https://123movienow.cc/spa/videoPlayPage/movies/{clean_dp}?id={subject_id}&type=/movie/detail" if clean_dp else f"https://123movienow.cc/spa/videoPlayPage/movies/details?id={subject_id}&type=/movie/detail",
         "Cookie": cookie
     }
     try:
         resp = await http_client.get(url, headers=headers, timeout=8.0)
         if resp.status_code == 200:
             data = resp.json().get("data")
-            if data:
+            if isinstance(data, dict):
                 return data
     except Exception as e:
         print(f"[H5 Download Fetch Error] {e}")
     return {}
+
+async def _fetch_h5api_download(subject_id: str, se: int = 1, ep: int = 1, detail_path: str = "") -> dict:
+    ip = get_random_singapore_ip()
+    clean_dp = "" if _is_synthetic_slug(detail_path, subject_id) else detail_path.strip()
+    if not clean_dp:
+        clean_dp = await resolve_detail_path(subject_id, "")
+    dp_qs = f"&detail_path={urllib.parse.quote(clean_dp)}" if clean_dp else ""
+    headers = {
+        "X-Forwarded-For": ip,
+        "CF-Connecting-IP": ip,
+        "X-Real-IP": ip,
+        "Accept-Language": "en-US,en;q=0.9",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Origin": "https://movieboxhd.net",
+        "Referer": f"https://movieboxhd.net/play/{clean_dp}?id={subject_id}&type=/movie/detail" if clean_dp else f"https://movieboxhd.net/play/details?id={subject_id}"
+    }
+    # 1. Try h5-api/subject/download with real MovieBox detail_path slug
+    try:
+        url = f"{API_BASE}/wefeed-h5api-bff/subject/download?subjectId={subject_id}&se={se}&ep={ep}{dp_qs}"
+        resp = await http_client.get(url, headers=headers, timeout=8.0)
+        if resp.status_code == 200:
+            data = resp.json().get("data")
+            if isinstance(data, dict) and any(d.get("url") for d in (data.get("downloads") or [])):
+                return data
+    except Exception as e:
+        print(f"[H5-API Download Fetch Error] {e}")
+
+    # 2. Fallback to h5-api/subject/play (normalize streams -> downloads shape)
+    try:
+        url = f"{API_BASE}/wefeed-h5api-bff/subject/play?subjectId={subject_id}&se={se}&ep={ep}{dp_qs}"
+        resp = await http_client.get(url, headers=headers, timeout=8.0)
+        if resp.status_code == 200:
+            data = resp.json().get("data")
+            if isinstance(data, dict):
+                streams = data.get("streams") or []
+                norm_dls = []
+                for s in streams:
+                    if s.get("url"):
+                        raw_res = str(s.get("resolutions") or s.get("resolution") or "720")
+                        m_res = re.search(r"(\d+)", raw_res)
+                        norm_dls.append({
+                            "id": str(s.get("id") or "0"),
+                            "url": s.get("url"),
+                            "resolution": int(m_res.group(1)) if m_res else 720,
+                            "size": int(s.get("size") or 0)
+                        })
+                if norm_dls:
+                    return {"downloads": norm_dls, "captions": data.get("captions") or []}
+    except Exception as e:
+        print(f"[H5-API Play Fetch Error] {e}")
+    return {}
+
+async def _fetch_download_resources(subject_id: str, se: int = 1, ep: int = 1, detail_path: str = "", allow_h5api_fallback: bool = True) -> dict:
+    # 1. Primary: h5.aoneroom.com (unlocks full 1080p without VIP lock)
+    data = await _fetch_h5_aoneroom_download(subject_id, se, ep, detail_path, force_cookie_refresh=False)
+    if isinstance(data, dict) and any(d.get("url") for d in (data.get("downloads") or [])):
+        return data
+    # 2. Secondary: h5-api.aoneroom.com download & play endpoints (rock-solid fallback)
+    if allow_h5api_fallback:
+        h5api_data = await _fetch_h5api_download(subject_id, se, ep, detail_path)
+        if isinstance(h5api_data, dict) and any(d.get("url") for d in (h5api_data.get("downloads") or [])):
+            return h5api_data
+    return data if isinstance(data, dict) else {}
 
 async def _get_bearer_token() -> str:
     global _bearer_token
@@ -1167,10 +1535,30 @@ async def run_sports_updater_background():
             logger.error(f"[Sports] Background update error: {e}")
         await asyncio.sleep(600)
 
+async def run_catalog_cache_warmer():
+    """Keeps banners, homepage sections, and movie/TV pools permanently warm in RAM (<5ms response)."""
+    await asyncio.sleep(2)
+    while True:
+        try:
+            await asyncio.gather(
+                get_latest_banners(),
+                get_home(page=1, tabId=0),
+                return_exceptions=True
+            )
+            await asyncio.gather(
+                get_movies_pool(),
+                get_tv_pool(),
+                return_exceptions=True
+            )
+        except Exception as e:
+            print(f"[Cache Warmer Notice] {e}")
+        await asyncio.sleep(290)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     asyncio.create_task(run_sitemap_generator_background())
     asyncio.create_task(run_sports_updater_background())
+    asyncio.create_task(run_catalog_cache_warmer())
     yield
     await http_client.aclose()
     global db_pool
@@ -1404,23 +1792,45 @@ def _init_active_db():
                 ("country", "TEXT DEFAULT ''"),
                 ("country_code", "TEXT DEFAULT ''"),
                 ("has_watched", "INTEGER DEFAULT 0"),
-                ("last_watched_title", "TEXT DEFAULT ''")
+                ("last_watched_title", "TEXT DEFAULT ''"),
+                ("last_install_ping", "REAL DEFAULT 0"),
+                ("install_ping_source", "TEXT DEFAULT ''"),
+                ("last_foreground_at", "REAL DEFAULT 0"),
+                ("referral_device_id", "TEXT DEFAULT ''")
             ]:
                 try:
                     conn.execute(f"ALTER TABLE app_installations ADD COLUMN {col} {col_def}")
                 except Exception:
                     pass
 
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS app_crash_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    device_id TEXT DEFAULT '',
+                    device_model TEXT DEFAULT '',
+                    os_version TEXT DEFAULT '',
+                    app_version TEXT DEFAULT '',
+                    thread_name TEXT DEFAULT '',
+                    exception_class TEXT DEFAULT '',
+                    message TEXT DEFAULT '',
+                    stack_trace TEXT DEFAULT '',
+                    ip TEXT DEFAULT '',
+                    created_at REAL NOT NULL
+                )
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_crash_created_at ON app_crash_logs(created_at DESC)")
+
             try:
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_installs_has_watched ON app_installations(has_watched)")
             except Exception:
                 pass
 
-            # One-time migration: mark real users who have watched and purge non-watching crawler bots
+            # Purge legacy non-JS crawler bots (preserve genuine JS-heartbeat Web visitors with last_foreground_at > 0)
             try:
                 conn.execute("""
                     DELETE FROM app_installations
                     WHERE (device_id LIKE 'web_%' OR app_version = 'Web')
+                      AND COALESCE(last_foreground_at, 0) = 0
                       AND (
                           country IN ('Hong Kong', 'China')
                           OR current_watching IN ('Watching Video', 'Playing Video', 'Live Sports', '', 'Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies', 'Live TV', 'Browsing Watch Page', 'Browsing Player', 'Browsing Sports', 'Browsing TV')
@@ -1621,6 +2031,59 @@ def generate_unique_referral_code() -> str:
 
 NEW_DEVICE_WELCOME_VIP_DAYS = 10
 
+def get_global_vip_pause_state() -> dict:
+    try:
+        paused = get_sponsor_setting("vip_global_paused", "0") == "1"
+        paused_at = float(get_sponsor_setting("vip_paused_at", "0") or 0)
+    except Exception:
+        paused = False
+        paused_at = 0.0
+    return {
+        "vip_paused": paused,
+        "vip_paused_at": paused_at,
+        "vip_paused_at_bd": format_bd_time(paused_at, "%d %b, %I:%M %p") if (paused and paused_at > 0) else ""
+    }
+
+def set_global_vip_paused(paused: bool) -> dict:
+    init_referral_db()
+    now = time.time()
+    prev = get_global_vip_pause_state()
+    extended_count = 0
+    paused_mins = 0
+    try:
+        if paused:
+            if not prev["vip_paused"]:
+                set_sponsor_setting("vip_paused_at", str(now))
+            set_sponsor_setting("vip_global_paused", "1")
+            msg = "⏸ সব VIP ইউজারের Ad-Free সাময়িকভাবে PAUSE করা হয়েছে! এখন সবাই Ads দেখবে (কারো VIP মেয়াদ নষ্ট হবে না)।"
+        else:
+            paused_at = prev["vip_paused_at"] if prev["vip_paused"] else 0.0
+            if paused_at > 0 and now > paused_at:
+                delta_sec = now - paused_at
+                paused_mins = int(round(delta_sec / 60))
+                with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
+                    cur = conn.execute(
+                        "UPDATE referral_users SET premium_until = premium_until + ? WHERE premium_until > ?",
+                        (delta_sec, paused_at)
+                    )
+                    extended_count = cur.rowcount or 0
+            set_sponsor_setting("vip_global_paused", "0")
+            set_sponsor_setting("vip_paused_at", "0")
+            extra = f" ({extended_count} জন VIP-এর পজ থাকা {paused_mins} মিনিট মেয়াদ অটো ফেরত যোগ হয়েছে!)" if extended_count > 0 else ""
+            msg = f"▶ সব VIP আবার RESUME করা হয়েছে!{extra}"
+        state = get_global_vip_pause_state()
+        return {
+            "code": 0,
+            "status": "ok",
+            "vip_paused": state["vip_paused"],
+            "vip_paused_at_bd": state["vip_paused_at_bd"],
+            "extended_count": extended_count,
+            "message": msg
+        }
+    except Exception as e:
+        print(f"[GlobalVipPause] Error: {e}")
+        return {"code": 1, "error": str(e)}
+
 def sync_referral_user(device_id: str, device_model: str = "") -> dict:
     init_referral_db()
     device_id = (device_id or "").strip()
@@ -1666,6 +2129,21 @@ def sync_referral_user(device_id: str, device_model: str = "") -> dict:
                 total_referrals = int(inserted["total_referrals"] or 0)
                 referred_by = inserted["referred_by_code"] or ""
                 
+        vip_state = get_global_vip_pause_state()
+        if vip_state["vip_paused"]:
+            # Global VIP is PAUSED by Admin -> everyone sees ads (real premium_until stays preserved in DB!)
+            return {
+                "code": 0,
+                "device_id": device_id,
+                "referral_code": ref_code,
+                "is_premium": False,
+                "premium_days_left": 0,
+                "premium_until": 0,
+                "vip_paused": True,
+                "total_referrals": total_referrals,
+                "has_claimed": bool(referred_by)
+            }
+
         is_premium = (premium_until > now)
         days_left = max(0, int(math.ceil((premium_until - now) / 86400))) if is_premium else 0
         return {
@@ -1675,6 +2153,7 @@ def sync_referral_user(device_id: str, device_model: str = "") -> dict:
             "is_premium": is_premium,
             "premium_days_left": days_left,
             "premium_until": premium_until,
+            "vip_paused": False,
             "total_referrals": total_referrals,
             "has_claimed": bool(referred_by)
         }
@@ -1816,19 +2295,31 @@ def grant_vip_by_referral_code(referral_code: str, days: int, mode: str = "add")
         print(f"[AdminGrantVIP] Error: {e}")
         return {"code": 1, "error": str(e)}
 
-def revoke_vip_by_referral_code(referral_code: str) -> dict:
+def revoke_vip_by_referral_code(referral_code: str, device_id: str = "") -> dict:
     init_referral_db()
     code_clean = (referral_code or "").strip().upper()
-    if not code_clean:
-        return {"code": 1, "error": "Please enter a valid Referral Code."}
+    dev_clean = (device_id or "").strip()
+    if not code_clean and not dev_clean:
+        return {"code": 1, "error": "Please enter a valid Referral Code or Device ID."}
     try:
         with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
-            cur.execute("SELECT * FROM referral_users WHERE UPPER(referral_code) = ?", (code_clean,))
-            user = cur.fetchone()
+            user = None
+            if code_clean:
+                cur.execute("SELECT * FROM referral_users WHERE UPPER(referral_code) = ?", (code_clean,))
+                user = cur.fetchone()
+            if not user and dev_clean:
+                cur.execute("SELECT * FROM referral_users WHERE device_id = ?", (dev_clean,))
+                user = cur.fetchone()
+            if not user and dev_clean:
+                cur.execute("SELECT referral_device_id FROM app_installations WHERE device_id = ?", (dev_clean,))
+                arow = cur.fetchone()
+                if arow and arow["referral_device_id"]:
+                    cur.execute("SELECT * FROM referral_users WHERE device_id = ?", (arow["referral_device_id"],))
+                    user = cur.fetchone()
             if not user:
-                return {"code": 1, "error": f"Referral code '{code_clean}' not found."}
+                return {"code": 1, "error": f"VIP user '{code_clean or dev_clean}' not found."}
             conn.execute("UPDATE referral_users SET premium_until = 0 WHERE device_id = ?", (user["device_id"],))
         return {
             "code": 0,
@@ -1842,6 +2333,8 @@ def revoke_vip_by_referral_code(referral_code: str) -> dict:
 def get_referral_admin_stats() -> dict:
     init_referral_db()
     now = time.time()
+    vip_state = get_global_vip_pause_state()
+    ref_cutoff = vip_state["vip_paused_at"] if (vip_state["vip_paused"] and vip_state["vip_paused_at"] > 0) else now
     try:
         with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
             conn.row_factory = sqlite3.Row
@@ -1853,7 +2346,7 @@ def get_referral_admin_stats() -> dict:
             cur.execute("SELECT COUNT(*) as cnt FROM referral_logs")
             total_claims = cur.fetchone()["cnt"]
             
-            cur.execute("SELECT COUNT(*) as cnt FROM referral_users WHERE premium_until > ?", (now,))
+            cur.execute("SELECT COUNT(*) as cnt FROM referral_users WHERE premium_until > ?", (ref_cutoff,))
             active_premium_users = cur.fetchone()["cnt"]
 
             cur.execute("""
@@ -1862,17 +2355,17 @@ def get_referral_admin_stats() -> dict:
                 WHERE premium_until > ?
                 ORDER BY premium_until DESC
                 LIMIT 500
-            """, (now,))
+            """, (ref_cutoff,))
             vip_users = []
             for v in cur.fetchall():
                 prem_until = float(v["premium_until"] or 0)
-                days_left = max(1, int(math.ceil((prem_until - now) / 86400)))
+                days_left = max(1, int(math.ceil((prem_until - ref_cutoff) / 86400)))
                 vip_users.append({
                     "referral_code": v["referral_code"],
                     "device_id": (v["device_id"][:12] + "...") if v["device_id"] else "",
                     "device_model": v["device_model"] or "Android Device",
                     "days_left": days_left,
-                    "expires_at": format_bd_time(prem_until, "%d %b, %I:%M %p"),
+                    "expires_at": "⏸ Paused" if vip_state["vip_paused"] else format_bd_time(prem_until, "%d %b, %I:%M %p"),
                     "total_referrals": int(v["total_referrals"] or 0)
                 })
             
@@ -1907,6 +2400,8 @@ def get_referral_admin_stats() -> dict:
                 "total_users": total_users,
                 "total_claims": total_claims,
                 "active_premium_users": active_premium_users,
+                "vip_paused": vip_state["vip_paused"],
+                "vip_paused_at_bd": vip_state["vip_paused_at_bd"],
                 "vip_users": vip_users,
                 "logs": logs
             }
@@ -1916,13 +2411,16 @@ def get_referral_admin_stats() -> dict:
 
 def get_sponsor_ad_stats():
     now = time.time()
-    today_str = get_bd_today_str()
+    est_now = get_monetag_now()
+    monetag_today_str = est_now.strftime("%Y-%m-%d")
+    monetag_yesterday_str = (est_now - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
     total_clicks = 0
     today_clicks = 0
     total_impressions = 0
     today_impressions = 0
     total_cancels = 0
     today_cancels = 0
+    daily_stats = []
     recent_clicks = []
     
     try:
@@ -1933,20 +2431,69 @@ def get_sponsor_ad_stats():
             cur.execute("SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'click'")
             total_clicks = cur.fetchone()["cnt"]
             
-            cur.execute("SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'click' AND date_str = ?", (today_str,))
+            cur.execute(
+                "SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'click' AND date(created_at - 18000, 'unixepoch') = ?",
+                (monetag_today_str,)
+            )
             today_clicks = cur.fetchone()["cnt"]
             
             cur.execute("SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'impression'")
             total_impressions = cur.fetchone()["cnt"]
             
-            cur.execute("SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'impression' AND date_str = ?", (today_str,))
+            cur.execute(
+                "SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'impression' AND date(created_at - 18000, 'unixepoch') = ?",
+                (monetag_today_str,)
+            )
             today_impressions = cur.fetchone()["cnt"]
             
             cur.execute("SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'cancel'")
             total_cancels = cur.fetchone()["cnt"]
             
-            cur.execute("SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'cancel' AND date_str = ?", (today_str,))
+            cur.execute(
+                "SELECT COUNT(*) as cnt FROM sponsor_ad_events WHERE event_type = 'cancel' AND date(created_at - 18000, 'unixepoch') = ?",
+                (monetag_today_str,)
+            )
             today_cancels = cur.fetchone()["cnt"]
+
+            # Day-wise stats grouped strictly by Monetag EST (UTC-5 = created_at - 18000s)
+            cur.execute("""
+                SELECT
+                    date(created_at - 18000, 'unixepoch') AS est_date,
+                    SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions,
+                    SUM(CASE WHEN event_type = 'click' THEN 1 ELSE 0 END) AS clicks,
+                    SUM(CASE WHEN event_type = 'cancel' THEN 1 ELSE 0 END) AS cancels,
+                    COUNT(DISTINCT CASE WHEN device_id IS NOT NULL AND device_id != '' THEN device_id END) AS unique_devices
+                FROM sponsor_ad_events
+                WHERE created_at IS NOT NULL AND created_at > 0
+                GROUP BY est_date
+                ORDER BY est_date DESC
+                LIMIT 30
+            """)
+            for row in cur.fetchall():
+                est_date = row["est_date"] or ""
+                impr = int(row["impressions"] or 0)
+                clks = int(row["clicks"] or 0)
+                cncls = int(row["cancels"] or 0)
+                uniq = int(row["unique_devices"] or 0)
+                day_ctr = round((clks / impr * 100), 1) if impr > 0 else 0.0
+                # Format DD.MM.YYYY just like Monetag Statistics By Date table
+                date_monetag_fmt = est_date
+                try:
+                    dt_d = datetime.datetime.strptime(est_date, "%Y-%m-%d")
+                    date_monetag_fmt = dt_d.strftime("%d.%m.%Y")
+                except Exception:
+                    pass
+                daily_stats.append({
+                    "date": est_date,
+                    "date_monetag": date_monetag_fmt,
+                    "is_today": est_date == monetag_today_str,
+                    "is_yesterday": est_date == monetag_yesterday_str,
+                    "impressions": impr,
+                    "clicks": clks,
+                    "cancels": cncls,
+                    "unique_devices": uniq,
+                    "ctr": day_ctr,
+                })
             
             cur.execute("""
                 SELECT event_type, device_id, device_model, video_title, ip, country, created_at 
@@ -1956,20 +2503,24 @@ def get_sponsor_ad_stats():
                 LIMIT 50
             """)
             for r in cur.fetchall():
-                t_str = format_bd_time(r["created_at"], "%d %b, %I:%M %p")
+                t_est = format_monetag_time(r["created_at"], "%d %b, %I:%M %p EST")
+                t_bd = format_bd_time(r["created_at"], "%d %b, %I:%M %p")
                 recent_clicks.append({
                     "device_id": r["device_id"] or "Unknown",
                     "device_model": r["device_model"] or "Android Device",
                     "video_title": r["video_title"] or "Playing Media",
                     "ip": r["ip"] or "-",
                     "country": r["country"] or "Unknown",
-                    "time": t_str,
+                    "time": t_est,
+                    "time_est": t_est,
+                    "time_bd": t_bd,
                     "created_at": r["created_at"]
                 })
     except Exception as e:
         print(f"[AdStats] Error: {e}")
         
     ctr = round((total_clicks / total_impressions * 100), 1) if total_impressions > 0 else 0.0
+    today_ctr = round((today_clicks / today_impressions * 100), 1) if today_impressions > 0 else 0.0
     sponsor_url = get_sponsor_setting("sponsor_url", "https://uplcm.com/4/12189723")
     enabled = get_sponsor_setting("enabled", "1") == "1"
     try:
@@ -1990,6 +2541,10 @@ def get_sponsor_ad_stats():
     
     return {
         "code": 0,
+        "timezone": "EST (UTC-5)",
+        "monetag_today": monetag_today_str,
+        "monetag_now_epoch": int(now),
+        "monetag_current_time": est_now.strftime("%d %b %Y, %I:%M:%S %p EST"),
         "total_clicks": total_clicks,
         "today_clicks": today_clicks,
         "total_impressions": total_impressions,
@@ -1997,6 +2552,8 @@ def get_sponsor_ad_stats():
         "total_cancels": total_cancels,
         "today_cancels": today_cancels,
         "ctr": ctr,
+        "today_ctr": today_ctr,
+        "daily_stats": daily_stats,
         "sponsor_url": sponsor_url,
         "enabled": enabled,
         "duration": duration_clicked,
@@ -2083,6 +2640,27 @@ def clear_all_app_installations():
         print(f"Error clearing app installations: {e}")
         return False
 
+LIVE_WINDOW_SECONDS = 75  # App heartbeats every 30s, Web pings every 25-30s -> 75s real-time window
+
+_NON_MEDIA_LABELS = frozenset({
+    "", "Browsing Site", "Browsing Homepage", "Browsing", "Browsing App",
+    "Searching Movies", "Browsing Watch Page", "Browsing Player",
+    "Browsing Sports", "Browsing TV", "Live TV", "Live Sports"
+})
+
+def _get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For") or ""
+    if forwarded:
+        ip = forwarded.split(",")[0].strip()
+        if ip:
+            return ip
+    return (
+        request.headers.get("CF-Connecting-IP")
+        or request.headers.get("X-Real-IP")
+        or (request.client.host if request.client else "127.0.0.1")
+        or "127.0.0.1"
+    )
+
 def record_app_device(
     device_id: str,
     ip: str = "",
@@ -2093,39 +2671,37 @@ def record_app_device(
     watching_detail_path: str = "",
     is_watching: int = 0,
     country: str = "",
-    country_code: str = ""
+    country_code: str = "",
+    from_heartbeat: bool = False,
+    is_foreground_action: bool = False
 ):
     if not device_id:
         return
     now = time.time()
     today_str = get_bd_today_str()
-    is_web = device_id.startswith("web_") or "web" in app_version.lower()
+    is_web = device_id.startswith("web_") or "web" in (app_version or "").lower()
     if is_web:
-        _active_web_users[device_id] = now
+        _active_web_users[ip or device_id] = now
     else:
         _active_app_users[device_id] = now
 
-    is_real_watch = (
-        is_watching == 1 or 
-        (current_watching != "" and current_watching not in (
-            "Browsing Site", "Browsing Homepage", "Browsing", "Searching Movies", "Live TV", "Live Sports"
-        ))
-    )
+    clean_title = (current_watching or "").strip()
+    is_real_watch = bool(is_watching == 1)
 
     try:
-        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=2) as conn:
+        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=3) as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
             cur.execute("""
                 SELECT first_seen, session_start, last_seen, daily_active_seconds, today_date,
                        current_watching, watching_detail_path, is_watching, country, country_code,
-                       has_watched, last_watched_title
+                       has_watched, last_watched_title, last_foreground_at
                 FROM app_installations WHERE device_id = ?
             """, (device_id,))
             row = cur.fetchone()
 
-            # Web bot prevention: if web visitor has never watched and not in DB, ignore!
-            if not row and is_web and not is_real_watch:
+            # Web bot prevention: ignore raw non-JS HTTP hits that never watched; allow genuine JS heartbeats & watchers
+            if not row and is_web and not is_real_watch and not from_heartbeat:
                 return
 
             if not row:
@@ -2133,26 +2709,31 @@ def record_app_device(
                 session_start = now
                 daily_active_seconds = 30.0
                 today_date = today_str
-                c_watching = current_watching
-                w_path = watching_detail_path
-                w_flag = is_watching
+                c_watching = (clean_title or "Watching Video") if is_real_watch else ""
+                w_path = watching_detail_path if is_real_watch else ""
+                w_flag = 1 if is_real_watch else 0
                 c_name = country
                 c_code = country_code
                 has_w = 1 if is_real_watch else 0
-                last_title = current_watching if is_real_watch else ""
+                last_title = clean_title if (is_real_watch and clean_title not in _NON_MEDIA_LABELS) else ""
+                last_fg = now if (is_foreground_action or is_real_watch or is_web) else 0.0
             else:
                 first_seen = row["first_seen"] or now
                 prev_last_seen = row["last_seen"] or now
                 prev_session_start = row["session_start"] or now
                 prev_daily_sec = row["daily_active_seconds"] or 0.0
                 prev_today_date = row["today_date"] or ""
-                prev_has_w = row["has_watched"] if "has_watched" in row.keys() and row["has_watched"] else 0
-                prev_last_title = row["last_watched_title"] if "last_watched_title" in row.keys() and row["last_watched_title"] else ""
+                prev_has_w = row["has_watched"] if ("has_watched" in row.keys() and row["has_watched"]) else 0
+                prev_last_title = row["last_watched_title"] if ("last_watched_title" in row.keys() and row["last_watched_title"]) else ""
+                prev_is_w = row["is_watching"] if ("is_watching" in row.keys() and row["is_watching"]) else 0
+                prev_cur_w = (row["current_watching"] or "").strip()
+                prev_last_fg = row["last_foreground_at"] if ("last_foreground_at" in row.keys() and row["last_foreground_at"]) else 0.0
 
                 has_w = 1 if (is_real_watch or prev_has_w == 1) else 0
 
-                # New session if away for more than 5 minutes (300 seconds)
-                if (now - prev_last_seen) > 300:
+                # New session if device was offline longer than LIVE_WINDOW_SECONDS (75s)
+                # This ensures a 1-shot Android FCM Doze wakeup starts a fresh session (last_seen - session_start == 0)
+                if (now - prev_last_seen) > LIVE_WINDOW_SECONDS:
                     session_start = now
                 else:
                     session_start = prev_session_start if prev_session_start > 0 else now
@@ -2166,27 +2747,33 @@ def record_app_device(
                     daily_active_seconds = prev_daily_sec + delta
                     today_date = today_str
 
-                if is_real_watch:
-                    c_watching = current_watching
-                    w_path = watching_detail_path
-                    w_flag = 1
-                    last_title = current_watching
-                else:
-                    last_title = prev_last_title
-                    if current_watching != "":
-                        c_watching = current_watching
+                if from_heartbeat:
+                    # Authoritative real-time state from app/web heartbeat
+                    if is_real_watch:
+                        c_watching = clean_title or prev_cur_w or "Watching Video"
+                        w_path = watching_detail_path or (row["watching_detail_path"] or "")
+                        w_flag = 1
+                        last_title = clean_title if clean_title not in _NON_MEDIA_LABELS else prev_last_title
                     else:
-                        c_watching = prev_last_title or (row["current_watching"] or "")
-                    w_path = watching_detail_path or (row["watching_detail_path"] or "")
-
-                    # Preserve active watching state on passive background requests
-                    prev_is_w = row["is_watching"] if ("is_watching" in row.keys() and row["is_watching"]) else 0
-                    is_media = (c_watching != "" and c_watching not in ("Browsing Site", "Browsing Homepage", "Browsing", "Searching Movies"))
-                    if (now - prev_last_seen < 300) and (prev_is_w == 1 or is_media):
+                        # Explicitly NOT watching (paused, exited player, or browsing home) -> CLEAR immediately!
+                        c_watching = ""
+                        w_path = ""
+                        w_flag = 0
+                        last_title = prev_last_title
+                else:
+                    # Foreground interactive API request (e.g. /api/home, /api/detail, /api/resource)
+                    # Never resurrect stale watching state from a previous session!
+                    last_title = prev_last_title
+                    if (now - prev_last_seen) <= LIVE_WINDOW_SECONDS and prev_is_w == 1:
+                        c_watching = prev_cur_w
+                        w_path = row["watching_detail_path"] or ""
                         w_flag = 1
                     else:
-                        w_flag = is_watching
+                        c_watching = ""
+                        w_path = ""
+                        w_flag = 0
 
+                last_fg = now if (is_foreground_action or w_flag == 1 or is_web) else prev_last_fg
                 c_name = country if country else (row["country"] if "country" in row.keys() else "")
                 c_code = country_code if country_code else (row["country_code"] if "country_code" in row.keys() else "")
 
@@ -2195,8 +2782,8 @@ def record_app_device(
                     device_id, ip, device_model, os_version, app_version,
                     first_seen, session_start, last_seen, daily_active_seconds, today_date,
                     current_watching, watching_detail_path, is_watching,
-                    country, country_code, has_watched, last_watched_title
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    country, country_code, has_watched, last_watched_title, last_foreground_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(device_id) DO UPDATE SET
                     ip = excluded.ip,
                     device_model = CASE WHEN excluded.device_model != '' THEN excluded.device_model ELSE app_installations.device_model END,
@@ -2206,13 +2793,8 @@ def record_app_device(
                     last_seen = excluded.last_seen,
                     daily_active_seconds = excluded.daily_active_seconds,
                     today_date = excluded.today_date,
-                    current_watching = CASE 
-                        WHEN excluded.is_watching = 1 THEN excluded.current_watching 
-                        WHEN excluded.current_watching NOT IN ('', 'Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies', 'Live TV', 'Live Sports') THEN excluded.current_watching
-                        WHEN app_installations.last_watched_title != '' THEN app_installations.last_watched_title
-                        ELSE excluded.current_watching 
-                    END,
-                    watching_detail_path = CASE WHEN excluded.watching_detail_path != '' THEN excluded.watching_detail_path ELSE app_installations.watching_detail_path END,
+                    current_watching = excluded.current_watching,
+                    watching_detail_path = excluded.watching_detail_path,
                     is_watching = excluded.is_watching,
                     country = CASE WHEN excluded.country != '' THEN excluded.country ELSE app_installations.country END,
                     country_code = CASE WHEN excluded.country_code != '' THEN excluded.country_code ELSE app_installations.country_code END,
@@ -2220,20 +2802,25 @@ def record_app_device(
                     last_watched_title = CASE 
                         WHEN excluded.last_watched_title != '' THEN excluded.last_watched_title 
                         ELSE app_installations.last_watched_title 
-                    END
+                    END,
+                    last_foreground_at = MAX(COALESCE(app_installations.last_foreground_at, 0), excluded.last_foreground_at)
             """, (
                 device_id, ip, device_model, os_version, app_version,
                 first_seen, session_start, now, daily_active_seconds, today_date,
                 c_watching, w_path, w_flag,
-                c_name, c_code, has_w, last_title
+                c_name, c_code, has_w, last_title, last_fg
             ))
-            u_type = "web" if is_web else "app"
-            conn.execute(
-                "INSERT OR REPLACE INTO active_sessions (user_id, user_type, last_seen) VALUES (?, ?, ?)",
-                (device_id, u_type, now)
-            )
-    except Exception:
-        pass
+            # Only write to active_sessions for web or confirmed foreground/sustained app sessions
+            if is_web:
+                conn.execute(
+                    "INSERT OR REPLACE INTO active_sessions (user_id, user_type, last_seen) VALUES (?, ?, ?)",
+                    (ip or device_id, "web", now)
+                )
+            elif w_flag == 1 or (now - session_start) >= 20 or last_fg >= session_start:
+                conn.execute(
+                    "INSERT OR REPLACE INTO active_sessions (user_id, user_type, last_seen) VALUES (?, ?, ?)",
+                    (device_id, "app", now)
+                )
     except Exception:
         pass
 
@@ -2289,167 +2876,142 @@ def parse_client_device(user_agent: str) -> tuple[str, str]:
 
     return device_model, os_name
 
+_IGNORED_TRACKING_PREFIXES = (
+    "/admin", "/api/admin", "/api/app/heartbeat", "/api/app/install-ping",
+    "/api/app/crash-log", "/api/app/popup", "/api/ad/config", "/api/ad/event",
+    "/api/fcm/", "/api/proxy/", "/api/app/version",
+    "/api/notifications", "/download", "/app.apk", "/reels/", "/uploads/",
+    "/robots.txt", "/sitemap", "/ads.txt", "/favicon"
+)
+
+_FOREGROUND_APP_PREFIXES = (
+    "/api/home", "/api/banners", "/api/detail", "/api/resource",
+    "/api/sports", "/api/tv", "/api/search", "/api/filter",
+    "/api/referral/sync", "/api/live"
+)
+
 def record_active_user(request: Request):
     try:
+        path = (request.url.path or "").lower()
+        if any(path == p or path.startswith(p) for p in _IGNORED_TRACKING_PREFIXES):
+            return
+
         now = time.time()
-        client_ip = request.client.host if request.client else "127.0.0.1"
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            client_ip = forwarded.split(",")[0].strip()
-            
+        client_ip = _get_client_ip(request)
         raw_ua = request.headers.get("User-Agent", "")
         user_agent = raw_ua.lower()
 
-        # Bot and crawler detection: DO NOT track bot crawlers!
-        if any(b in user_agent for b in [
+        # Bot, crawler, and background Android Dalvik (FCM notification image / silent ping) exclusion
+        if not raw_ua or any(b in user_agent for b in [
             "bot", "spider", "crawl", "slurp", "headless", "lighthouse",
             "semrush", "ahrefs", "bytespider", "yandex", "petalbot",
             "curl", "python", "wget", "httpclient", "go-http-client",
             "postman", "node-fetch", "axios", "censys", "shodan", "netcraft",
-            "tencent", "alibaba", "phantom", "selenium", "puppeteer", "playwright"
+            "tencent", "alibaba", "phantom", "selenium", "puppeteer", "playwright",
+            "meta-webindexer", "meta-externalagent", "facebookexternalhit",
+            "whatsapp", "bingpreview", "uptime", "monitor", "java/"
         ]):
             return
 
         app_dev_id = request.headers.get("X-App-Device-Id") or request.headers.get("device_id")
-        
-        is_app = (app_dev_id is not None or 
-                  "streamfit" in user_agent or 
+
+        # Background Android HttpURLConnection (Dalvik) without X-App-Device-Id is FCM image download / background ping, NOT an active foreground user!
+        if "dalvik" in user_agent and not app_dev_id:
+            return
+
+        is_app = (app_dev_id is not None or
+                  "streamfit" in user_agent or
                   "streamhit" in user_agent or
-                  "moviebox" in user_agent or 
-                  "dart" in user_agent or 
-                  "okhttp" in user_agent or 
-                  request.headers.get("X-M-Version") is not None or 
+                  "moviebox" in user_agent or
+                  "dart" in user_agent or
+                  "okhttp" in user_agent or
+                  request.headers.get("X-M-Version") is not None or
                   request.headers.get("X-Client-Token") is not None)
-                  
+
+        # Ignore passive app requests that don't have a device_id (avoid polluting IP-only rows)
+        if is_app and not app_dev_id:
+            return
+
         user_type = "app" if is_app else "web"
-        user_id = app_dev_id or (request.headers.get("X-Client-Token") if is_app else None) or client_ip
+        user_id = app_dev_id if is_app else client_ip
 
         # Resolve country from Cloudflare header or GeoIP
         c_name, c_code = resolve_country_from_request_or_ip(request, client_ip)
 
         if is_app:
+            is_fg = any(path == p or path.startswith(p) for p in _FOREGROUND_APP_PREFIXES)
+            sync_key = f"fg:{user_id}" if is_fg else user_id
+            throttle_sec = 8 if is_fg else 15
             _active_app_users[user_id] = now
-            dev_model = request.headers.get("X-App-Model", "Android Device")
-            dev_os = request.headers.get("X-App-OS", "Android")
-            dev_ver = request.headers.get("X-App-Version", "1.0.7")
-            if app_dev_id:
-                record_app_device(app_dev_id, client_ip, dev_model, dev_os, dev_ver, country=c_name, country_code=c_code)
+            if now - _last_db_sync.get(sync_key, 0) > throttle_sec:
+                _last_db_sync[sync_key] = now
+                dev_model = request.headers.get("X-App-Model", "Android Device")
+                dev_os = request.headers.get("X-App-OS", "Android")
+                dev_ver = request.headers.get("X-App-Version", "1.0.7")
+                record_app_device(
+                    app_dev_id, client_ip, dev_model, dev_os, dev_ver,
+                    country=c_name, country_code=c_code,
+                    from_heartbeat=False, is_foreground_action=is_fg
+                )
         else:
+            # Only track real interactive web browsing/ping (not stray API hits from referrers like /download or /admin)
+            ref = (request.headers.get("Referer") or "").lower()
+            if "/admin" in ref or "/download" in ref:
+                return
             _active_web_users[user_id] = now
-            dev_model, dev_os = parse_client_device(raw_ua)
-            web_dev_id = f"web_{hashlib.md5((client_ip + raw_ua).encode()).hexdigest()[:12]}"
-            
-            # Detect current visiting page / movie
-            path = request.url.path
-            c_watching = ""
-            w_path = ""
-            is_watching = 0
-            if path.startswith("/watch/movie/") or path.startswith("/watch/tv/"):
-                w_path = path.replace("/watch/movie/", "").replace("/watch/tv/", "").strip()
-                if any(bad in w_path.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url")):
-                    c_watching = "Browsing Watch Page"
-                else:
-                    c_watching = f"Viewing: {w_path.replace('-', ' ').title()}"
-                is_watching = 0
-            elif path.startswith("/watch"):
-                c_watching = "Browsing Watch Page"
-                is_watching = 0
-            elif path.startswith("/play"):
-                c_watching = "Browsing Player"
-                is_watching = 0
-            elif path.startswith("/sports"):
-                c_watching = "Browsing Sports"
-                is_watching = 0
-            elif path.startswith("/movie/"):
-                w_path = path.replace("/movie/", "").strip()
-                if any(bad in w_path.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url")):
-                    c_watching = "Browsing Site"
-                else:
-                    c_watching = f"Viewing: {w_path.replace('-', ' ').title()}"
-                is_watching = 0
-            elif path in ("/", "/index.html"):
-                c_watching = "Browsing Homepage"
-                is_watching = 0
-            elif path.startswith("/search"):
-                c_watching = "Searching Movies"
-                is_watching = 0
-            elif path.startswith("/tv"):
-                c_watching = "Browsing TV"
-                is_watching = 0
-            # NOTE: Do NOT set c_watching for /api/ to prevent wiping out watch status!
-
-            # Record web device install telemetry throttled every 20s
-            # ONLY record web devices into app_installations if they are actually watching!
-            if is_watching == 1:
-                if now - _last_db_sync.get(web_dev_id, 0) > 20:
-                    _last_db_sync[web_dev_id] = now
-                    record_app_device(
-                        device_id=web_dev_id,
-                        ip=client_ip,
-                        device_model=dev_model,
-                        os_version=dev_os,
-                        app_version="Web",
-                        current_watching=c_watching,
-                        watching_detail_path=w_path,
-                        is_watching=is_watching,
-                        country=c_name,
-                        country_code=c_code
-                    )
-
-        # Throttle DB writes to once every 20s per user to minimize disk I/O
-        if now - _last_db_sync.get(user_id, 0) > 20:
-            _last_db_sync[user_id] = now
-            try:
-                with sqlite3.connect(_ACTIVE_DB_PATH, timeout=2) as conn:
-                    conn.execute(
-                        "INSERT OR REPLACE INTO active_sessions (user_id, user_type, last_seen) VALUES (?, ?, ?)",
-                        (user_id, user_type, now)
-                    )
-            except Exception:
-                pass
+            if now - _last_db_sync.get(user_id, 0) > 15:
+                _last_db_sync[user_id] = now
+                try:
+                    with sqlite3.connect(_ACTIVE_DB_PATH, timeout=2) as conn:
+                        conn.execute(
+                            "INSERT OR REPLACE INTO active_sessions (user_id, user_type, last_seen) VALUES (?, ?, ?)",
+                            (user_id, "web", now)
+                        )
+                except Exception:
+                    pass
     except Exception:
         pass
 
+# Confirmed live filter: eliminates 1-shot Android FCM Doze background wakeups!
+# A device is confirmed live ONLY if seen within 75s AND (watching right now OR sustained >=20s across 2+ heartbeats OR active foreground API call in this session)
+_CONFIRMED_LIVE_SQL = "(last_seen >= ? AND (is_watching = 1 OR (last_seen - session_start) >= 20 OR COALESCE(last_foreground_at, 0) >= session_start))"
+
 def get_active_users_stats():
     now = time.time()
-    cutoff = now - 300  # active within 5 minutes
-    
+    cutoff = now - LIVE_WINDOW_SECONDS  # Real-time 75s window
+
     web_count = 0
     app_count = 0
     total_installs = 0
-    watching_count = 0
+    app_watching = 0
+    web_watching = 0
     db_success = False
 
-    base_cond = "(has_watched = 1 OR is_watching = 1 OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies', 'Live TV', 'Live Sports')))"
+    is_web_sql = "(device_id LIKE 'web_%' OR LOWER(app_version) LIKE '%web%')"
+    base_cond = "(has_watched = 1 OR is_watching = 1 OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Browsing App', 'Searching Movies', 'Live TV', 'Live Sports')))"
 
     try:
         with sqlite3.connect(_ACTIVE_DB_PATH, timeout=3) as conn:
             conn.execute("DELETE FROM active_sessions WHERE last_seen < ?", (now - 3600,))
             cur = conn.cursor()
-            cur.execute("""
-                SELECT user_type, COUNT(DISTINCT user_id) 
-                FROM active_sessions 
-                WHERE last_seen >= ? 
-                GROUP BY user_type
-            """, (cutoff,))
-            rows = cur.fetchall()
-            for utype, cnt in rows:
-                if utype == "web":
-                    web_count = cnt
-                elif utype == "app":
-                    app_count = cnt
 
-            # Also check app_installations for live apps and watching users
-            cur.execute(f"SELECT COUNT(DISTINCT device_id) FROM app_installations WHERE {base_cond} AND last_seen >= ?", (cutoff,))
-            installed_live = cur.fetchone()[0] or 0
-            app_count = max(app_count, installed_live)
+            # 1. Real-time Confirmed App Online & App Watching (filters out 1-shot FCM Doze wakeups!)
+            cur.execute(f"SELECT COUNT(DISTINCT device_id) FROM app_installations WHERE NOT {is_web_sql} AND {_CONFIRMED_LIVE_SQL}", (cutoff,))
+            app_count = cur.fetchone()[0] or 0
 
-            cur.execute(f"SELECT COUNT(*) FROM app_installations WHERE {base_cond}")
+            cur.execute(f"SELECT COUNT(DISTINCT device_id) FROM app_installations WHERE NOT {is_web_sql} AND is_watching = 1 AND last_seen >= ?", (cutoff,))
+            app_watching = cur.fetchone()[0] or 0
+
+            # 2. Real-time Web Online (ONLY JS-verified / watching web visitors in app_installations — single source of truth matching Admin table!)
+            cur.execute(f"SELECT COUNT(DISTINCT device_id) FROM app_installations WHERE {is_web_sql} AND is_watching = 1 AND last_seen >= ?", (cutoff,))
+            web_watching = cur.fetchone()[0] or 0
+            cur.execute(f"SELECT COUNT(DISTINCT device_id) FROM app_installations WHERE {is_web_sql} AND {_CONFIRMED_LIVE_SQL}", (cutoff,))
+            web_live_db = cur.fetchone()[0] or 0
+            web_count = max(web_watching, web_live_db)
+
+            # 3. Total recorded installs (genuine watched + currently active app/web users)
+            cur.execute(f"SELECT COUNT(*) FROM app_installations WHERE ({base_cond}) OR ({is_web_sql} AND COALESCE(last_foreground_at, 0) > 0) OR (NOT {is_web_sql} AND {_CONFIRMED_LIVE_SQL})", (cutoff,))
             total_installs = cur.fetchone()[0] or 0
-
-            watch_cond = "(is_watching = 1 OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies')))"
-            cur.execute(f"SELECT COUNT(*) FROM app_installations WHERE {base_cond} AND {watch_cond} AND last_seen >= ?", (cutoff,))
-            watching_count = cur.fetchone()[0] or 0
             db_success = True
     except Exception:
         pass
@@ -2463,9 +3025,7 @@ def get_active_users_stats():
         app_count = len(_active_app_users)
         total_installs = app_count
 
-    # Always at least 1 web user if admin is active
-    if web_count == 0:
-        web_count = 1
+    watching_count = app_watching + web_watching
 
     return {
         "code": 0,
@@ -2475,13 +3035,16 @@ def get_active_users_stats():
         "total_users": total_installs,
         "total_installs": total_installs,
         "watching_users": watching_count,
+        "app_watching": app_watching,
+        "web_watching": web_watching,
         "web": web_count,
-        "app": app_count
+        "app": app_count,
+        "window_seconds": LIVE_WINDOW_SECONDS
     }
 
 def get_app_users_list(limit: int = 5000, country_filter: str = ""):
     now = time.time()
-    cutoff = now - 300  # 5 min live
+    cutoff = now - LIVE_WINDOW_SECONDS  # Real-time 75s live window
     today_start = datetime.datetime.now(BD_TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
     users = []
     total_installs = 0
@@ -2492,8 +3055,10 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
     app_total = 0
     country_stats = []
 
-    # Strictly filter for genuine users who have gone into Watching at least once
-    base_cond = "(has_watched = 1 OR is_watching = 1 OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies', 'Live TV', 'Live Sports')))"
+    is_web_sql = "(device_id LIKE 'web_%' OR LOWER(app_version) LIKE '%web%')"
+    confirmed_live_inline = f"(last_seen >= {cutoff} AND (is_watching = 1 OR (last_seen - session_start) >= 20 OR COALESCE(last_foreground_at, 0) >= session_start))"
+    # Include all users who watched at least once + ANY confirmed live app/web visitor + JS-verified Web visitors
+    base_cond = f"(has_watched = 1 OR is_watching = 1 OR {confirmed_live_inline} OR ({is_web_sql} AND COALESCE(last_foreground_at, 0) > 0))"
 
     try:
         with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
@@ -2502,21 +3067,21 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
             cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond}")
             total_installs = cur.fetchone()["cnt"]
 
-            cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond} AND (device_id LIKE 'web_%' OR app_version LIKE '%web%')")
+            cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond} AND {is_web_sql}")
             web_total = cur.fetchone()["cnt"]
             app_total = max(0, total_installs - web_total)
 
-            cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond} AND last_seen >= ?", (cutoff,))
+            cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond} AND {confirmed_live_inline}")
             live_count = cur.fetchone()["cnt"]
 
-            watch_cond = "(is_watching = 1 OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies')))"
-            cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond} AND {watch_cond} AND last_seen >= ?", (cutoff,))
+            # STRICT real-time watching: ONLY devices actively reporting is_watching = 1 within last 75s!
+            cur.execute("SELECT COUNT(*) as cnt FROM app_installations WHERE is_watching = 1 AND last_seen >= ?", (cutoff,))
             watching_count = cur.fetchone()["cnt"]
 
             cur.execute(f"SELECT COUNT(*) as cnt FROM app_installations WHERE {base_cond} AND last_seen >= ?", (today_start,))
             today_count = cur.fetchone()["cnt"]
 
-            # Aggregate country statistics across watching users
+            # Aggregate country statistics across watching/active users
             cur.execute(f"""
                 SELECT CASE WHEN country != '' AND country IS NOT NULL THEN country ELSE 'Unknown' END as c_name,
                        CASE WHEN country_code != '' AND country_code IS NOT NULL THEN country_code ELSE '' END as c_code,
@@ -2533,10 +3098,42 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
                     "count": crow["cnt"]
                 })
 
+            # Aggregate ad impressions & clicks per device_id
+            ad_stats_map = {}
+            try:
+                cur.execute("""
+                    SELECT device_id,
+                           SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) as views,
+                           SUM(CASE WHEN event_type = 'click' THEN 1 ELSE 0 END) as clicks
+                    FROM sponsor_ad_events
+                    WHERE device_id != '' AND device_id IS NOT NULL
+                    GROUP BY device_id
+                """)
+                for arow in cur.fetchall():
+                    ad_stats_map[str(arow["device_id"])] = (int(arow["views"] or 0), int(arow["clicks"] or 0))
+            except Exception:
+                pass
+
+            # Load referral_users for VIP status & Revoke mapping (direct ID + exact model/time fallback)
+            ref_by_id = {}
+            ref_by_model = {}
+            try:
+                cur.execute("SELECT device_id, referral_code, device_model, premium_until, created_at, last_active FROM referral_users")
+                for rrow in cur.fetchall():
+                    rdict = dict(rrow)
+                    ref_by_id[str(rdict["device_id"])] = rdict
+                    m_key = (rdict.get("device_model") or "").strip().lower()
+                    if m_key:
+                        ref_by_model.setdefault(m_key, []).append(rdict)
+            except Exception:
+                pass
+
             query = f"""
                 SELECT device_id, ip, device_model, os_version, app_version,
                        first_seen, session_start, last_seen, daily_active_seconds,
                        current_watching, watching_detail_path, is_watching, has_watched, last_watched_title,
+                       COALESCE(last_foreground_at, 0) as last_foreground_at,
+                       COALESCE(referral_device_id, '') as referral_device_id,
                        country, country_code
                 FROM app_installations
                 WHERE {base_cond}
@@ -2554,7 +3151,16 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
             cur.execute(query, tuple(params))
             for row in cur.fetchall():
                 last = row["last_seen"] or 0
-                is_online = (last >= cutoff)
+                sess_start = row["session_start"] or last
+                last_fg = row["last_foreground_at"] or 0
+                # Confirmed live: blocks 1-shot Android FCM Doze wakeups!
+                is_online = bool(
+                    last >= cutoff and (
+                        row["is_watching"] == 1
+                        or (last - sess_start) >= 20
+                        or last_fg >= sess_start
+                    )
+                )
                 dev_id = str(row["device_id"] or "")
                 app_ver = str(row["app_version"] or "")
                 u_type = "web" if (dev_id.startswith("web_") or "web" in app_ver.lower()) else "app"
@@ -2564,20 +3170,47 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
                 if not c_name and row["ip"] in _ip_country_cache:
                     c_name, c_code = _ip_country_cache[row["ip"]]
 
-                eff_title = str(row["current_watching"] or "").strip()
+                # STRICT real-time watching check: NEVER resurrect old last_watched_title as currently watching!
+                user_is_watching = bool(is_online and row["is_watching"] == 1)
+                raw_cur = str(row["current_watching"] or "").strip()
                 last_title = str(row["last_watched_title"] if "last_watched_title" in row.keys() else "") or ""
-                if eff_title in ("", "Browsing Site", "Browsing Homepage", "Browsing", "Searching Movies", "Live TV", "Live Sports"):
-                    eff_title = last_title or eff_title
 
-                if any(bad in eff_title.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url")):
-                    eff_title = "Watching Video" if is_online else ""
+                if any(bad in raw_cur.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url")):
+                    raw_cur = "Watching Video" if user_is_watching else ""
+                if any(bad in last_title.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url")):
+                    last_title = ""
 
-                has_media = (
-                    eff_title != "" and 
-                    eff_title not in ("", "Browsing Site", "Browsing Homepage", "Browsing", "Searching Movies") and
-                    not any(bad in eff_title.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url"))
-                )
-                user_is_watching = bool(is_online and (row["is_watching"] == 1 or has_media))
+                eff_title = (raw_cur or last_title or "Watching Video") if user_is_watching else ""
+
+                # Resolve VIP info (direct referral_device_id -> direct device_id -> exact model+time fallback)
+                ref_rec = None
+                linked_ref_id = str(row["referral_device_id"] or "").strip()
+                if linked_ref_id and linked_ref_id in ref_by_id:
+                    ref_rec = ref_by_id[linked_ref_id]
+                elif dev_id in ref_by_id:
+                    ref_rec = ref_by_id[dev_id]
+                elif u_type == "app":
+                    m_key = (row["device_model"] or "").strip().lower()
+                    cands = ref_by_model.get(m_key, [])
+                    if cands:
+                        f_seen = row["first_seen"] or 0
+                        best_r = None
+                        best_d = 601.0
+                        for rc in cands:
+                            d = min(abs(f_seen - (rc.get("created_at") or 0)), abs(last - (rc.get("last_active") or 0)))
+                            if d < best_d:
+                                best_d = d
+                                best_r = rc
+                        if best_r:
+                            ref_rec = best_r
+
+                prem_until = float(ref_rec.get("premium_until") or 0) if ref_rec else 0.0
+                is_vip = bool(prem_until > now)
+                vip_days_left = round((prem_until - now) / 86400.0, 1) if is_vip else 0.0
+                ref_code = str(ref_rec.get("referral_code") or "") if ref_rec else ""
+                ref_dev_id = str(ref_rec.get("device_id") or "") if ref_rec else ""
+
+                ads_viewed, ad_clicks = ad_stats_map.get(dev_id, (0, 0))
 
                 users.append({
                     "device_id": dev_id,
@@ -2591,9 +3224,17 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
                     "last_seen": last,
                     "daily_active_seconds": int(row["daily_active_seconds"] or 0),
                     "current_watching": eff_title,
+                    "last_watched_title": last_title,
                     "watching_detail_path": row["watching_detail_path"] or "",
                     "is_watching": user_is_watching,
                     "is_online": is_online,
+                    "is_vip": is_vip,
+                    "vip_until": prem_until,
+                    "vip_days_left": vip_days_left,
+                    "referral_code": ref_code,
+                    "referral_device_id": ref_dev_id,
+                    "ads_viewed": ads_viewed,
+                    "ad_clicks": ad_clicks,
                     "country": c_name or "Unknown",
                     "country_code": c_code or ""
                 })
@@ -2608,6 +3249,7 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
 
     web_live = sum(1 for u in users if u["user_type"] == "web" and u["is_online"])
     app_live = sum(1 for u in users if u["user_type"] == "app" and u["is_online"])
+    vip_count = sum(1 for u in users if u.get("is_vip"))
 
     return {
         "total_installs": total_installs,
@@ -2618,6 +3260,7 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
         "app_live": app_live,
         "live_count": live_count,
         "watching_count": watching_count,
+        "vip_count": vip_count,
         "today_count": today_count,
         "country_stats": country_stats,
         "users": users
@@ -2626,7 +3269,7 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
 @app.middleware("http")
 async def track_active_users_middleware(request: Request, call_next):
     path = request.url.path
-    if not path.endswith((".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".xml")):
+    if not path.endswith((".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".xml", ".mp4", ".apk", ".webp", ".gif")):
         record_active_user(request)
     return await call_next(request)
 
@@ -2637,10 +3280,7 @@ async def api_app_heartbeat(request: Request):
     except Exception:
         data = {}
     now = time.time()
-    client_ip = request.client.host if request.client else "127.0.0.1"
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        client_ip = forwarded.split(",")[0].strip()
+    client_ip = _get_client_ip(request)
 
     c_name, c_code = resolve_country_from_request_or_ip(request, client_ip)
     if not c_name and data.get("country"):
@@ -2657,8 +3297,11 @@ async def api_app_heartbeat(request: Request):
     is_watching_raw = str(data.get("is_watching") or "0").strip()
     is_watching = 1 if is_watching_raw in ("1", "true", "True") else 0
 
-    record_app_device(device_id, client_ip, device_model, os_version, app_version, current_watching, detail_path, is_watching, country=c_name, country_code=c_code)
-    record_active_user(request)
+    record_app_device(
+        device_id, client_ip, device_model, os_version, app_version,
+        current_watching, detail_path, is_watching,
+        country=c_name, country_code=c_code, from_heartbeat=True
+    )
     return {"code": 0, "status": "ok", "t": int(now)}
 
 @app.post("/api/ad/event")
@@ -2730,8 +3373,18 @@ async def api_referral_sync(request: Request):
         data = await request.json()
     except Exception:
         data = {}
-    device_id = data.get("device_id", "")
-    device_model = data.get("device_model", "")
+    device_id = (data.get("device_id") or "").strip()
+    device_model = (data.get("device_model") or "").strip()
+    app_dev_id = (request.headers.get("X-App-Device-Id") or "").strip()
+    if app_dev_id and device_id:
+        try:
+            with sqlite3.connect(_ACTIVE_DB_PATH, timeout=3) as conn:
+                conn.execute(
+                    "UPDATE app_installations SET referral_device_id = ? WHERE device_id = ?",
+                    (device_id, app_dev_id)
+                )
+        except Exception:
+            pass
     return sync_referral_user(device_id, device_model)
 
 @app.post("/api/referral/claim")
@@ -2782,6 +3435,106 @@ async def register_fcm_token(request: Request):
         return {"code": 200, "message": "FCM Token registered successfully"}
     except Exception as e:
         return JSONResponse(status_code=500, content={"code": 500, "message": str(e)})
+
+@app.post("/api/app/crash-log")
+async def api_app_crash_log(request: Request):
+    """Receives uncaught crash reports from Android app for live admin diagnostics."""
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    ip = _get_client_ip(request)
+    now = time.time()
+    try:
+        _init_active_db()
+        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
+            conn.execute("""
+                INSERT INTO app_crash_logs
+                    (device_id, device_model, os_version, app_version, thread_name, exception_class, message, stack_trace, ip, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                str(data.get("device_id") or "")[:100],
+                str(data.get("device_model") or "")[:120],
+                str(data.get("os_version") or "")[:80],
+                str(data.get("app_version") or "")[:40],
+                str(data.get("thread_name") or "")[:80],
+                str(data.get("exception_class") or "")[:200],
+                str(data.get("message") or "")[:600],
+                str(data.get("stack_trace") or "")[:10000],
+                ip,
+                now
+            ))
+            # Keep most recent 500 crash rows
+            conn.execute("""
+                DELETE FROM app_crash_logs
+                WHERE id NOT IN (SELECT id FROM app_crash_logs ORDER BY id DESC LIMIT 500)
+            """)
+        return {"code": 0, "status": "logged"}
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"code": 500, "message": str(e)})
+
+@app.post("/api/app/install-ping")
+async def api_app_install_ping(request: Request):
+    """Receives silent background/FCM live install verification pings."""
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    device_id = str(data.get("device_id") or "").strip()[:100]
+    if not device_id:
+        return {"code": 400, "message": "device_id required"}
+    model = str(data.get("device_model") or data.get("model") or "").strip()[:120]
+    os_ver = str(data.get("os_version") or data.get("os") or "").strip()[:80]
+    app_ver = str(data.get("app_version") or "").strip()[:40]
+    source = str(data.get("source") or "bg_job").strip()[:30]
+    fcm_token = str(data.get("fcm_token") or "").strip()
+    ip = _get_client_ip(request)
+    now = time.time()
+    today_str = datetime.datetime.now(BD_TZ).strftime("%Y-%m-%d")
+
+    try:
+        _init_active_db()
+        with sqlite3.connect(_ACTIVE_DB_PATH, timeout=5) as conn:
+            cur = conn.execute("SELECT device_id FROM app_installations WHERE device_id = ?", (device_id,))
+            if cur.fetchone():
+                conn.execute("""
+                    UPDATE app_installations
+                    SET last_install_ping = ?, install_ping_source = ?,
+                        device_model = CASE WHEN ? != '' THEN ? ELSE device_model END,
+                        os_version = CASE WHEN ? != '' THEN ? ELSE os_version END,
+                        app_version = CASE WHEN ? != '' THEN ? ELSE app_version END
+                    WHERE device_id = ?
+                """, (now, source, model, model, os_ver, os_ver, app_ver, app_ver, device_id))
+            else:
+                # Silent background/FCM ping must NOT mark a background phone as "Online" right now!
+                init_last_seen = now if source == "app_launch" else 0
+                conn.execute("""
+                    INSERT INTO app_installations
+                        (device_id, ip, device_model, os_version, app_version, first_seen, session_start, last_seen, daily_active_seconds, today_date, last_install_ping, install_ping_source)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+                """, (device_id, ip, model, os_ver, app_ver, now, now, init_last_seen, today_str, now, source))
+    except Exception:
+        pass
+
+    if fcm_token:
+        try:
+            pool = await get_db_pool()
+            if pool:
+                async with pool.acquire() as mconn:
+                    async with mconn.cursor() as mcur:
+                        await mcur.execute("""
+                            INSERT INTO fcm_tokens (token, device_id, model, os)
+                            VALUES (%s, %s, %s, %s)
+                            ON DUPLICATE KEY UPDATE
+                                device_id = VALUES(device_id),
+                                model = VALUES(model),
+                                os = VALUES(os),
+                                updated_at = CURRENT_TIMESTAMP
+                        """, (fcm_token, device_id, model, os_ver))
+        except Exception:
+            pass
+
+    return {"code": 0, "status": "ok", "t": int(now)}
 
 import admin
 app.include_router(admin.router)
@@ -2839,10 +3592,32 @@ async def block_sensitive_files_middleware(request: Request, call_next):
         
     return await call_next(request)
 
+_CACHEABLE_PUBLIC_API_PREFIXES = (
+    "/api/banners",
+    "/api/home",
+    "/api/detail",
+    "/api/season-info",
+    "/api/sports/live",
+    "/api/captions",
+    "/api/proxy-subtitle",
+)
+
 @app.middleware("http")
 async def add_no_cache_headers(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/") or request.url.path.startswith("/fetch"):
+    path = request.url.path
+    if path.startswith("/web/assets/"):
+        # Vite hashed immutable bundles — cache for 1 year in browser & CDN
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/fetch"):
+        # Keep 206 range chunks browser-cacheable so backward seeks are instant
+        if response.status_code == 206:
+            response.headers["Cache-Control"] = "public, max-age=1800"
+        else:
+            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    elif request.method == "GET" and response.status_code == 200 and any(path.startswith(p) for p in _CACHEABLE_PUBLIC_API_PREFIXES):
+        response.headers["Cache-Control"] = "public, max-age=180, stale-while-revalidate=600"
+    elif path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -2926,14 +3701,15 @@ async def resolve_subject_id(detail_path: str = "", subject_id: str = "") -> str
     return ""
 
 async def resolve_detail_path(subject_id: str = "", detail_path: str = "") -> str:
-    if detail_path:
+    sid = str(subject_id or "").strip()
+    if detail_path and not _is_synthetic_slug(detail_path, sid):
         return detail_path.strip()
-    if not subject_id:
+    if not sid:
         return ""
-    sid = str(subject_id).strip()
-    if sid in _id_to_slug:
-        return _id_to_slug[sid]
-    # Check MySQL subjects table if DB pool ready
+    cached_slug = _id_to_slug.get(sid, "")
+    if cached_slug and not _is_synthetic_slug(cached_slug, sid):
+        return cached_slug
+    # Check MySQL subjects table if DB pool ready (ignore synthetic slugs)
     try:
         pool = await get_db_pool()
         if pool:
@@ -2943,12 +3719,22 @@ async def resolve_detail_path(subject_id: str = "", detail_path: str = "") -> st
                     row = await cur.fetchone()
                     if row and row[0]:
                         slug = str(row[0]).strip()
-                        _id_to_slug[sid] = slug
-                        _slug_to_id[slug] = sid
-                        return slug
+                        if not _is_synthetic_slug(slug, sid):
+                            _id_to_slug[sid] = slug
+                            _slug_to_id[slug] = sid
+                            return slug
     except Exception:
         pass
-    # Check mobile API
+    # Primary fast resolution: Official H5-API detail?subjectId= returns the canonical hash detailPath + all dub slugs!
+    try:
+        h5_data = await _fetch_h5api_detail_by_sid(sid)
+        h5_subj = h5_data.get("subject") or {}
+        real_slug = (h5_subj.get("detailPath") or "").strip()
+        if real_slug and not _is_synthetic_slug(real_slug, sid):
+            return real_slug
+    except Exception:
+        pass
+    # Fallback: Check mobile API detailUrl
     try:
         mob_res = await request_moviebox_mobile("/wefeed-mobile-bff/subject-api/get", params={"subjectId": sid})
         mob_data = mob_res.get("data") or {}
@@ -2957,9 +3743,10 @@ async def resolve_detail_path(subject_id: str = "", detail_path: str = "") -> st
             d_url = subj.get("detailUrl")
             if d_url:
                 slug = d_url.rstrip("/").split("/")[-1]
-                _id_to_slug[sid] = slug
-                _slug_to_id[slug] = sid
-                return slug
+                if not _is_synthetic_slug(slug, sid):
+                    _id_to_slug[sid] = slug
+                    _slug_to_id[slug] = sid
+                    return slug
     except Exception:
         pass
     return ""
@@ -3224,19 +4011,69 @@ async def render_home_schema_html(host: str = "") -> str:
     except Exception:
         return ""
 
+def serve_react_spa(title: str = "", description: str = "", canonical_url: str = "", cover: str = "", schema: str = "", host: str = "", fallback_html: str = "", boot_data: dict = None):
+    spa_path = os.path.join(base_dir, "public", "web", "index.html")
+    if not os.path.exists(spa_path):
+        if fallback_html:
+            return serve_html(fallback_html, host=host)
+        return HTMLResponse("Not Found", status_code=404)
+    brand = get_brand_config(host)
+    final_title = title or f"{brand['name']} Stream — Watch Free HD Movies, Series, Anime & Live Sports"
+    final_desc = description or f"Watch the latest HD Movies, Hindi Dubbed hits, Bengali Cinema, TV Series, Anime & Live Sports free on {brand['name']} Stream."
+    final_url = canonical_url or brand["full_url"]
+    final_cover = cover or f"{brand['full_url']}/nxly_og_banner.jpg"
+    boot_script = ""
+    if boot_data:
+        try:
+            safe_json = json.dumps(boot_data, ensure_ascii=False).replace("</", "<\\/")
+            boot_script = f"<script>window.__NXLY_BOOT__={safe_json};</script>"
+        except Exception:
+            boot_script = ""
+    reps = {
+        "<!-- TITLE_PLACEHOLDER -->": html.escape(final_title),
+        "<!-- DESC_PLACEHOLDER -->": html.escape(final_desc[:165]),
+        "<!-- CANONICAL_URL_PLACEHOLDER -->": html.escape(final_url),
+        "<!-- COVER_PLACEHOLDER -->": html.escape(final_cover),
+        "<!-- CANONICAL_PLACEHOLDER -->": f'<link rel="canonical" href="{html.escape(final_url)}">',
+        "<!-- SCHEMA_PLACEHOLDER -->": schema or "",
+        "<!-- BOOT_DATA_PLACEHOLDER -->": boot_script,
+    }
+    with open(spa_path, "r", encoding="utf-8") as f:
+        content = f.read()
+    for k, v in reps.items():
+        content = content.replace(k, v)
+    resp = HTMLResponse(content=content)
+    resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
+
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def index(request: Request):
     host = request.headers.get("host", "")
-    hero_html = await render_home_hero_ssr_html(host)
-    trending_html = await render_home_trending_ssr_html()
+    brand = get_brand_config(host)
+    # Pre-hydrate homepage with warm RAM banners & sections for 0ms instant first paint!
+    boot = None
+    try:
+        banners_list, home_res = await asyncio.gather(
+            get_latest_banners(),
+            get_home(page=1, tabId=0),
+            return_exceptions=True
+        )
+        b_arr = banners_list if isinstance(banners_list, list) else []
+        h_ops = ((home_res.get("data") or {}).get("operatingList") or []) if isinstance(home_res, dict) else []
+        if b_arr or h_ops:
+            boot = {"banners": b_arr, "home": h_ops, "ts": int(time.time() * 1000)}
+    except Exception:
+        pass
     schema_html = await render_home_schema_html(host)
-
-    reps = {
-        '<!-- SSR_HERO_SLIDER -->': hero_html,
-        '<!-- SSR_TRENDING_CARDS -->': trending_html,
-        '<!-- SSR_HOME_SCHEMA -->': schema_html
-    }
-    return serve_html("public/index.html", reps, host=host)
+    return serve_react_spa(
+        title=f"{brand['name']} Stream — Watch Free HD Movies, Series, Anime & Live Sports",
+        description=f"Watch Free Full HD Movies, Hindi Dubbed, Bengali Movies, TV Series, Anime & Live Sports on {brand['name']} Stream.",
+        canonical_url=f"{brand['full_url']}/",
+        schema=schema_html,
+        host=host,
+        fallback_html="public/index.html",
+        boot_data=boot
+    )
 
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page(request: Request):
@@ -3341,23 +4178,68 @@ async def render_seo_cards_html(subject_type: int = 1) -> str:
 async def movies(request: Request):
     host = request.headers.get("host", "")
     brand = get_brand_config(host)
-    cards = await render_seo_cards_html(1)
-    return serve_html("public/movies.html", {
-        "<title>Watch Free HD Movies Online — NXLY</title>": f"<title>Watch Free HD Movies Online — {brand['name']}</title>",
-        "<title>Explore Movies - Streamfit</title>": f"<title>Explore Movies - {brand['name']}</title>",
-        '<div class="content-grid" id="dynamicGrid"></div>': f'<div class="content-grid" id="dynamicGrid">\n{cards}\n</div>'
-    }, host=host)
+    return serve_react_spa(
+        title=f"Watch Free HD Movies Online — {brand['name']} Stream",
+        description=f"Explore the latest 2026 HD Movies, Bollywood, South Indian Hindi Dub, Bengali & Hollywood hits free on {brand['name']} Stream.",
+        canonical_url=f"{brand['full_url']}/movies",
+        host=host,
+        fallback_html="public/movies.html"
+    )
 
 @app.api_route("/tv", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def tv(request: Request):
     host = request.headers.get("host", "")
     brand = get_brand_config(host)
-    cards = await render_seo_cards_html(2)
-    return serve_html("public/tv.html", {
-        "<title>Watch Free TV Series & Anime Online — NXLY</title>": f"<title>Watch Free TV Series & Anime Online — {brand['name']}</title>",
-        "<title>Explore TV Series - Streamfit</title>": f"<title>Explore TV Series - {brand['name']}</title>",
-        '<div class="content-grid" id="dynamicGrid"></div>': f'<div class="content-grid" id="dynamicGrid">\n{cards}\n</div>'
-    }, host=host)
+    return serve_react_spa(
+        title=f"Watch Free TV Series & Dramas Online — {brand['name']} Stream",
+        description=f"Stream trending TV Series, Hindi Dubbed Web Series, K-Drama & C-Drama free in Full HD on {brand['name']} Stream.",
+        canonical_url=f"{brand['full_url']}/tv",
+        host=host,
+        fallback_html="public/tv.html"
+    )
+
+@app.api_route("/anime", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def anime_page(request: Request):
+    host = request.headers.get("host", "")
+    brand = get_brand_config(host)
+    return serve_react_spa(
+        title=f"Watch Free Anime Online (Hindi & English Dub) — {brand['name']} Stream",
+        description=f"Stream the hottest Anime series and movies free in HD on {brand['name']} Stream.",
+        canonical_url=f"{brand['full_url']}/anime",
+        host=host
+    )
+
+@app.api_route("/sports", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/live-events", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def sports_page(request: Request):
+    host = request.headers.get("host", "")
+    brand = get_brand_config(host)
+    return serve_react_spa(
+        title=f"Live Cricket, Football & Sports Streaming — {brand['name']} Stream",
+        description=f"Watch live cricket, football and global sports events free in HD on {brand['name']} Stream.",
+        canonical_url=f"{brand['full_url']}/sports",
+        host=host
+    )
+
+@app.api_route("/search", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def search_page(request: Request):
+    host = request.headers.get("host", "")
+    brand = get_brand_config(host)
+    return serve_react_spa(
+        title=f"Search Movies, Series & Anime — {brand['name']} Stream",
+        canonical_url=f"{brand['full_url']}/search",
+        host=host
+    )
+
+@app.api_route("/watchlist", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def watchlist_page(request: Request):
+    host = request.headers.get("host", "")
+    brand = get_brand_config(host)
+    return serve_react_spa(
+        title=f"My Watchlist & Continue Watching — {brand['name']} Stream",
+        canonical_url=f"{brand['full_url']}/watchlist",
+        host=host
+    )
 
 @app.api_route("/live-tv", methods=["GET", "HEAD"])
 @app.api_route("/live-tv.html", methods=["GET", "HEAD"])
@@ -3369,7 +4251,14 @@ async def livetv(request: Request):
 @app.api_route("/app", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def download_page(request: Request):
     host = request.headers.get("host", "")
-    return serve_html("public/download.html", host=host)
+    brand = get_brand_config(host)
+    return serve_react_spa(
+        title=f"Download {brand['name']} Stream App — Android Mobile, Android TV & PC",
+        description=f"Download the official {brand['name']} Stream APK for Android Mobile, Android TV & Windows PC — Watch Star Jalsha, Zee Bangla, Live Cricket & HD Movies Free!",
+        canonical_url=f"{brand['full_url']}/download",
+        host=host,
+        fallback_html="public/download.html"
+    )
 
 @app.api_route("/sponsor", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/sponsor.html", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -3399,7 +4288,7 @@ async def contact_page(request: Request):
     host = request.headers.get("host", "")
     return serve_html("public/contact.html", host=host)
 
-CURRENT_APK_VERSION = "1.0.37"
+CURRENT_APK_VERSION = "1.0.38"
 
 def _resolve_latest_apk_path(preferred_names: list[str]) -> str:
     apk_dir = os.path.join(base_dir, "public", "uploads", "apks")
@@ -3521,108 +4410,43 @@ async def render_details_recommendations_html(subject_type: int = 1, exclude_id:
 
 @app.get("/movie/{slug}", response_class=HTMLResponse)
 @app.get("/tv/{slug}", response_class=HTMLResponse)
+@app.get("/series/{slug}", response_class=HTMLResponse)
 async def details(slug: str, request: Request):
     host = request.headers.get("host", "")
     brand = get_brand_config(host)
     meta = await get_subject_meta(slug, host=host)
     subject = meta.get("subject") or {}
-
-    subject_type = 2 if "/tv/" in request.url.path else 1
-    type_seg = "tv" if subject_type == 2 else "movie"
-
-    sid = str(subject.get("subjectId") or "")
     raw_title = str(subject.get("title") or meta.get("title") or "Movie")
-    clean_title = html.escape(raw_title)
-    clean_desc = html.escape(str(subject.get("description") or meta.get("description") or f"Watch {raw_title} online in HD free."))
-    clean_cover = html.escape(meta.get("cover") or "/default-cover.png")
-
-    rating_val = str(subject.get("imdbRatingValue") or subject.get("rating") or "--")
-    year_val = str(subject.get("releaseDate") or "----").split("-")[0]
-    country_val = html.escape(str(subject.get("countryName") or "USA"))
-    duration_val = html.escape(str(subject.get("duration") or "-- min"))
-
-    raw_genres = subject.get("genre") or []
-    if isinstance(raw_genres, str):
-        genres_list = [g.strip() for g in raw_genres.split(",") if g.strip()]
-    elif isinstance(raw_genres, list):
-        genres_list = [str(g).strip() for g in raw_genres if str(g).strip()]
-    else:
-        genres_list = []
-
-    genres_html = "".join([f"<span>{html.escape(g)}</span>" for g in genres_list])
-    recs_html = await render_details_recommendations_html(subject_type, exclude_id=sid)
-
-    page_title = f"Watch {raw_title} Full Online Free HD — {brand['name']}"
-    watch_play_url = f"/watch/{type_seg}/{slug}"
-    if sid:
-        watch_play_url += f"?id={sid}"
-
-    play_btn_html = f'<a href="{watch_play_url}" class="btn-watch-now" id="btnDetailsPlay" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none;"><i class="fa-solid fa-play"></i> Watch Online</a>'
-
-    reps = {
-        '<!-- TITLE_PLACEHOLDER -->': page_title,
-        '<!-- DESC_PLACEHOLDER -->': clean_desc[:160],
-        '<!-- CANONICAL_URL_PLACEHOLDER -->': meta["url"],
-        '<!-- COVER_PLACEHOLDER -->': clean_cover,
-        '<!-- SCHEMA_PLACEHOLDER -->': meta.get("schema", ""),
-        '<!-- CANONICAL_PLACEHOLDER -->': f'<link rel="canonical" href="{meta["url"]}">',
-        '<!-- SSR_LOADING_STYLE -->': 'style="display:none;"',
-        '<!-- SSR_WRAPPER_STYLE -->': 'style="display:block;"',
-        '<!-- SSR_BACKDROP_STYLE -->': f'style="background-image: url(\'{clean_cover}\');"',
-        '<!-- SSR_POSTER_SRC -->': clean_cover,
-        '<!-- SSR_TITLE_TEXT -->': clean_title,
-        '<!-- SSR_GENRES_HTML -->': genres_html,
-        '<!-- SSR_RATING -->': rating_val,
-        '<!-- SSR_YEAR -->': year_val,
-        '<!-- SSR_COUNTRY -->': country_val,
-        '<!-- SSR_DURATION -->': duration_val,
-        '<!-- SSR_PLAY_BTN -->': play_btn_html,
-        '<!-- SSR_DESCRIPTION -->': clean_desc,
-        '<!-- SSR_RECOMMENDATIONS -->': recs_html
-    }
-    return serve_html("public/details.html", reps, host=host)
+    raw_desc = str(subject.get("description") or meta.get("description") or f"Watch {raw_title} online in HD free.")
+    return serve_react_spa(
+        title=f"Watch {raw_title} Full Online Free HD — {brand['name']} Stream",
+        description=raw_desc,
+        canonical_url=meta.get("url") or f"{brand['full_url']}{request.url.path}",
+        cover=meta.get("cover") or "",
+        schema=meta.get("schema", ""),
+        host=host,
+        fallback_html="public/details.html"
+    )
 
 @app.get("/watch/movie/{slug}", response_class=HTMLResponse)
 @app.get("/watch/tv/{slug}", response_class=HTMLResponse)
+@app.get("/watch/series/{slug}", response_class=HTMLResponse)
 async def watch(slug: str, request: Request):
     host = request.headers.get("host", "")
     brand = get_brand_config(host)
     meta = await get_subject_meta(slug, host=host)
     subject = meta.get("subject") or {}
-
-    subject_type = 2 if "/tv/" in request.url.path else 1
-    sid = str(subject.get("subjectId") or "")
     raw_title = str(subject.get("title") or meta.get("title") or "Movie")
-    clean_title = html.escape(raw_title)
-    clean_desc = html.escape(str(subject.get("description") or meta.get("description") or f"Watch {raw_title} online in HD free."))
-    clean_cover = html.escape(meta.get("cover") or "/default-cover.png")
-
-    rating_val = str(subject.get("imdbRatingValue") or subject.get("rating") or "--")
-    year_val = str(subject.get("releaseDate") or "----").split("-")[0]
-    country_val = html.escape(str(subject.get("countryName") or "USA"))
-    duration_val = html.escape(str(subject.get("duration") or "-- min"))
-
-    recs_html = await render_details_recommendations_html(subject_type, exclude_id=sid)
-    page_title = f"Watch {raw_title} Full Online Free HD — {brand['name']}"
-
-    reps = {
-        '<!-- TITLE_PLACEHOLDER -->': page_title,
-        '<!-- DESC_PLACEHOLDER -->': clean_desc[:160],
-        '<!-- CANONICAL_URL_PLACEHOLDER -->': meta["url"],
-        '<!-- COVER_PLACEHOLDER -->': clean_cover,
-        '<!-- SCHEMA_PLACEHOLDER -->': meta.get("schema", ""),
-        '<!-- CANONICAL_PLACEHOLDER -->': f'<link rel="canonical" href="{meta["url"]}">',
-        '<!-- SSR_LOADING_STYLE -->': 'style="display:none;"',
-        '<!-- SSR_WRAPPER_STYLE -->': 'style="display:block;"',
-        '<!-- SSR_TITLE_TEXT -->': clean_title,
-        '<!-- SSR_RATING -->': rating_val,
-        '<!-- SSR_YEAR -->': year_val,
-        '<!-- SSR_COUNTRY -->': country_val,
-        '<!-- SSR_DURATION -->': duration_val,
-        '<!-- SSR_DESCRIPTION -->': clean_desc,
-        '<!-- SSR_RECOMMENDATIONS -->': recs_html
-    }
-    return serve_html("public/watch.html", reps, host=host)
+    raw_desc = str(subject.get("description") or meta.get("description") or f"Watch {raw_title} online in HD free.")
+    return serve_react_spa(
+        title=f"Watch {raw_title} Free HD Stream — {brand['name']} Stream",
+        description=raw_desc,
+        canonical_url=meta.get("url") or f"{brand['full_url']}{request.url.path}",
+        cover=meta.get("cover") or "",
+        schema=meta.get("schema", ""),
+        host=host,
+        fallback_html="public/watch.html"
+    )
 
 # backward compatibility redirects
 @app.get("/details")
@@ -3655,43 +4479,91 @@ async def get_home(page: int = 1, tabId: int = 0):
     if cache_key in _home_cache and (now - _home_cache_time.get(cache_key, 0) < 300):
         return _home_cache[cache_key]
 
-    url = f"{API_BASE}/wefeed-h5api-bff/tab-operating?page={page}&tabId={tabId}"
-    data = await _make_request(url)
-    if "data" in data and "operatingList" in data["data"]:
-        # Update hero banner items with latest movies from MovieBox Mobile
+    # Fetch live BD-localized MovieBox home feed (eliminates Africa/Nollywood US-VPS mismatch)
+    data = await _fetch_h5api_bd_get(f"/wefeed-h5api-bff/tab-operating?page={page}&tabId={tabId}&host=moviebox.ph")
+    if not (isinstance(data, dict) and (data.get("data") or {}).get("operatingList")):
+        data = await _make_request(f"{API_BASE}/wefeed-h5api-bff/tab-operating?page={page}&tabId={tabId}&host=moviebox.ph")
+
+    if isinstance(data, dict) and "data" in data and "operatingList" in data["data"]:
+        raw_ops = data["data"]["operatingList"] or []
+
+        # On main Home tab (page=1, tabId=0), also enrich with top curated Cinema/Bengali/New Release rows from tabId=2
+        extra_cinema_ops = []
+        if page == 1 and tabId == 0:
+            try:
+                tab2 = await _fetch_h5api_bd_get("/wefeed-h5api-bff/tab-operating?page=1&tabId=2&host=moviebox.ph")
+                t2_ops = (tab2.get("data") or {}).get("operatingList") or []
+                wanted_titles = ("new bengali movies", "movies new release", "top movies")
+                for op2 in t2_ops:
+                    t2_name = str(op2.get("title") or "").strip().lower()
+                    if op2.get("type") == "SUBJECTS_MOVIE" and any(w in t2_name for w in wanted_titles):
+                        extra_cinema_ops.append(op2)
+            except Exception as e:
+                print(f"[Home tab2 enrich notice] {e}")
+
+        # Always inject clean, live BD curated hero banners
+        latest_banners = []
         try:
-            latest_banners = await get_latest_banners()
-            latest_banners = [b for b in latest_banners if not is_adult_content(b)]
-            banner_found = False
-            for op in data["data"]["operatingList"]:
-                if op.get("type") == "BANNER":
-                    op["banner"] = {"items": latest_banners}
-                    banner_found = True
-                    break
-            if not banner_found and latest_banners:
-                data["data"]["operatingList"].insert(0, {
-                    "type": "BANNER",
-                    "title": "Banners",
-                    "banner": {"items": latest_banners}
-                })
+            latest_banners = [b for b in await get_latest_banners() if not is_adult_content(b) and not is_blocked_content(b)]
         except Exception as e:
             print(f"Error updating home banners: {e}")
 
-        # Filter out adult content from operatingList
         filtered_op_list = []
-        for op in data["data"]["operatingList"]:
-            if op.get("type") == "BANNER":
-                banner_items = op.get("banner", {}).get("items") or []
-                clean_banner = [b for b in banner_items if not is_adult_content(b)]
-                if clean_banner:
-                    op["banner"]["items"] = clean_banner
-                    filtered_op_list.append(op)
-            else:
-                subjects = op.get("subjects") or []
-                clean_subjs = [s for s in subjects if not is_adult_content(s)]
-                if clean_subjs:
-                    op["subjects"] = clean_subjs
-                    filtered_op_list.append(op)
+        seen_section_titles = set()
+
+        if latest_banners and page == 1:
+            filtered_op_list.append({
+                "type": "BANNER",
+                "title": "Featured",
+                "banner": {"items": latest_banners}
+            })
+
+        def _clean_and_append_section(op):
+            op_type = str(op.get("type") or "")
+            if op_type in ("BANNER", "CUSTOM", "SPORT_LIVE", "FILTER", "APPOINTMENT_LIST"):
+                return
+            sec_title = str(op.get("title") or "").strip()
+            sec_key = re.sub(r'[^a-z0-9]+', '', sec_title.lower())
+            if not sec_key or sec_key in seen_section_titles:
+                return
+            # Skip vertical TikTok-style short clips (subjectType=7)
+            if "shorttv" in sec_key or "shortdrama" in sec_key:
+                return
+            subjects = op.get("subjects") or []
+            clean_subjs = []
+            seen_sids = set()
+            for s in subjects:
+                st = int(s.get("subjectType") or 1)
+                if st in (6, 7, 9):
+                    continue
+                if s.get("hasResource") is False:
+                    continue
+                if is_adult_content(s) or is_blocked_content(s):
+                    continue
+                norm = _normalize_subject_item(s, default_type=st)
+                if norm["subjectId"] and norm["subjectId"] not in seen_sids:
+                    seen_sids.add(norm["subjectId"])
+                    clean_subjs.append(norm)
+            if clean_subjs:
+                seen_section_titles.add(sec_key)
+                filtered_op_list.append({
+                    "type": "SUBJECTS_MOVIE",
+                    "title": sec_title,
+                    "subjects": clean_subjs
+                })
+
+        inserted_extra = False
+        for op in raw_ops:
+            _clean_and_append_section(op)
+            # Insert New Bengali Movies / Movies New Release / Top Movies right after the first 2 trending rows
+            if not inserted_extra and extra_cinema_ops and len(filtered_op_list) >= 3:
+                for ex_op in extra_cinema_ops:
+                    _clean_and_append_section(ex_op)
+                inserted_extra = True
+        if not inserted_extra and extra_cinema_ops:
+            for ex_op in extra_cinema_ops:
+                _clean_and_append_section(ex_op)
+
         data["data"]["operatingList"] = filtered_op_list
         data["data"]["items"] = filtered_op_list
         _home_cache[cache_key] = data
@@ -3712,129 +4584,92 @@ _tv_pool_cache_time = 0
 async def get_movies_pool() -> list:
     global _movies_pool_cache, _movies_pool_cache_time
     now = time.time()
-    if _movies_pool_cache and (now - _movies_pool_cache_time < 900):
+    if _movies_pool_cache and (now - _movies_pool_cache_time < 300):
         return _movies_pool_cache
 
     seen = set()
     pool = []
 
-    # 1. Fresh latest movies from MovieBox Mobile (2026, 2025, daily recs)
+    # 1. Live BD Hottest Movies (pages 1 & 2) from official MovieBox H5-API filter
     try:
-        latest_movies = await get_latest_content(subject_type=1)
-        for m in latest_movies:
-            sid = str(m.get("subjectId") or "")
-            if sid and sid not in seen and not is_adult_content(m):
-                seen.add(sid)
-                pool.append(m)
-    except Exception as e:
-        print(f"Error fetching latest movies for pool: {e}")
-
-    # 2. Curated operating list from official Movie tab (tabId=2)
-    try:
-        url = f"{API_BASE}/wefeed-h5api-bff/tab-operating?page=1&tabId=2"
-        d = await _make_request(url)
-        op_list = d.get("data", {}).get("operatingList", [])
-        for op in op_list:
-            for s in op.get("subjects", []):
-                sid = str(s.get("subjectId") or "")
-                st = s.get("subjectType", 1)
-                if st == 1 and sid and sid not in seen and not is_adult_content(s):
+        (p1, _), (p2, _), tab2 = await asyncio.gather(
+            _fetch_h5api_bd_filter(channel_id=1, page=1, per_page=30, sort="Hottest"),
+            _fetch_h5api_bd_filter(channel_id=1, page=2, per_page=30, sort="Hottest"),
+            _fetch_h5api_bd_get("/wefeed-h5api-bff/tab-operating?page=1&tabId=2&host=moviebox.ph"),
+            return_exceptions=True
+        )
+        for batch in (p1 if isinstance(p1, list) else [], p2 if isinstance(p2, list) else []):
+            for m in batch:
+                sid = str(m.get("subjectId") or "")
+                if sid and sid not in seen:
                     seen.add(sid)
-                    title = s.get("title") or ""
-                    sid_str = str(sid)
-                    dpath = s.get("detailPath") or ""
-                    if not dpath and s.get("detailUrl"):
-                        dpath = s["detailUrl"].rstrip("/").split("/")[-1]
-                    clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
-                    if not dpath:
-                        dpath = f"{clean_slug}-{sid_str}" if sid_str else clean_slug
-                    s["detailPath"] = dpath
-                    _slug_to_id[dpath] = sid_str
-                    _slug_to_id[sid_str] = sid_str
-                    if s.get("detailUrl"):
-                        raw_slug = s["detailUrl"].rstrip("/").split("/")[-1]
-                        _slug_to_id[raw_slug] = sid_str
-                    pool.append(s)
+                    pool.append(m)
+        if isinstance(tab2, dict):
+            for op in ((tab2.get("data") or {}).get("operatingList") or []):
+                for s in (op.get("subjects") or []):
+                    sid = str(s.get("subjectId") or "")
+                    st = int(s.get("subjectType") or 1)
+                    if st == 1 and sid and sid not in seen and s.get("hasResource") is not False and not is_adult_content(s) and not is_blocked_content(s):
+                        seen.add(sid)
+                        pool.append(_normalize_subject_item(s, default_type=1))
     except Exception as e:
-        print(f"Error fetching tabId=2 operating movies: {e}")
+        print(f"Error building live BD movies pool: {e}")
 
-    _movies_pool_cache = pool
-    _movies_pool_cache_time = now
+    # 2. Fallback to latest content if empty
+    if not pool:
+        try:
+            for m in await get_latest_content(subject_type=1):
+                sid = str(m.get("subjectId") or "")
+                if sid and sid not in seen and not is_adult_content(m):
+                    seen.add(sid)
+                    pool.append(m)
+        except Exception:
+            pass
+
+    if pool:
+        _movies_pool_cache = pool
+        _movies_pool_cache_time = now
     return pool
 
 async def get_tv_pool() -> list:
     global _tv_pool_cache, _tv_pool_cache_time
     now = time.time()
-    if _tv_pool_cache and (now - _tv_pool_cache_time < 900):
+    if _tv_pool_cache and (now - _tv_pool_cache_time < 300):
         return _tv_pool_cache
 
     seen = set()
     pool = []
 
-    # 1. Search popular TV queries with type=2 from MovieBox Mobile
-    tv_queries = ["2026", "2025", "2024", "drama", "series", "hindi", "season"]
-    for q in tv_queries:
-        try:
-            r = await request_moviebox_mobile(
-                "/wefeed-mobile-bff/subject-api/search",
-                method="POST",
-                data={"keyword": q, "q": q, "page": 1, "pageSize": 20, "type": 2}
-            )
-            items = r.get("data", {}).get("items") or []
-            for it in items:
-                sid = str(it.get("subjectId") or "")
-                st = it.get("subjectType")
-                if st == 2 and sid and sid not in seen and not is_adult_content(it):
-                    seen.add(sid)
-                    title = it.get("title") or ""
-                    sid_str = str(sid)
-                    dpath = it.get("detailPath") or ""
-                    if not dpath and it.get("detailUrl"):
-                        dpath = it["detailUrl"].rstrip("/").split("/")[-1]
-                    clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
-                    if not dpath:
-                        dpath = f"{clean_slug}-{sid_str}" if sid_str else clean_slug
-                    it["detailPath"] = dpath
-                    _slug_to_id[dpath] = sid_str
-                    _slug_to_id[sid_str] = sid_str
-                    if it.get("detailUrl"):
-                        raw_slug = it["detailUrl"].rstrip("/").split("/")[-1]
-                        _slug_to_id[raw_slug] = sid_str
-                    pool.append(it)
-        except Exception as e:
-            print(f"Error searching TV {q}: {e}")
-
-    # 2. Curated operating list from Home tab (tabId=0)
+    # 1. Live BD Hottest TV Series (pages 1 & 2) + Home tab TV sections from official MovieBox H5-API
     try:
-        url = f"{API_BASE}/wefeed-h5api-bff/tab-operating?page=1&tabId=0"
-        d = await _make_request(url)
-        op_list = d.get("data", {}).get("operatingList", [])
-        for op in op_list:
-            for s in op.get("subjects", []):
+        (p1, _), (p2, _), tab0 = await asyncio.gather(
+            _fetch_h5api_bd_filter(channel_id=2, page=1, per_page=30, sort="Hottest"),
+            _fetch_h5api_bd_filter(channel_id=2, page=2, per_page=30, sort="Hottest"),
+            _fetch_h5api_bd_get("/wefeed-h5api-bff/tab-operating?page=1&tabId=0&host=moviebox.ph"),
+            return_exceptions=True
+        )
+        for batch in (p1 if isinstance(p1, list) else [], p2 if isinstance(p2, list) else []):
+            for s in batch:
                 sid = str(s.get("subjectId") or "")
-                st = s.get("subjectType", 2)
-                if st == 2 and sid and sid not in seen and not is_adult_content(s):
+                if sid and sid not in seen:
                     seen.add(sid)
-                    title = s.get("title") or ""
-                    sid_str = str(sid)
-                    dpath = s.get("detailPath") or ""
-                    if not dpath and s.get("detailUrl"):
-                        dpath = s["detailUrl"].rstrip("/").split("/")[-1]
-                    clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
-                    if not dpath:
-                        dpath = f"{clean_slug}-{sid_str}" if sid_str else clean_slug
-                    s["detailPath"] = dpath
-                    _slug_to_id[dpath] = sid_str
-                    _slug_to_id[sid_str] = sid_str
-                    if s.get("detailUrl"):
-                        raw_slug = s["detailUrl"].rstrip("/").split("/")[-1]
-                        _slug_to_id[raw_slug] = sid_str
                     pool.append(s)
+        if isinstance(tab0, dict):
+            for op in ((tab0.get("data") or {}).get("operatingList") or []):
+                if op.get("type") != "SUBJECTS_MOVIE":
+                    continue
+                for s in (op.get("subjects") or []):
+                    sid = str(s.get("subjectId") or "")
+                    st = int(s.get("subjectType") or 1)
+                    if st == 2 and sid and sid not in seen and s.get("hasResource") is not False and not is_adult_content(s) and not is_blocked_content(s):
+                        seen.add(sid)
+                        pool.append(_normalize_subject_item(s, default_type=2))
     except Exception as e:
-        print(f"Error fetching tabId=0 operating TV: {e}")
+        print(f"Error building live BD TV pool: {e}")
 
-    _tv_pool_cache = pool
-    _tv_pool_cache_time = now
+    if pool:
+        _tv_pool_cache = pool
+        _tv_pool_cache_time = now
     return pool
 
 _filter_cache = {}
@@ -3851,8 +4686,8 @@ async def api_filter(request: Request):
     if subject_type not in (1, 2):
         subject_type = 1
 
-    page = int(payload.get("page", 1))
-    per_page = int(payload.get("perPage", 24))
+    page = max(1, int(payload.get("page", 1)))
+    per_page = max(6, min(48, int(payload.get("perPage") or payload.get("pageSize") or 24)))
 
     filter_data = payload.get("filter") or {}
     genre = payload.get("genre") or filter_data.get("genre") or "ALL"
@@ -3866,13 +4701,66 @@ async def api_filter(request: Request):
 
     cache_key = f"{subject_type}_{genre}_{country}_{year}_{sort}_{page}_{per_page}"
     now = time.time()
-    if cache_key in _filter_cache and (now - _filter_cache_time.get(cache_key, 0) < 600):
+    if cache_key in _filter_cache and (now - _filter_cache_time.get(cache_key, 0) < 300):
         return _filter_cache[cache_key]
 
-    pool = await (get_movies_pool() if subject_type == 1 else get_tv_pool())
-    filtered = [m for m in pool if not is_blocked_content(m)]
+    # 1. Primary: Live MovieBox BD /subject/filter API (fresh daily hits + real multi-page pagination!)
+    sort_upper = str(sort).upper()
+    mb_sort = "Hottest"
+    if sort_upper in ("RATING", "TOP RATED"):
+        mb_sort = "Rating"
 
-    # 1. Filter by genre
+    # Use Anime channel (1006) if Animation/Anime requested cleanly, otherwise 1 (Movies) or 2 (TV)
+    channel_id = 2 if subject_type == 2 else 1
+    req_genre = genre
+    if str(genre).lower() == "anime":
+        channel_id = 1006
+        req_genre = "ALL"
+
+    live_items, has_more = await _fetch_h5api_bd_filter(
+        channel_id=channel_id,
+        page=page,
+        per_page=per_page + 10,
+        sort=mb_sort,
+        genre=req_genre,
+        year=year,
+        country=country
+    )
+
+    if live_items:
+        # Keep playable items first
+        live_items = [m for m in live_items if m.get("hasResource") is not False]
+        if sort_upper in ("NEWEST", "LATEST"):
+            live_items.sort(key=lambda m: str(m.get("releaseDate") or ""), reverse=True)
+        elif sort_upper in ("RATING", "TOP RATED"):
+            def _pr(item):
+                try: return float(item.get("imdbRatingValue") or 0)
+                except Exception: return 0.0
+            live_items.sort(key=_pr, reverse=True)
+
+        items = live_items[:per_page]
+        if items:
+            res = {
+                "code": 0,
+                "message": "ok",
+                "data": {
+                    "items": items,
+                    "pager": {
+                        "hasMore": has_more,
+                        "page": page,
+                        "perPage": per_page,
+                        "totalCount": len(items) + (per_page if has_more else 0)
+                    }
+                }
+            }
+            _filter_cache[cache_key] = res
+            _filter_cache_time[cache_key] = now
+            return res
+
+    # 2. Fallback to live BD pool if upstream filter returned empty for a rare filter combo
+    pool = await (get_movies_pool() if subject_type == 1 else get_tv_pool())
+    filtered = [m for m in pool if not is_adult_content(m) and not is_blocked_content(m)]
+
     if genre != "ALL":
         g_lower = str(genre).lower()
         filtered = [
@@ -3881,69 +4769,20 @@ async def api_filter(request: Request):
                 ", ".join(m.get("genre", [])) if isinstance(m.get("genre"), list) else str(m.get("genre") or "")
             ).lower()
         ]
-
-    # 2. Filter by country
     if country != "ALL":
         c_lower = str(country).lower()
-        filtered = [
-            m for m in filtered
-            if c_lower in str(m.get("countryName") or m.get("country") or "").lower()
-        ]
-
-    # 3. Filter by year
+        filtered = [m for m in filtered if c_lower in str(m.get("countryName") or m.get("country") or "").lower()]
     if year != "ALL":
         y_str = str(year)
-        filtered = [
-            m for m in filtered
-            if y_str in str(m.get("releaseDate") or m.get("year") or "")
-        ]
+        filtered = [m for m in filtered if y_str in str(m.get("releaseDate") or m.get("year") or "")]
 
-    # 4. If filter results are few and a specific filter was requested, supplement from Mobile search
-    if len(filtered) < (page * per_page) and (genre != "ALL" or year != "ALL" or country != "ALL"):
-        query = genre if genre != "ALL" else (year if year != "ALL" else country)
-        if str(query).lower() in ("anime", "hentai", "ecchi"):
-            query = "Animation"
-        try:
-            mob_res = await request_moviebox_mobile(
-                "/wefeed-mobile-bff/subject-api/search",
-                method="POST",
-                data={"keyword": query, "q": query, "page": page, "pageSize": per_page, "type": subject_type}
-            )
-            raw_items = mob_res.get("data", {}).get("items") or []
-            existing_ids = {str(m.get("subjectId")) for m in filtered}
-            for it in raw_items:
-                sid = str(it.get("subjectId") or "")
-                if sid and sid not in existing_ids and it.get("subjectType", subject_type) == subject_type and not is_adult_content(it):
-                    existing_ids.add(sid)
-                    title = it.get("title") or ""
-                    sid_str = str(sid)
-                    dpath = it.get("detailPath") or ""
-                    clean_slug = re.sub(r'[^a-zA-Z0-9]+', '-', title.lower()).strip('-')
-                    if not dpath:
-                        dpath = f"{clean_slug}-{sid_str}" if sid_str else clean_slug
-                    it["detailPath"] = dpath
-                    _slug_to_id[dpath] = sid_str
-                    _slug_to_id[sid_str] = sid_str
-                    filtered.append(it)
-        except Exception as e:
-            print(f"Error querying mobile search for filter: {e}")
-
-    # Remove any adult content or blocked content from filtered results
-    filtered = [m for m in filtered if not is_adult_content(m) and not is_blocked_content(m)]
-
-    # 5. Sort
-    sort_upper = str(sort).upper()
     if sort_upper in ("RATING", "TOP RATED"):
         def parse_rating(item):
-            try:
-                return float(item.get("imdbRatingValue") or 0)
-            except:
-                return 0.0
+            try: return float(item.get("imdbRatingValue") or 0)
+            except Exception: return 0.0
         filtered.sort(key=parse_rating, reverse=True)
     elif sort_upper in ("NEWEST", "LATEST", "HOTTEST"):
-        def parse_date(item):
-            return str(item.get("releaseDate") or item.get("year") or "")
-        filtered.sort(key=parse_date, reverse=True)
+        filtered.sort(key=lambda item: str(item.get("releaseDate") or item.get("year") or ""), reverse=True)
 
     start = (page - 1) * per_page
     end = start + per_page
@@ -3987,6 +4826,50 @@ async def api_search(request: Request):
         except Exception: perPage = 24
         try: subjectType = int(request.query_params.get("subjectType", 0))
         except Exception: subjectType = 0
+
+    # 0. Smart Live Category Feed Upgrade (zero app update needed for Bengali, Hindi Dub, Anime tabs!)
+    kw_low = str(keyword or "").strip().lower()
+    if kw_low in ("bengali", "bangla", "hindi", "dubbed", "anime"):
+        try:
+            cat_items = []
+            seen_c = set()
+            has_more_cat = True
+
+            if kw_low in ("bengali", "bangla"):
+                if page == 1:
+                    tab2 = await _fetch_h5api_bd_get("/wefeed-h5api-bff/tab-operating?page=1&tabId=2&host=moviebox.ph")
+                    for op in ((tab2.get("data") or {}).get("operatingList") or []):
+                        if "bengali" in str(op.get("title") or "").lower():
+                            for s in (op.get("subjects") or []):
+                                if is_adult_content(s) or is_blocked_content(s) or s.get("hasResource") is False:
+                                    continue
+                                norm = _normalize_subject_item(s, default_type=int(s.get("subjectType") or 1))
+                                if norm["subjectId"] and norm["subjectId"] not in seen_c:
+                                    seen_c.add(norm["subjectId"])
+                                    cat_items.append(norm)
+                f_bd, has_more_cat = await _fetch_h5api_bd_filter(channel_id=1, page=page, per_page=perPage + 6, sort="Hottest", country="Bangladesh")
+                for m in f_bd:
+                    if m["subjectId"] not in seen_c:
+                        seen_c.add(m["subjectId"])
+                        cat_items.append(m)
+            elif kw_low in ("hindi", "dubbed"):
+                ch = 1 if kw_low == "hindi" else 2
+                f_hi, has_more_cat = await _fetch_h5api_bd_filter(channel_id=ch, page=page, per_page=perPage + 10, sort="Hottest")
+                for m in f_hi:
+                    if m["subjectId"] not in seen_c and m.get("hasResource") is not False:
+                        seen_c.add(m["subjectId"])
+                        cat_items.append(m)
+            elif kw_low == "anime":
+                f_an, has_more_cat = await _fetch_h5api_bd_filter(channel_id=1006, page=page, per_page=perPage + 10, sort="Hottest")
+                for m in f_an:
+                    if m["subjectId"] not in seen_c and m.get("hasResource") is not False:
+                        seen_c.add(m["subjectId"])
+                        cat_items.append(m)
+
+            if cat_items:
+                return {"code": 0, "data": {"items": cat_items[:perPage], "pager": {"hasMore": has_more_cat}}}
+        except Exception as e:
+            print(f"[Smart Category Search Notice] {kw_low}: {e}")
 
     # 1. Primary: Official MovieBox Mobile Gateway (contains all latest releases)
     try:
@@ -4060,9 +4943,79 @@ async def api_search(request: Request):
         data["data"]["items"] = [it for it in data["data"]["list"] if not is_adult_content(it)]
     return data
 
+def _parse_web_ua(ua: str) -> tuple:
+    ua_l = (ua or "").lower()
+    if "edg/" in ua_l or "edge/" in ua_l:
+        browser = "Edge"
+    elif "opr/" in ua_l or "opera" in ua_l:
+        browser = "Opera"
+    elif "samsungbrowser" in ua_l:
+        browser = "Samsung Browser"
+    elif "firefox/" in ua_l:
+        browser = "Firefox"
+    elif "chrome/" in ua_l or "crios/" in ua_l:
+        browser = "Chrome"
+    elif "safari/" in ua_l:
+        browser = "Safari"
+    else:
+        browser = "Web Browser"
+
+    if "android" in ua_l:
+        os_name = "Android Web"
+    elif "iphone" in ua_l or "ipad" in ua_l:
+        os_name = "iOS Web"
+    elif "windows" in ua_l:
+        os_name = "Windows"
+    elif "mac os" in ua_l or "macintosh" in ua_l:
+        os_name = "macOS"
+    elif "linux" in ua_l:
+        os_name = "Linux"
+    else:
+        os_name = "Web"
+    return f"{browser} ({os_name})", os_name
+
 @app.post("/api/heartbeat")
-async def api_heartbeat():
-    return {"code": 0, "message": "success"}
+async def api_heartbeat(request: Request):
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+
+    ua = request.headers.get("User-Agent", "")
+    ua_l = ua.lower()
+    if any(b in ua_l for b in ("bot", "crawler", "spider", "headless", "curl/", "wget/", "python-requests")):
+        return {"code": 0, "message": "ignored"}
+
+    client_ip = _get_client_ip(request)
+    raw_sid = str(data.get("session_id") or "").strip()
+    if raw_sid and raw_sid.startswith("web_") and len(raw_sid) <= 48:
+        device_id = raw_sid
+    else:
+        fp = hashlib.md5(f"{client_ip}|{ua}".encode("utf-8", errors="ignore")).hexdigest()[:12]
+        device_id = f"web_{fp}"
+
+    browser_label, os_name = _parse_web_ua(ua)
+    c_name, c_code = resolve_country_from_request_or_ip(request, client_ip)
+    current_watching = str(data.get("current_watching") or "").strip()
+    detail_path = str(data.get("detail_path") or "").strip()
+    is_watching_raw = str(data.get("is_watching") or "0").strip()
+    is_watching = 1 if is_watching_raw in ("1", "true", "True") else 0
+
+    record_app_device(
+        device_id=device_id,
+        ip=client_ip,
+        device_model=browser_label,
+        os_version=os_name,
+        app_version="Web v2",
+        current_watching=current_watching,
+        watching_detail_path=detail_path,
+        is_watching=is_watching,
+        country=c_name,
+        country_code=c_code,
+        from_heartbeat=True,
+        is_foreground_action=True,
+    )
+    return {"code": 0, "message": "success", "session_id": device_id}
 
 @app.get("/api/notifications/latest")
 async def api_notifications():
@@ -4181,8 +5134,8 @@ async def api_detail(detailPath: str = "", subjectId: str = ""):
         if any(bs in d_lower for bs in _blocked_slugs if bs) or any(bt in d_lower for bt in _blocked_titles if len(bt) >= 4):
             return JSONResponse(status_code=404, content={"code": 404, "message": "Content unavailable"})
 
-    # 1. Try H5 detail first if detailPath given
-    if detailPath:
+    # 1. Try H5 detail first if a real (non-synthetic) detailPath was given
+    if detailPath and not _is_synthetic_slug(detailPath, sid_str):
         try:
             url = f"{API_BASE}/wefeed-h5api-bff/detail?detailPath={detailPath}"
             data = await _make_request(url)
@@ -4210,8 +5163,29 @@ async def api_detail(detailPath: str = "", subjectId: str = ""):
         except Exception:
             pass
 
-    # 2. Fallback to MovieBox Mobile Gateway
+    # 1.5. Fast H5-API detail by subjectId (works even when search produced a synthetic slug, returns canonical hash detailPath + all dubs!)
     sid = await resolve_subject_id(detailPath, subjectId)
+    if sid:
+        try:
+            h5_data = await _fetch_h5api_detail_by_sid(sid)
+            h5_subj = h5_data.get("subject") or {}
+            if isinstance(h5_subj, dict) and h5_subj.get("subjectId"):
+                if is_blocked_content(h5_subj):
+                    return JSONResponse(status_code=404, content={"code": 404, "message": "Content unavailable"})
+                if h5_subj.get("subjectType") == 1:
+                    h5_subj["seasons"] = []
+                    h5_subj["seNum"] = 0
+                else:
+                    res_seasons = (h5_data.get("resource") or {}).get("seasons") or []
+                    h5_subj["seasons"] = res_seasons
+                    h5_subj["seNum"] = len(res_seasons)
+                if detailPath:
+                    _slug_to_id[detailPath] = sid
+                return {"code": 0, "data": h5_subj}
+        except Exception:
+            pass
+
+    # 2. Fallback to MovieBox Mobile Gateway
     if sid:
         try:
             mob_res = await request_moviebox_mobile("/wefeed-mobile-bff/subject-api/get", params={"subjectId": sid})
@@ -4361,7 +5335,7 @@ DEPRECATED_VIDEO_HASHES = [
     "480p-tran-audio-channel"
 ]
 
-def is_deprecated_or_dummy_url(url: str) -> bool:
+def is_deprecated_or_dummy_url(url: str, check_staleness: bool = False) -> bool:
     if not url:
         return True
     u_lower = str(url).lower()
@@ -4374,45 +5348,51 @@ def is_deprecated_or_dummy_url(url: str) -> bool:
             if "source_url" in qs and qs["source_url"]:
                 real_u = qs["source_url"][0]
                 if real_u and real_u != url:
-                    return is_deprecated_or_dummy_url(real_u)
+                    return is_deprecated_or_dummy_url(real_u, check_staleness=check_staleness)
         except Exception:
             pass
 
     if any(bad in u_lower for bad in DEPRECATED_VIDEO_HASHES):
         return True
 
-    # Filter out ad / redirect / scraper landing domains (not playable video streams)
-    bad_ad_domains = [
-        "vegamovies", "asiafilm", "fzmovies", "southfreak", "ailok.pe",
-        "rebahin.com", "ugc-anime", "mkvcinemas", "kurdsubtitle", "filmyzilla",
-        "bollyshare", "desiremovies", "katmovie", "hindilinks4u", "animekai.to"
-    ]
-    if any(ad_domain in u_lower for ad_domain in bad_ad_domains):
-        return True
+    parsed_u = urllib.parse.urlparse(u_lower)
+    parsed_host = parsed_u.netloc or ""
+    parsed_path = parsed_u.path or ""
+
+    # Official/trusted video CDNs often organize real MP4s under origin folder names
+    # like hakunaymatata.com/vegamovies/<hash>.mp4 or /ugc-anime/<hash>.mp4 — allow them!
+    known_cdns = ["hakunaymatata.com", "aoneroom.com", "moviebox.ph", "vidnest"]
+    has_known_cdn = any(cdn in parsed_host for cdn in known_cdns)
+
+    # Filter out ad / redirect / scraper landing domains ONLY by hostname (never by CDN path folder)
+    if not has_known_cdn:
+        bad_ad_domains = [
+            "vegamovies", "asiafilm", "fzmovies", "southfreak", "ailok.pe",
+            "rebahin.com", "ugc-anime", "mkvcinemas", "kurdsubtitle", "filmyzilla",
+            "bollyshare", "desiremovies", "katmovie", "hindilinks4u", "animekai.to"
+        ]
+        if any(ad_domain in parsed_host for ad_domain in bad_ad_domains):
+            return True
 
     # Scraper landing patterns (webpages rather than video files)
-    if ".html" in u_lower or "hianime-" in u_lower:
+    if parsed_path.endswith(".html") or (not has_known_cdn and "hianime-" in u_lower):
         return True
 
-    # Invalidate stale signed URLs (tokens expire; refresh if older than 2 hours)
-    if ("&t=" in u_lower or "?t=" in u_lower) and "sign=" in u_lower:
+    # Only invalidate cached signed URLs if genuinely expired (>23h); MovieBox's CDN caches valid tokens up to ~24h
+    if check_staleness and ("&t=" in u_lower or "?t=" in u_lower) and "sign=" in u_lower:
         try:
-            parsed = urllib.parse.urlparse(url)
-            qs = urllib.parse.parse_qs(parsed.query)
+            qs = urllib.parse.parse_qs(parsed_u.query)
             if "t" in qs:
                 t_val = float(qs["t"][0])
                 if t_val > 10**11:
                     t_val = t_val / 1000.0
-                # Stale if older than 2 hours (7200s)
-                if (time.time() - t_val) > 7200:
+                if (time.time() - t_val) > 82800:
                     return True
         except Exception:
             pass
 
     # Must be hosted on a recognized video CDN OR have a direct video media extension
-    known_cdns = ["hakunaymatata.com", "aoneroom.com", "moviebox.ph", "vidnest"]
-    has_known_cdn = any(cdn in u_lower for cdn in known_cdns)
-    has_media_ext = any(ext in u_lower for ext in [".mp4", ".m3u8", ".webm", ".mkv"])
+    has_media_ext = any(ext in parsed_path for ext in [".mp4", ".m3u8", ".webm", ".mkv"])
     if not (has_known_cdn or has_media_ext):
         return True
 
@@ -4452,30 +5432,80 @@ _captions_cache = {}
 _captions_cache_time = {}
 _tts_cache = {}
 
+def _parse_h5_downloads_to_items(h5_data: dict) -> list:
+    items = []
+    if not isinstance(h5_data, dict):
+        return items
+    for d in (h5_data.get("downloads") or []):
+        url_val = d.get("url")
+        if url_val and not is_deprecated_or_dummy_url(url_val, check_staleness=False):
+            res_id = str(d.get("id") or "0")
+            res_val = int(d.get("resolution") or 720)
+            sz_val = int(d.get("size") or 0)
+            fetch_link = f"https://nxly.online/fetch?source_url={urllib.parse.quote(url_val)}"
+            items.append({
+                "resourceId": res_id,
+                "resolution": res_val,
+                "size": sz_val,
+                "url": url_val,
+                "resourceLink": fetch_link,
+                "proxyUrl": fetch_link
+            })
+    return items
+
+async def _fetch_items_smart(subject_id: str, se: int, ep: int, detail_path: str) -> list:
+    # Resolve real MovieBox hash detailPath once up front (synthetic slugs like "title-<sid>" make MovieBox return empty!)
+    real_dp = "" if _is_synthetic_slug(detail_path, subject_id) else detail_path.strip()
+    if not real_dp:
+        real_dp = await resolve_detail_path(subject_id, "")
+
+    # Build ordered (se, ep) attempts: movies require (0, 0) on MovieBox while apps often request (1, 1);
+    # website requests without se/ep default to (0, 0) and should fallback to (1, 1) if it's a series.
+    se_ep_candidates = [(se, ep)]
+    if se == 1 and ep == 1:
+        se_ep_candidates.append((0, 0))
+    elif se == 0 and ep == 0:
+        se_ep_candidates.append((1, 1))
+
+    # 1. Fast primary pass: h5.aoneroom.com (unlocks 1080p/4K) across candidate (se, ep) pairs
+    for c_se, c_ep in se_ep_candidates:
+        try:
+            h5_data = await _fetch_h5_aoneroom_download(subject_id, c_se, c_ep, real_dp, force_cookie_refresh=False)
+            items = _parse_h5_downloads_to_items(h5_data)
+            if items:
+                return items
+        except Exception as e:
+            print(f"H5 aoneroom fetch error ({c_se},{c_ep}): {e}")
+
+    # 2. Secondary pass: h5-api.aoneroom.com download & play endpoints (reliable when h5.aoneroom returns empty)
+    for c_se, c_ep in se_ep_candidates:
+        try:
+            h5api_data = await _fetch_h5api_download(subject_id, c_se, c_ep, real_dp)
+            items = _parse_h5_downloads_to_items(h5api_data)
+            if items:
+                return items
+        except Exception as e:
+            print(f"H5-API fetch error ({c_se},{c_ep}): {e}")
+
+    # 3. Last H5 retry with freshly rotated cookie (recovers expired H5 session)
+    for c_se, c_ep in se_ep_candidates:
+        try:
+            h5_data = await _fetch_h5_aoneroom_download(subject_id, c_se, c_ep, real_dp, force_cookie_refresh=True)
+            items = _parse_h5_downloads_to_items(h5_data)
+            if items:
+                return items
+        except Exception:
+            pass
+
+    return []
+
 async def _do_fetch_resource(subjectId: str, se: int, ep: int, detailPath: str, cache_key: str) -> dict:
     now = time.time()
     items = []
 
-    # 1. Primary: Official H5 Download API (Real full 1080p, 720p, 480p, 360p CDN files)
+    # 1. Primary: Official H5 + H5-API Download/Play endpoints with automatic real slug + (1,1)<->(0,0) resolution
     try:
-        h5_data = await _fetch_download_resources(subjectId, se, ep, detailPath)
-        if isinstance(h5_data, dict):
-            downloads = h5_data.get("downloads") or []
-            for d in downloads:
-                url_val = d.get("url")
-                if url_val and not is_deprecated_or_dummy_url(url_val):
-                    res_id = str(d.get("id") or "0")
-                    res_val = int(d.get("resolution") or 720)
-                    sz_val = int(d.get("size") or 0)
-                    fetch_link = f"https://nxly.online/fetch?source_url={urllib.parse.quote(url_val)}"
-                    items.append({
-                        "resourceId": res_id,
-                        "resolution": res_val,
-                        "size": sz_val,
-                        "url": url_val,
-                        "resourceLink": fetch_link,
-                        "proxyUrl": fetch_link
-                    })
+        items = await _fetch_items_smart(subjectId, se, ep, detailPath)
     except Exception as e:
         print(f"H5 download resource fetch error: {e}")
 
@@ -4484,6 +5514,27 @@ async def _do_fetch_resource(subjectId: str, se: int, ep: int, detailPath: str, 
         _resource_cache[cache_key] = res
         _resource_cache_time[cache_key] = now
         return res
+
+    # 1.5. H5-API Dubs Fallback (e.g. main subjectId has hasResource=False while its Bengali/Hindi dub has 1080p streams!)
+    try:
+        h5_det = await _fetch_h5api_detail_by_sid(subjectId)
+        h5_dubs = (h5_det.get("subject") or {}).get("dubs") or []
+        if h5_dubs:
+            orig_d = next((d for d in h5_dubs if d.get("original") and str(d.get("subjectId")) != str(subjectId)), None)
+            other_d = [d for d in h5_dubs if str(d.get("subjectId")) != str(subjectId) and d != orig_d]
+            for cand in (([orig_d] if orig_d else []) + other_d[:3]):
+                cand_id = str(cand.get("subjectId") or "").strip()
+                cand_path = (cand.get("detailPath") or "").strip()
+                if not cand_id:
+                    continue
+                items = await _fetch_items_smart(cand_id, se, ep, cand_path)
+                if items:
+                    res = {"code": 0, "data": {"list": items, "isUpcoming": False}}
+                    _resource_cache[cache_key] = res
+                    _resource_cache_time[cache_key] = now
+                    return res
+    except Exception as e:
+        print(f"H5 dubs fallback error: {e}")
 
     # 2. Fallback: Query Mobile Subject detectors and Candidate dubs (strictly rejecting deprecation notice videos)
     mob_subj = {}
@@ -4512,19 +5563,7 @@ async def _do_fetch_resource(subjectId: str, se: int, ep: int, detailPath: str, 
             if not cand_id:
                 continue
             try:
-                cand_h5 = await _fetch_download_resources(cand_id, se, ep, cand_path)
-                for d in (cand_h5.get("downloads") or []):
-                    u = d.get("url")
-                    if u and not is_deprecated_or_dummy_url(u):
-                        fetch_link = f"https://nxly.online/fetch?source_url={urllib.parse.quote(u)}"
-                        items.append({
-                            "resourceId": str(d.get("id") or "0"),
-                            "resolution": int(d.get("resolution") or 720),
-                            "size": int(d.get("size") or 0),
-                            "url": u,
-                            "resourceLink": fetch_link,
-                            "proxyUrl": fetch_link
-                        })
+                items = await _fetch_items_smart(cand_id, se, ep, cand_path)
                 if items:
                     break
             except Exception:
@@ -4547,23 +5586,11 @@ async def _do_fetch_resource(subjectId: str, se: int, ep: int, detailPath: str, 
                         c_id = str(c_item.get("subjectId") or c_item.get("id") or "")
                         c_path = c_item.get("detailPath") or ""
                         if c_id and c_id != str(subjectId):
-                            c_h5 = await _fetch_download_resources(c_id, se, ep, c_path)
-                            for d in (c_h5.get("downloads") or []):
-                                u = d.get("url")
-                                if u and not is_deprecated_or_dummy_url(u):
-                                    fetch_link = f"https://nxly.online/fetch?source_url={urllib.parse.quote(u)}"
-                                    items.append({
-                                        "resourceId": str(d.get("id") or "0"),
-                                        "resolution": int(d.get("resolution") or 720),
-                                        "size": int(d.get("size") or 0),
-                                        "url": u,
-                                        "resourceLink": fetch_link,
-                                        "proxyUrl": fetch_link
-                                    })
+                            items = await _fetch_items_smart(c_id, se, ep, c_path)
                             if items:
                                 break
-            except Exception as se:
-                print(f"Fallback cleaned title search error: {se}")
+            except Exception as se_err:
+                print(f"Fallback cleaned title search error: {se_err}")
 
     res = {"code": 0, "data": {"list": items, "isUpcoming": len(items) == 0}}
     _resource_cache[cache_key] = res
@@ -4572,7 +5599,7 @@ async def _do_fetch_resource(subjectId: str, se: int, ep: int, detailPath: str, 
     return res
 
 @app.get("/api/resource")
-async def api_resource(se: int = 1, ep: int = 1, detailPath: str = "", subjectId: str = "", force_fresh: bool = False, response: Response = None):
+async def api_resource(se: int = None, ep: int = None, detailPath: str = "", subjectId: str = "", force_fresh: bool = False, response: Response = None):
     sid_str = str(subjectId).strip()
     if sid_str and sid_str in _blocked_subject_ids:
         return JSONResponse(status_code=404, content={"code": 404, "message": "Content unavailable"})
@@ -4589,7 +5616,12 @@ async def api_resource(se: int = 1, ep: int = 1, detailPath: str = "", subjectId
     if not detailPath and subjectId:
         detailPath = await resolve_detail_path(subjectId, detailPath)
 
-    cache_key = f"{subjectId}_{se}_{ep}_{detailPath}"
+    # Website omits se & ep for movies -> default to (0, 0) for instant 1-shot movie hit;
+    # Android app sends se=1, ep=1 -> handled seamlessly by _fetch_items_smart
+    eff_se = 0 if se is None else se
+    eff_ep = 0 if ep is None else ep
+
+    cache_key = f"{subjectId}_{eff_se}_{eff_ep}_{detailPath}"
     now = time.time()
 
     if force_fresh:
@@ -4600,14 +5632,14 @@ async def api_resource(se: int = 1, ep: int = 1, detailPath: str = "", subjectId
         if cache_key in _resource_cache and (now - _resource_cache_time.get(cache_key, 0) < 300):
             cached_val = _resource_cache[cache_key]
             cached_list = cached_val.get("data", {}).get("list") or []
-            if not any(is_deprecated_or_dummy_url(it.get("url", "")) or is_deprecated_or_dummy_url(it.get("resourceLink", "")) for it in cached_list):
+            if cached_list and not any(is_deprecated_or_dummy_url(it.get("url", ""), check_staleness=True) or is_deprecated_or_dummy_url(it.get("resourceLink", ""), check_staleness=True) for it in cached_list):
                 return cached_val
 
         # 2. Database persistent cache (Super fast: < 0.005s)
-        db_data = await db_get_stream_resource(subjectId, se, ep)
+        db_data = await db_get_stream_resource(subjectId, eff_se, eff_ep)
         if db_data and db_data.get("resources"):
             items = db_data["resources"]
-            if not any(is_deprecated_or_dummy_url(it.get("url", "")) or is_deprecated_or_dummy_url(it.get("resourceLink", "")) for it in items):
+            if not any(is_deprecated_or_dummy_url(it.get("url", ""), check_staleness=True) or is_deprecated_or_dummy_url(it.get("resourceLink", ""), check_staleness=True) for it in items):
                 res = {"code": 0, "data": {"list": items, "isUpcoming": False}}
                 _resource_cache[cache_key] = res
                 _resource_cache_time[cache_key] = now
@@ -4620,13 +5652,13 @@ async def api_resource(se: int = 1, ep: int = 1, detailPath: str = "", subjectId
         except Exception:
             pass
 
-    task = asyncio.create_task(_do_fetch_resource(subjectId, se, ep, detailPath, cache_key))
+    task = asyncio.create_task(_do_fetch_resource(subjectId, eff_se, eff_ep, detailPath, cache_key))
     _resource_inflight[cache_key] = task
     try:
         res = await task
         items = res.get("data", {}).get("list") or []
         if items:
-            asyncio.create_task(db_save_stream_resource(subjectId, se, ep, detailPath, items, ttl_hours=2.0))
+            asyncio.create_task(db_save_stream_resource(subjectId, eff_se, eff_ep, detailPath, items, ttl_hours=2.0))
         return res
     finally:
         _resource_inflight.pop(cache_key, None)
@@ -4757,6 +5789,9 @@ async def api_captions(se: int = 1, ep: int = 1, detailPath: str = "", subjectId
         try:
             data = await _fetch_download_resources(subjectId, se, ep, detailPath)
             captions = data.get("captions") or []
+            if not captions and se == 1 and ep == 1:
+                data0 = await _fetch_download_resources(subjectId, 0, 0, detailPath)
+                captions = data0.get("captions") or []
         except Exception:
             pass
     
@@ -4816,17 +5851,36 @@ CDN_CANDIDATE_HEADERS = [
 ]
 
 _fetch_client = None
+_cdn_host_header_pref = {}
 
 def get_fetch_client():
     global _fetch_client
     if _fetch_client is None or _fetch_client.is_closed:
         _fetch_client = httpx.AsyncClient(
             trust_env=False,
-            timeout=httpx.Timeout(30.0, connect=10.0),
+            timeout=httpx.Timeout(25.0, connect=8.0),
             follow_redirects=True,
-            limits=httpx.Limits(max_keepalive_connections=100, max_connections=300, keepalive_expiry=30.0)
+            limits=httpx.Limits(max_keepalive_connections=150, max_connections=400, keepalive_expiry=45.0)
         )
     return _fetch_client
+
+def _cap_video_range_header(range_header: str, first_window: int = 2 * 1024 * 1024, next_window: int = 3670016) -> str:
+    """Cap open-ended browser Range requests: fast 2MB initial chunk for instant first frame,
+    then smooth 3.5MB chunks for uninterrupted playback and instant seeking."""
+    if not range_header:
+        return f"bytes=0-{first_window - 1}"
+    m = re.match(r"bytes=(\d+)-(\d*)", range_header.strip())
+    if not m:
+        return range_header
+    start = int(m.group(1))
+    end_str = m.group(2)
+    win = first_window if start == 0 else next_window
+    if not end_str:
+        return f"bytes={start}-{start + win - 1}"
+    end = int(end_str)
+    if (end - start) > (4 * 1024 * 1024):
+        return f"bytes={start}-{start + win - 1}"
+    return f"bytes={start}-{end}"
 
 @app.api_route("/fetch", methods=["GET", "HEAD"])
 async def handle_fetch(request: Request, source_url: str):
@@ -4835,31 +5889,42 @@ async def handle_fetch(request: Request, source_url: str):
         
     qp = dict(request.query_params)
     qp.pop("source_url", None)
+    is_full_download = qp.pop("dl", None) == "1"
     if qp:
         source_url += "&" + urllib.parse.urlencode(qp)
         
-    range_header = request.headers.get("Range")
+    raw_range = request.headers.get("Range")
+    is_hls_or_small = ".m3u8" in source_url.lower() or ".ts" in source_url.lower() or ".vtt" in source_url.lower() or ".srt" in source_url.lower()
+    if is_full_download or is_hls_or_small or request.method == "HEAD":
+        effective_range = raw_range
+    else:
+        effective_range = _cap_video_range_header(raw_range)
+
     client = get_fetch_client()
     resp = None
     last_error_status = 502
 
-    # Prioritize candidate headers based on target CDN host
+    # Prioritize cached winning header template for this CDN host (0 wasted retries)
     source_lower = source_url.lower()
-    if "bcdnxw" in source_lower:
-        sorted_templates = [CDN_CANDIDATE_HEADERS[2], CDN_CANDIDATE_HEADERS[1]] + [t for i, t in enumerate(CDN_CANDIDATE_HEADERS) if i not in (1, 2)]
+    target_host = urllib.parse.urlparse(source_lower).netloc
+    pref_idx = _cdn_host_header_pref.get(target_host)
+    if pref_idx is not None and 0 <= pref_idx < len(CDN_CANDIDATE_HEADERS):
+        order = [pref_idx] + [i for i in range(len(CDN_CANDIDATE_HEADERS)) if i != pref_idx]
+    elif "bcdnxw" in source_lower or "bcdnw" in source_lower:
+        order = [2, 1] + [i for i in range(len(CDN_CANDIDATE_HEADERS)) if i not in (1, 2)]
     elif "bcdn." in source_lower:
-        sorted_templates = [CDN_CANDIDATE_HEADERS[0], CDN_CANDIDATE_HEADERS[2]] + [t for i, t in enumerate(CDN_CANDIDATE_HEADERS) if i not in (0, 2)]
+        order = [0, 2] + [i for i in range(len(CDN_CANDIDATE_HEADERS)) if i not in (0, 2)]
     else:
-        sorted_templates = [CDN_CANDIDATE_HEADERS[2]] + [t for i, t in enumerate(CDN_CANDIDATE_HEADERS) if i != 2]
+        order = [2] + [i for i in range(len(CDN_CANDIDATE_HEADERS)) if i != 2]
 
     fwd_ip = get_random_singapore_ip()
-    for template in sorted_templates:
-        headers_to_send = dict(template)
+    for idx in order:
+        headers_to_send = dict(CDN_CANDIDATE_HEADERS[idx])
         headers_to_send["X-Forwarded-For"] = fwd_ip
         headers_to_send["CF-Connecting-IP"] = fwd_ip
         headers_to_send["X-Real-IP"] = fwd_ip
-        if range_header:
-            headers_to_send["Range"] = range_header
+        if effective_range:
+            headers_to_send["Range"] = effective_range
             
         try:
             req = client.build_request("GET", source_url, headers=headers_to_send)
@@ -4871,6 +5936,8 @@ async def handle_fetch(request: Request, source_url: str):
                     last_error_status = 502
                     await candidate_resp.aclose()
                     continue
+                if target_host:
+                    _cdn_host_header_pref[target_host] = idx
                 resp = candidate_resp
                 break
             else:
@@ -4887,16 +5954,15 @@ async def handle_fetch(request: Request, source_url: str):
     response_headers = {
         "Content-Type": resp.headers.get("Content-Type", "video/mp4"),
         "Access-Control-Allow-Origin": "*",
+        "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
         "X-Accel-Buffering": "no",
-        "Cache-Control": "no-cache, no-store, must-revalidate"
+        "Accept-Ranges": resp.headers.get("Accept-Ranges", "bytes"),
+        "Cache-Control": "public, max-age=1800" if real_status == 206 else "no-cache"
     }
     if resp.headers.get("Content-Range"):
         response_headers["Content-Range"] = resp.headers.get("Content-Range")
-    # Only send Content-Length for 206 Partial Content to prevent LiteSpeed 413 error on large video streams
     if resp.headers.get("Content-Length") and real_status == 206:
         response_headers["Content-Length"] = resp.headers.get("Content-Length")
-    if resp.headers.get("Accept-Ranges"):
-        response_headers["Accept-Ranges"] = resp.headers.get("Accept-Ranges")
     
     # For HEAD requests (used by FFmpeg probe), return headers immediately
     if request.method == "HEAD":
@@ -4906,7 +5972,7 @@ async def handle_fetch(request: Request, source_url: str):
 
     async def stream_generator():
         try:
-            async for chunk in resp.aiter_bytes(chunk_size=1024 * 256):
+            async for chunk in resp.aiter_bytes(chunk_size=65536):
                 yield chunk
         finally:
             await resp.aclose()
@@ -4919,11 +5985,22 @@ async def handle_fetch(request: Request, source_url: str):
 
 @app.get("/api/proxy-subtitle")
 async def proxy_subtitle(url: str):
-    if not url: return "Missing URL"
+    if not url:
+        return Response(content="WEBVTT\n\n", media_type="text/vtt", headers={"Access-Control-Allow-Origin": "*"})
     try:
-        resp = await http_client.get(url, headers={"Referer": "https://netfilm.world/"})
-        return StreamingResponse(resp.iter_bytes(), media_type="text/vtt", headers={"Access-Control-Allow-Origin": "*"})
-    except: return ""
+        resp = await http_client.get(url, headers={"Referer": "https://netfilm.world/", "User-Agent": "Mozilla/5.0"}, timeout=10.0)
+        text = resp.text.lstrip("\ufeff")
+        # Auto-convert SRT timestamps (00:00:01,234 --> 00:00:04,567) to browser-native WebVTT
+        if not text.lstrip().startswith("WEBVTT"):
+            text = re.sub(r"(\d{2}:\d{2}:\d{2}),(\d{3})", r"\1.\2", text)
+            text = "WEBVTT\n\n" + text
+        return Response(
+            content=text,
+            media_type="text/vtt; charset=utf-8",
+            headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600"}
+        )
+    except Exception:
+        return Response(content="WEBVTT\n\n", media_type="text/vtt", headers={"Access-Control-Allow-Origin": "*"})
 
 # ==========================================================================
 # META / FACEBOOK COMPLIANCE & LEGAL ROUTES

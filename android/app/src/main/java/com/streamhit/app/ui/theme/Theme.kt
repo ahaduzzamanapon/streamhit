@@ -41,8 +41,9 @@ fun StreamfitTheme(
         SideEffect {
             try {
                 val window = view.context.findActivity()?.window ?: return@SideEffect
-                window.statusBarColor = BgDark.toArgb()
-                window.navigationBarColor = BgDark.toArgb()
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = false
                 controller.isAppearanceLightNavigationBars = false

@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,145 +34,165 @@ fun DownloadQualityBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = BgSurface,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        containerColor = Color(0xF50B1224),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    accentStart = AccentEmerald,
+                    accentEnd = AccentCyan
+                )
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            // Header: Title and Close button
+            // Frosted Crystal Drag Pill
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(42.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.28f))
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Header: Title and Frosted Close Circle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Download",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                IconButton(onClick = onDismiss) {
+                Column {
+                    Text(
+                        text = "Download Quality",
+                        color = Color.White,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "High-Speed NXLY CDN • Offline Ready",
+                        color = TextMuted,
+                        fontSize = 11.5.sp
+                    )
+                }
+                GlassIconCircle(onClick = onDismiss, size = 34.dp) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = TextMuted,
-                        modifier = Modifier.size(22.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Subtitle
-            Text(
-                text = "Resources Uploaded by NXLY Fast CDN",
-                color = TextMuted,
-                fontSize = 12.sp
-            )
-
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Quality Options List (Radio options matching Screenshot 4)
             if (resources.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(28.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AccentEmerald, modifier = Modifier.size(24.dp))
+                    CircularProgressIndicator(color = AccentEmerald, modifier = Modifier.size(26.dp))
                 }
             } else {
-                resources.forEachIndexed { index, res ->
-                    val isSelected = selectedIndex == index
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { selectedIndex = index }
-                            .padding(vertical = 12.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Radio circle
-                        Box(
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    resources.forEachIndexed { index, res ->
+                        val isSelected = selectedIndex == index
+                        Row(
                             modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    2.dp,
-                                    if (isSelected) AccentEmerald else Color.White.copy(alpha = 0.3f),
-                                    CircleShape
+                                .fillMaxWidth()
+                                .glassPanel(
+                                    shape = RoundedCornerShape(15.dp),
+                                    accentColor = if (isSelected) AccentEmerald else Color.White,
+                                    elevated = isSelected,
+                                    borderWidth = if (isSelected) 1.3.dp else 0.9.dp,
+                                    accentGlowAlpha = if (isSelected) 0.55f else 0.14f
                                 )
-                                .background(if (isSelected) AccentEmerald else Color.Transparent),
-                            contentAlignment = Alignment.Center
+                                .clickable { selectedIndex = index }
+                                .padding(vertical = 13.dp, horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Selected",
-                                    tint = Color.Black,
-                                    modifier = Modifier.size(14.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .border(
+                                        2.dp,
+                                        if (isSelected) AccentEmerald else Color.White.copy(alpha = 0.32f),
+                                        CircleShape
+                                    )
+                                    .background(if (isSelected) AccentEmerald else Color.Transparent),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "Selected",
+                                        tint = Color(0xFF031018),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${res.displayResolution} • $title",
+                                    color = Color.White,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "${res.displaySize} • Fast CDN",
+                                    color = if (isSelected) AccentEmerald else TextMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
-                        }
-
-                        Spacer(modifier = Modifier.width(14.dp))
-
-                        Column {
-                            Text(
-                                text = "${res.displayResolution} $title",
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "${res.displaySize} • Fast CDN",
-                                color = TextMuted,
-                                fontSize = 11.sp
-                            )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Gradient Download Button (Screenshot 4)
             val selectedRes = resources.getOrNull(selectedIndex) ?: resources.firstOrNull()
-            Button(
+            GlassPrimaryButton(
                 onClick = {
                     if (selectedRes != null) {
                         onDownloadSelected(selectedRes)
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentEmerald),
-                enabled = selectedRes != null
+                enabled = selectedRes != null,
+                height = 52.dp,
+                cornerRadius = 16.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
                     imageVector = Icons.Default.Download,
                     contentDescription = "Download",
-                    tint = Color.Black,
+                    tint = Color(0xFF031018),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (selectedRes != null) "Download • ${selectedRes.displaySize}" else "Download",
-                    color = Color.Black,
+                    color = Color(0xFF031018),
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Black
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

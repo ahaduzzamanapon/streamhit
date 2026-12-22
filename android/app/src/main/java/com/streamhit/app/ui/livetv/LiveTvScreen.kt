@@ -98,8 +98,8 @@ fun LiveTvScreen(
         val ch = selectedChannelForServers!!
         ModalBottomSheet(
             onDismissRequest = { selectedChannelForServers = null },
-            containerColor = BgSurface,
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+            containerColor = Color(0xF50B1224),
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -133,12 +133,15 @@ fun LiveTvScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ch.activeServers.forEachIndexed { index, server ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = BgCard,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .glassPanel(
+                                    shape = RoundedCornerShape(15.dp),
+                                    accentColor = AccentEmerald,
+                                    elevated = true,
+                                    accentGlowAlpha = 0.28f
+                                )
                                 .clickable {
                                     selectedChannelForServers = null
                                     onPlayStream(server.url, ch.name)
@@ -197,21 +200,19 @@ fun LiveTvScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(BgDark)
+        modifier = modifier.fillMaxSize()
     ) {
-        // Compact Cinema Live TV Header
-        Surface(
-            color = Color(0xFF070B14).copy(alpha = 0.98f),
-            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.05f)),
-            modifier = Modifier.fillMaxWidth()
+        // Frosted Glass Live TV Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassHeaderBar(accentColor = AccentPink)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -318,16 +319,16 @@ fun LiveTvScreen(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) Color(0xFFFF2A54).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.04f),
+                        shape = RoundedCornerShape(50),
+                        color = if (isSelected) AccentPink.copy(alpha = 0.24f) else Color(0x73141E38),
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) Color(0xFFFF2A54) else Color.White.copy(alpha = 0.10f)
+                            if (isSelected) AccentPink else Color.White.copy(alpha = 0.16f)
                         ),
                         modifier = Modifier.clickable { selectedCategory = cat }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -381,7 +382,7 @@ fun LiveTvScreen(
                     // Channels Grid (3 Columns on phone)
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 90.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize()
@@ -441,34 +442,26 @@ fun LiveChannelCard(
         label = "pulseScale"
     )
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF101626)),
-        border = BorderStroke(
-            1.dp,
-            if (isPressed) Color(0xFFFF2A54) else Color.White.copy(alpha = 0.09f)
-        ),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = cardScale
                 scaleY = cardScale
             }
+            .glassPanel(
+                shape = RoundedCornerShape(18.dp),
+                accentColor = if (isPressed) AccentPink else AccentCyan,
+                elevated = true,
+                accentGlowAlpha = if (isPressed) 0.55f else 0.22f
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color(0xFF162038), Color(0xFF0C1322))
-                    )
-                )
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

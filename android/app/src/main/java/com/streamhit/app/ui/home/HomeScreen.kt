@@ -366,19 +366,18 @@ fun HomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(BgDark)
     ) {
-        // Ultra-compact Luxury Cinema Header (Brand + Search Capsule + Share)
-        Surface(
-            color = Color(0xFF070B14).copy(alpha = 0.98f),
-            border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.05f)),
-            modifier = Modifier.fillMaxWidth()
+        // Frosted Liquid-Glass Cinema Header (Brand + Search Capsule + Share)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassHeaderBar(accentColor = AccentEmerald)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -496,45 +495,48 @@ fun HomeScreen(
                     val searchInteraction = remember { MutableInteractionSource() }
                     val isSearchFocused by searchInteraction.collectIsFocusedAsState()
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isSearchFocused) Color(0xFF00F0FF).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(50),
+                        color = if (isSearchFocused) AccentCyan.copy(alpha = 0.25f) else Color(0x80141E38),
                         border = androidx.compose.foundation.BorderStroke(
                             if (isSearchFocused) 2.dp else 1.dp,
-                            if (isSearchFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.12f)
+                            if (isSearchFocused) AccentCyan else Color.White.copy(alpha = 0.20f)
                         ),
                         modifier = Modifier
                             .clickable(interactionSource = searchInteraction, indication = null) { onNavigateToSearch() }
                             .focusable(interactionSource = searchInteraction)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = if (isTvDevice) 13.dp else 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = if (isTvDevice) 14.dp else 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search",
-                                tint = AccentCyan,
-                                modifier = Modifier.size(if (isTvDevice) 14.dp else 13.dp)
+                                tint = AccentEmerald,
+                                modifier = Modifier.size(if (isTvDevice) 15.dp else 14.dp)
                             )
                             Text(
                                 text = "Search...",
-                                color = if (isSearchFocused) Color.White else TextMuted,
+                                color = if (isSearchFocused) Color.White else TextSecondary,
                                 fontSize = if (isTvDevice) 12.sp else 11.5.sp,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
 
                     if (!isTvDevice) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = AccentEmerald.copy(alpha = 0.15f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, AccentEmerald.copy(alpha = 0.50f)),
+                            shape = RoundedCornerShape(50),
+                            color = AccentEmerald.copy(alpha = 0.16f),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                Brush.horizontalGradient(listOf(AccentEmerald.copy(alpha = 0.60f), AccentCyan.copy(alpha = 0.45f)))
+                            ),
                             modifier = Modifier.clickable { showShareDialog = true }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -547,7 +549,7 @@ fun HomeScreen(
                                 Text(
                                     text = "Share",
                                     color = AccentEmerald,
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -565,16 +567,14 @@ fun HomeScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(BgDark),
-                contentPadding = PaddingValues(bottom = 90.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 104.dp)
             ) {
-        // Category Filter Row (Directly below header - saves massive space)
+        // Frosted Glass Category Filter Pills
         item {
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {
                 itemsIndexed(categories) { index, cat ->
                     val isSelected = selectedCategoryIndex == index
@@ -588,23 +588,23 @@ fun HomeScreen(
                             isFocused -> 1.07f
                             else -> 1.0f
                         },
-                        animationSpec = tween(durationMillis = 100),
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
                         label = "catChipScale"
                     )
 
                     val bgColor by animateColorAsState(
                         targetValue = when {
-                            isFocused -> Color(0xFF00F0FF).copy(alpha = 0.30f)
+                            isFocused -> AccentCyan.copy(alpha = 0.30f)
                             isSelected -> AccentEmerald.copy(alpha = 0.22f)
-                            else -> Color.White.copy(alpha = 0.04f)
+                            else -> Color(0x73141E38)
                         },
                         label = "catBg"
                     )
                     val borderColor by animateColorAsState(
                         targetValue = when {
-                            isFocused -> Color(0xFF00F0FF)
+                            isFocused -> AccentCyan
                             isSelected -> AccentEmerald
-                            else -> Color.White.copy(alpha = 0.10f)
+                            else -> Color.White.copy(alpha = 0.16f)
                         },
                         label = "catBorder"
                     )
@@ -618,9 +618,9 @@ fun HomeScreen(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         color = bgColor,
-                        border = androidx.compose.foundation.BorderStroke(if (isFocused) 2.5.dp else 1.dp, borderColor),
+                        border = androidx.compose.foundation.BorderStroke(if (isFocused) 2.2.dp else 1.dp, borderColor),
                         modifier = Modifier
                             .graphicsLayer {
                                 scaleX = chipScale
@@ -633,7 +633,7 @@ fun HomeScreen(
                             .focusable(interactionSource = interactionSource)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -719,13 +719,8 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFEF4444))
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            GlassLivePulseDot(color = AccentPink, coreSize = 7.dp)
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "LIVE EVENTS",
                                 fontSize = 15.sp,
@@ -760,25 +755,20 @@ fun HomeScreen(
             }
         }
 
-        // Share App Invite Card (Mobile only - cleaner cinema look on TV)
+        // Frosted Glass Share App Invite Card (Mobile only - cleaner cinema look on TV)
         if (selectedCategoryIndex == 0 && !isTvDevice) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF0F1524),
-                    border = androidx.compose.foundation.BorderStroke(
-                        0.8.dp,
-                        Brush.horizontalGradient(
-                            listOf(
-                                AccentEmerald.copy(alpha = 0.45f),
-                                AccentCyan.copy(alpha = 0.45f),
-                                Color.White.copy(alpha = 0.05f)
-                            )
-                        )
-                    ),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .glassPanel(
+                            shape = RoundedCornerShape(18.dp),
+                            accentColor = AccentEmerald,
+                            elevated = true,
+                            accentGlowAlpha = 0.36f
+                        )
+                        .glassShimmerSweep(durationMillis = 4200, shimmerAlpha = 0.14f)
                         .clickable { showShareDialog = true }
                 ) {
                     Row(
@@ -1184,25 +1174,26 @@ fun ContinueWatchingCard(
             .build()
     }
 
-    Card(
+    Box(
         modifier = Modifier
-            .width(150.dp)
+            .width(156.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
+            .glassPanel(
+                shape = RoundedCornerShape(16.dp),
+                accentColor = if (isFocused) AccentCyan else AccentEmerald,
+                elevated = true,
+                borderWidth = if (isFocused) 2.5.dp else 1.dp,
+                accentGlowAlpha = if (isFocused) 0.70f else 0.24f
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             )
-            .focusable(interactionSource = interactionSource),
-        shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            width = if (isFocused) 3.dp else 1.dp,
-            color = if (isFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.08f)
-        ),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF101422))
+            .focusable(interactionSource = interactionSource)
     ) {
         Column {
             Box(
@@ -1311,27 +1302,27 @@ fun HomeLiveEventCard(
             .build()
     }
 
-    Surface(
+    Box(
         modifier = Modifier
-            .width(225.dp)
-            .height(118.dp)
+            .width(232.dp)
+            .height(122.dp)
             .graphicsLayer {
                 scaleX = if (isFocused) 1.05f else 1.0f
                 scaleY = if (isFocused) 1.05f else 1.0f
             }
-            .clip(RoundedCornerShape(14.dp))
+            .glassPanel(
+                shape = RoundedCornerShape(18.dp),
+                accentColor = when {
+                    isFocused -> AccentCyan
+                    isLive -> AccentPink
+                    else -> AccentEmerald
+                },
+                elevated = true,
+                borderWidth = if (isFocused) 2.2.dp else 1.dp,
+                accentGlowAlpha = if (isLive) 0.45f else 0.24f
+            )
             .clickable(interactionSource = interactionSource, indication = null) { onClick() }
-            .focusable(interactionSource = interactionSource),
-        color = Color(0xFF0F172A),
-        border = androidx.compose.foundation.BorderStroke(
-            if (isFocused) 2.5.dp else 1.dp,
-            when {
-                isFocused -> Color(0xFF00F0FF)
-                isLive -> Color(0xFFEF4444).copy(alpha = 0.45f)
-                else -> Color.White.copy(alpha = 0.08f)
-            }
-        ),
-        shape = RoundedCornerShape(14.dp)
+            .focusable(interactionSource = interactionSource)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (eventImgReq != null) {

@@ -39,15 +39,16 @@ fun AudioSyncDialog(
             dismissOnClickOutside = true
         )
     ) {
-        Card(
+        Box(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .wrapContentHeight()
-                .padding(vertical = 16.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = BgCard),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                .padding(vertical = 16.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(24.dp),
+                    accentStart = AccentEmerald,
+                    accentEnd = AccentCyan
+                )
         ) {
             Column(
                 modifier = Modifier

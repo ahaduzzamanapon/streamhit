@@ -38,13 +38,18 @@ fun TranslatorConfigDialog(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = BgSurface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = Color(0xF50B1224),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null
     ) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    accentStart = AccentEmerald,
+                    accentEnd = AccentCyan
+                )
                 .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
             // Header

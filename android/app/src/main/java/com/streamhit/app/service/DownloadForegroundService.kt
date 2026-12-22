@@ -82,6 +82,41 @@ class DownloadForegroundService : Service() {
         }
 
         observeDownloads()
+
+        // Safety auto-stop well before Android 15's 6-hour dataSync foreground service limit
+        serviceScope.launch {
+            delay(3L * 60L * 60L * 1000L + 30L * 60L * 1000L) // 3.5 hours max continuous FGS
+            stopServiceGracefully()
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return START_NOT_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Mandatory Android 15 (API 35) handler for FOREGROUND_SERVICE_TYPE_DATA_SYNC timeout
+        stopServiceGracefully(startId)
+    }
+
+    private fun stopServiceGracefully(startId: Int? = null) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+        } catch (_: Throwable) {}
+        try {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        } catch (_: Throwable) {}
+        wakeLock = null
+        try {
+            if (startId != null) stopSelf(startId) else stopSelf()
+        } catch (_: Throwable) {}
     }
 
     private fun observeDownloads() {
@@ -130,8 +165,7 @@ class DownloadForegroundService : Service() {
                         showCompletionNotification(it.title)
                     }
                     // Stop foreground service cleanly
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
+                    stopServiceGracefully()
                 }
             }
         }

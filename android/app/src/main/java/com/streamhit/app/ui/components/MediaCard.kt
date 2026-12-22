@@ -1,7 +1,7 @@
 package com.streamhit.app.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,20 +43,29 @@ private val REGEX_PAREN_TAGS = Regex(
 )
 
 private val CARD_BOTTOM_SCRIM = Brush.verticalGradient(
-    listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.82f))
+    listOf(Color.Transparent, Color.Transparent, Color(0xCC060913))
 )
-private val BADGE_BANGLA_BRUSH = Brush.horizontalGradient(listOf(Color(0xFF00C853), Color(0xFF00E676)))
+private val CARD_SPECULAR_SHEEN = Brush.verticalGradient(
+    listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Transparent)
+)
+private val GLASS_RIM_BRUSH = Brush.linearGradient(
+    listOf(Color.White.copy(alpha = 0.28f), AccentCyan.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f))
+)
+private val GLASS_RIM_FOCUSED = Brush.linearGradient(
+    listOf(AccentEmerald, AccentCyan)
+)
+private val BADGE_BANGLA_BRUSH = Brush.horizontalGradient(listOf(Color(0xFF00E676), Color(0xFF10F5C4)))
 private val BADGE_HINDI_BRUSH = Brush.horizontalGradient(listOf(Color(0xFFFF9100), Color(0xFFFFD600)))
-private val BADGE_ANIME_BRUSH = Brush.horizontalGradient(listOf(Color(0xFF8E24AA), Color(0xFFD81B60)))
-private val CARD_SHAPE = RoundedCornerShape(12.dp)
-private val BADGE_SHAPE = RoundedCornerShape(5.dp)
+private val BADGE_ANIME_BRUSH = Brush.horizontalGradient(listOf(Color(0xFF9C27B0), Color(0xFFE91E63)))
+private val CARD_SHAPE = RoundedCornerShape(15.dp)
+private val BADGE_SHAPE = RoundedCornerShape(7.dp)
 
-private enum class CardBadgeType { BANGLA, HINDI, ANIME, CAM, HD }
+private enum class CardBadgeType { COMING_SOON, BANGLA, HINDI, ANIME, CAM, HD }
 
 @Composable
 fun MediaCard(
     item: SubjectSummary,
-    modifier: Modifier = Modifier.width(118.dp),
+    modifier: Modifier = Modifier.width(120.dp),
     rankNumber: Int? = null,
     onClick: () -> Unit
 ) {
@@ -66,20 +75,21 @@ fun MediaCard(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val scale by animateFloatAsState(
         targetValue = when {
-            isPressed -> 0.95f
+            isPressed -> 0.94f
             isFocused -> 1.06f
             else -> 1.0f
         },
-        animationSpec = tween(durationMillis = 110),
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
         label = "mediaCardScale"
     )
 
     val safeTitle = (item.title as String?).orEmpty()
     val safeGenres = (item.genres as String?).orEmpty()
-    val cardMeta = remember(item.subjectId, safeTitle, safeGenres, item.isCam) {
+    val cardMeta = remember(item.subjectId, safeTitle, safeGenres, item.isCam, item.hasResource) {
         val titleLower = safeTitle.lowercase()
         val genresLower = safeGenres.lowercase()
         val badge = when {
+            item.hasResource == false -> CardBadgeType.COMING_SOON
             titleLower.contains("bengali") || titleLower.contains("bangla") -> CardBadgeType.BANGLA
             titleLower.contains("hindi") -> CardBadgeType.HINDI
             genresLower.contains("anime") || genresLower.contains("animation") || titleLower.contains("anime") -> CardBadgeType.ANIME
@@ -98,6 +108,7 @@ fun MediaCard(
         ImageRequest.Builder(context)
             .data(item.coverUrl)
             .size(260, 380)
+            .crossfade(260)
             .allowRgb565(true)
             .build()
     }
@@ -116,7 +127,7 @@ fun MediaCard(
             )
             .focusable(interactionSource = interactionSource)
     ) {
-        // Poster Box with Aspect Ratio
+        // Frosted Glass Framed Poster Box
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,8 +135,8 @@ fun MediaCard(
                 .clip(CARD_SHAPE)
                 .background(BgCard)
                 .border(
-                    width = if (isFocused) 2.8.dp else 0.8.dp,
-                    color = if (isFocused) Color(0xFF00F0FF) else Color.White.copy(alpha = 0.09f),
+                    width = if (isFocused) 2.5.dp else 1.dp,
+                    brush = if (isFocused) GLASS_RIM_FOCUSED else GLASS_RIM_BRUSH,
                     shape = CARD_SHAPE
                 )
         ) {
@@ -136,26 +147,49 @@ fun MediaCard(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Subtle dark bottom gradient for text & rating contrast
+            // Subtle crystal top specular reflection + bottom contrast scrim
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .background(CARD_SPECULAR_SHEEN)
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(CARD_BOTTOM_SCRIM)
             )
 
-            // Top Badges (Language / Dub / Quality)
+            // Top-Left Quality / Language Pill Badge
             when (cardMeta.first) {
-                CardBadgeType.BANGLA -> {
+                CardBadgeType.COMING_SOON -> {
                     Box(
                         modifier = Modifier
-                            .padding(5.dp)
+                            .padding(6.dp)
                             .align(Alignment.TopStart)
-                            .background(BADGE_BANGLA_BRUSH, BADGE_SHAPE)
+                            .background(Color(0xE6F59E0B), BADGE_SHAPE)
+                            .border(0.6.dp, Color(0xFFFFD54F), BADGE_SHAPE)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
+                            text = "SOON",
+                            color = Color(0xFF1A1000),
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
+                CardBadgeType.BANGLA -> {
+                    Box(
+                        modifier = Modifier
+                            .padding(6.dp)
+                            .align(Alignment.TopStart)
+                            .background(BADGE_BANGLA_BRUSH, BADGE_SHAPE)
+                            .padding(horizontal = 6.dp, vertical = 2.5.dp)
+                    ) {
+                        Text(
                             text = "🇧🇩 Bangla",
-                            color = Color.Black,
+                            color = Color(0xFF031018),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Black
                         )
@@ -164,14 +198,14 @@ fun MediaCard(
                 CardBadgeType.HINDI -> {
                     Box(
                         modifier = Modifier
-                            .padding(5.dp)
+                            .padding(6.dp)
                             .align(Alignment.TopStart)
                             .background(BADGE_HINDI_BRUSH, BADGE_SHAPE)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 6.dp, vertical = 2.5.dp)
                     ) {
                         Text(
                             text = "🇮🇳 Hindi",
-                            color = Color.Black,
+                            color = Color(0xFF140C00),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Black
                         )
@@ -180,10 +214,10 @@ fun MediaCard(
                 CardBadgeType.ANIME -> {
                     Box(
                         modifier = Modifier
-                            .padding(5.dp)
+                            .padding(6.dp)
                             .align(Alignment.TopStart)
                             .background(BADGE_ANIME_BRUSH, BADGE_SHAPE)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 6.dp, vertical = 2.5.dp)
                     ) {
                         Text(
                             text = "⚡ Anime",
@@ -196,10 +230,11 @@ fun MediaCard(
                 CardBadgeType.CAM -> {
                     Box(
                         modifier = Modifier
-                            .padding(5.dp)
+                            .padding(6.dp)
                             .align(Alignment.TopStart)
-                            .background(Color(0xFFE53935), BADGE_SHAPE)
-                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                            .background(Color(0xDCE53935), BADGE_SHAPE)
+                            .border(0.6.dp, Color.White.copy(alpha = 0.25f), BADGE_SHAPE)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "CAM",
@@ -212,30 +247,30 @@ fun MediaCard(
                 CardBadgeType.HD -> {
                     Box(
                         modifier = Modifier
-                            .padding(5.dp)
+                            .padding(6.dp)
                             .align(Alignment.TopStart)
-                            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
-                            .border(0.5.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .background(Color(0x99070C19), BADGE_SHAPE)
+                            .border(0.7.dp, Color.White.copy(alpha = 0.24f), BADGE_SHAPE)
+                            .padding(horizontal = 5.5.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "HD",
-                            color = AccentCyan,
+                            color = AccentEmerald,
                             fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
             }
 
-            // Rating Badge bottom right
+            // Frosted Glass Rating Capsule (Bottom Right)
             Box(
                 modifier = Modifier
-                    .padding(5.dp)
+                    .padding(6.dp)
                     .align(Alignment.BottomEnd)
-                    .background(Color.Black.copy(alpha = 0.78f), RoundedCornerShape(6.dp))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                    .background(Color(0xA6070C19), RoundedCornerShape(8.dp))
+                    .border(0.7.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 5.5.dp, vertical = 2.5.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -244,43 +279,55 @@ fun MediaCard(
                         tint = AccentGold,
                         modifier = Modifier.size(10.dp)
                     )
-                    Spacer(modifier = Modifier.width(3.dp))
+                    Spacer(modifier = Modifier.width(2.5.dp))
                     Text(
                         text = item.imdbRatingValue ?: "7.5",
                         color = Color.White,
                         fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
 
-            // Rank Number overlay (1, 2, 3...)
+            // Luminous Top 10 Rank Badge (Bottom Left)
             if (rankNumber != null) {
-                Text(
-                    text = "$rankNumber",
-                    color = Color.White.copy(alpha = 0.95f),
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Black,
+                Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .offset(x = 5.dp, y = 3.dp)
-                )
+                        .padding(6.dp)
+                        .background(
+                            Brush.linearGradient(listOf(AccentEmerald.copy(alpha = 0.90f), AccentCyan.copy(alpha = 0.85f))),
+                            RoundedCornerShape(8.dp)
+                        )
+                        .border(0.8.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "#$rankNumber",
+                        color = Color(0xFF031018),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = cardMeta.second,
-            color = if (isFocused) Color(0xFF00F0FF) else TextPrimary,
+            color = if (isFocused) AccentEmerald else TextPrimary,
             fontSize = 12.sp,
             fontWeight = if (isFocused) FontWeight.Black else FontWeight.SemiBold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp, vertical = 1.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -291,9 +338,9 @@ fun MediaCard(
             )
             Text(
                 text = if (item.subjectType == 2) "Series" else "Movie",
-                color = AccentCyan.copy(alpha = 0.85f),
+                color = AccentCyan.copy(alpha = 0.88f),
                 fontSize = 10.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

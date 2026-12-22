@@ -12,6 +12,8 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.streamhit.app.service.InstallPingJobService
+import com.streamhit.app.util.CrashReporter
 import com.streamhit.app.util.DeviceUtils
 import java.io.File
 
@@ -25,7 +27,9 @@ class StreamfitApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)
         createNotificationChannel()
+        InstallPingJobService.schedule(this)
     }
 
     override fun newImageLoader(): ImageLoader {

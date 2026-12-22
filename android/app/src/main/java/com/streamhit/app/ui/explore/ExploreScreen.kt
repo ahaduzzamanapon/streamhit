@@ -106,21 +106,19 @@ fun ExploreScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(BgDark)
+        modifier = modifier.fillMaxSize()
     ) {
-        // Compact Cinema Explore Header (Logo + Brand + Integrated Search + Share)
-        Surface(
-            color = Color(0xFF070B14).copy(alpha = 0.98f),
-            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.05f)),
-            modifier = Modifier.fillMaxWidth()
+        // Frosted Glass Explore Header (Logo + Brand + Integrated Search + Share)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassHeaderBar(accentColor = AccentCyan)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {

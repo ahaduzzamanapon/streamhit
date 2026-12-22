@@ -87,7 +87,8 @@ fun PortraitVideoPlayerBox(
     currentServerIndex: Int = 0,
     serverCount: Int = 0,
     audioSyncOffsetMs: Long = 0L,
-    onOpenAudioSync: () -> Unit = {}
+    onOpenAudioSync: () -> Unit = {},
+    isHumanVerificationRequired: Boolean = false
 ) {
     var initialTouchX by remember { mutableFloatStateOf(0f) }
     var initialTouchY by remember { mutableFloatStateOf(0f) }
@@ -185,13 +186,12 @@ fun PortraitVideoPlayerBox(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Scrub Seeking Overlay (Portrait)
+        // Scrub Seeking Frosted Glass Overlay (Portrait)
         if (showSeekOverlay) {
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
-                    .border(1.dp, AccentEmerald, RoundedCornerShape(16.dp))
+                    .glassDialogSurface(shape = RoundedCornerShape(18.dp), accentStart = AccentEmerald, accentEnd = AccentCyan)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -212,14 +212,13 @@ fun PortraitVideoPlayerBox(
             }
         }
 
-        // 2X Speed Hold Indicator Badge (Portrait)
+        // 2X Speed Hold Frosted Glass Badge (Portrait)
         if (isFastForwarding2x) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 16.dp)
-                    .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
-                    .border(1.dp, AccentEmerald, RoundedCornerShape(20.dp))
+                    .glassDialogSurface(shape = RoundedCornerShape(50), accentStart = AccentEmerald, accentEnd = AccentCyan)
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -557,6 +556,89 @@ fun PortraitVideoPlayerBox(
                 }
             }
         }
+
+        // Human Verification Pause Overlay (High-contrast Bold RED alert when Sponsored ad below shows a human check)
+        if (isHumanVerificationRequired) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xF20A0406))
+                    .border(2.dp, Color(0xFFFF1E3C))
+                    .clickable(enabled = true, onClick = {}),
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .size(32.dp)
+                        .background(Color.White.copy(alpha = 0.14f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(Color(0xFFFF1E3C).copy(alpha = 0.22f), CircleShape)
+                            .border(2.dp, Color(0xFFFF1E3C), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VerifiedUser,
+                            contentDescription = "Human Verification",
+                            tint = Color(0xFFFF334F),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Text(
+                        text = "HUMAN VERIFICATION REQUIRED",
+                        color = Color(0xFFFF2B4A),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = "Video is paused! Complete the human verification in the ad below to continue watching.",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 17.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color(0xFFFF1E3C),
+                        border = BorderStroke(1.5.dp, Color(0xFFFF99A8)),
+                        shadowElevation = 6.dp
+                    ) {
+                        Text(
+                            text = "↓  COMPLETE VERIFICATION BELOW  ↓",
+                            color = Color.White,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.6.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -590,9 +672,21 @@ fun PortraitMediaDetails(
     audioSyncOffsetMs: Long = 0L,
     onOpenAudioSync: () -> Unit = {},
     onOpenTranslator: () -> Unit = {},
+    isHumanVerificationRequired: Boolean = false,
+    onHumanVerificationChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
+
+    // Automatically bring the Sponsored WebView into view whenever human verification appears
+    LaunchedEffect(isHumanVerificationRequired) {
+        if (isHumanVerificationRequired) {
+            delay(150L)
+            try {
+                scrollState.animateScrollTo(scrollState.maxValue)
+            } catch (_: Throwable) {}
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -725,14 +819,11 @@ fun PortraitMediaDetails(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 otherEvents.forEach { ev ->
-                    Surface(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSwitchLiveEvent(ev) },
-                        color = Color(0xFF1E293B),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                            .glassPanel(shape = RoundedCornerShape(16.dp), accentColor = AccentCyan, elevated = true)
+                            .clickable { onSwitchLiveEvent(ev) }
                     ) {
                         Row(
                             modifier = Modifier
@@ -972,11 +1063,11 @@ fun PortraitMediaDetails(
                 if (!isOffline) {
                     Button(
                         onClick = onOpenDownloadSheet,
-                        colors = ButtonDefaults.buttonColors(containerColor = BgCard),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0x88141E38)),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                        modifier = Modifier.weight(1f).height(36.dp)
+                        modifier = Modifier.weight(1f).height(38.dp)
                     ) {
                         Icon(Icons.Default.Download, contentDescription = "Download", tint = AccentEmerald, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(3.dp))
@@ -987,15 +1078,15 @@ fun PortraitMediaDetails(
                 Button(
                     onClick = onOpenTranslator,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (com.streamhit.app.util.SubtitleTtsManager.isEnabled) AccentEmerald.copy(alpha = 0.25f) else BgCard
+                        containerColor = if (com.streamhit.app.util.SubtitleTtsManager.isEnabled) AccentEmerald.copy(alpha = 0.25f) else Color(0x88141E38)
                     ),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(
                         1.dp,
-                        if (com.streamhit.app.util.SubtitleTtsManager.isEnabled) AccentEmerald else Color.White.copy(alpha = 0.1f)
+                        if (com.streamhit.app.util.SubtitleTtsManager.isEnabled) AccentEmerald else Color.White.copy(alpha = 0.18f)
                     ),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                    modifier = Modifier.weight(1.05f).height(36.dp)
+                    modifier = Modifier.weight(1.05f).height(38.dp)
                 ) {
                     Icon(
                         Icons.Default.RecordVoiceOver,
@@ -1014,14 +1105,14 @@ fun PortraitMediaDetails(
 
                 Button(
                     onClick = onOpenAudioSync,
-                    colors = ButtonDefaults.buttonColors(containerColor = BgCard),
-                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x88141E38)),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(
                         1.dp,
-                        if (audioSyncOffsetMs != 0L) AccentEmerald else Color.White.copy(alpha = 0.1f)
+                        if (audioSyncOffsetMs != 0L) AccentEmerald else Color.White.copy(alpha = 0.18f)
                     ),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                    modifier = Modifier.weight(1f).height(36.dp)
+                    modifier = Modifier.weight(1f).height(38.dp)
                 ) {
                     Icon(
                         Icons.Default.GraphicEq,
@@ -1047,11 +1138,11 @@ fun PortraitMediaDetails(
                         }
                         context.startActivity(Intent.createChooser(shareIntent, "Share with"))
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = BgCard),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x88141E38)),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                    modifier = Modifier.weight(0.9f).height(36.dp)
+                    modifier = Modifier.weight(0.9f).height(38.dp)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(3.dp))
@@ -1443,6 +1534,7 @@ fun PortraitMediaDetails(
                 SandboxedAdWebView(
                     urls = SponsorAdManager.playerWebViewUrls,
                     refreshSeconds = SponsorAdManager.playerWebViewRefreshSeconds,
+                    onHumanVerificationChanged = onHumanVerificationChanged,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(370.dp)

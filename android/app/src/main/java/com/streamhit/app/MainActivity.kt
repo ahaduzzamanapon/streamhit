@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +81,15 @@ class MainActivity : ComponentActivity() {
     private val pendingDeepLink = mutableStateOf<Pair<String, String>?>(null)
     private val pendingShareDialog = mutableStateOf(false)
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        return try {
+            super.dispatchKeyEvent(event)
+        } catch (e: IllegalStateException) {
+            // Prevent Jetpack Compose TwoDimensionalFocusSearch detached LayoutCoordinate crash on Android TV D-Pad
+            true
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -105,6 +115,7 @@ class MainActivity : ComponentActivity() {
                             AppFirebaseMessagingService.registerTokenWithServer(this, token)
                         }
                     }
+                    AppFirebaseMessagingService.sendInstallPingAsync(this, "app_launch")
                 }
         } catch (_: Exception) {}
 
@@ -339,21 +350,32 @@ fun MainAppScreen(
         }
     }
 
-    // Request Notification Permission for Android 13+ (TIRAMISU)
+    // Request Notification Permission for Android 13+ (TIRAMISU) — staggered before in-app dialogs
+    var notificationPermResolved by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission()
-        ) { /* Granted or dismissed */ }
+        ) {
+            notificationPermResolved = true
+        }
 
         LaunchedEffect(Unit) {
-            val permissionCheck = ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.POST_NOTIFICATIONS
-            )
-            if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
+            if (!notificationPermResolved) {
+                kotlinx.coroutines.delay(350L)
                 try {
                     permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                } catch (_: Throwable) {}
+                } catch (_: Throwable) {
+                    notificationPermResolved = true
+                }
             }
         }
     }
@@ -522,129 +544,10 @@ fun MainAppScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (!isTvDevice && activeDetailPath == null && !(showUpdateDialog && updateInfo?.mustUpdate == true)) {
-                // Floating Cyber-Glass Bottom Navigation Island
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Surface(
-                        color = Color(0xFF090E1A).copy(alpha = 0.96f),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(
-                                    Color.White.copy(alpha = 0.06f),
-                                    AccentEmerald.copy(alpha = 0.45f),
-                                    AccentCyan.copy(alpha = 0.45f),
-                                    Color.White.copy(alpha = 0.06f)
-                                )
-                            )
-                        ),
-                        shape = RoundedCornerShape(24.dp),
-                        shadowElevation = 8.dp,
-                        modifier = Modifier.fillMaxWidth().height(52.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 6.dp, vertical = 3.dp),
-                            horizontalArrangement = Arrangement.SpaceAround,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val tabs = listOf(Screen.Home, Screen.LiveEvents, Screen.LiveTv, Screen.Downloads, Screen.Account)
-                            tabs.forEach { tab ->
-                                val isSelected = currentTab == tab
-                                val iconScale by animateFloatAsState(
-                                    targetValue = if (isSelected) 1.18f else 1.0f,
-                                    animationSpec = androidx.compose.animation.core.spring(
-                                        dampingRatio = 0.55f,
-                                        stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
-                                    ),
-                                    label = "tabIconScale"
-                                )
-                                val tintColor by animateColorAsState(
-                                    targetValue = if (isSelected) Color(0xFF00E5FF) else TextMuted,
-                                    animationSpec = tween(200),
-                                    label = "tabColor"
-                                )
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(
-                                            if (isSelected) {
-                                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                    listOf(
-                                                        AccentEmerald.copy(alpha = 0.22f),
-                                                        AccentCyan.copy(alpha = 0.08f)
-                                                    )
-                                                )
-                                            } else {
-                                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                    listOf(Color.Transparent, Color.Transparent)
-                                                )
-                                            }
-                                        )
-                                        .clickable { switchTab(tab) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = tab.title,
-                                            tint = tintColor,
-                                            modifier = Modifier
-                                                .size(20.dp)
-                                                .graphicsLayer {
-                                                    scaleX = iconScale
-                                                    scaleY = iconScale
-                                                }
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = tab.title,
-                                            color = tintColor,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = if (isSelected) FontWeight.Black else FontWeight.Medium,
-                                            maxLines = 1
-                                        )
-                                        if (isSelected) {
-                                            Spacer(modifier = Modifier.height(1.5.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(16.dp)
-                                                    .height(2.dp)
-                                                    .background(
-                                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                                            listOf(AccentEmerald, AccentCyan)
-                                                        ),
-                                                        RoundedCornerShape(1.dp)
-                                                    )
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         containerColor = BgDark
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = paddingValues.calculateBottomPadding())
+    ) { _ ->
+        GlassBackdrop(
+            modifier = Modifier.fillMaxSize()
         ) {
             val detailPathNow = activeDetailPath
             if (detailPathNow != null) {
@@ -668,7 +571,7 @@ fun MainAppScreen(
             } else {
                 Crossfade(
                     targetState = currentTab,
-                    animationSpec = tween(220),
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
                     label = "tabCrossfade"
                 ) { tab ->
                     when (tab) {
@@ -795,6 +698,162 @@ fun MainAppScreen(
                                 showAppShareModal = true
                             }
                         )
+                    }
+                }
+            }
+
+            // ─── FLOATING LIQUID-GLASS BOTTOM NAVIGATION DOCK (WITH GLIDING GLASS PILL) ───
+            if (!isTvDevice && activeDetailPath == null && !(showUpdateDialog && updateInfo?.mustUpdate == true)) {
+                val tabs = remember { listOf(Screen.Home, Screen.LiveEvents, Screen.LiveTv, Screen.Downloads, Screen.Account) }
+                val selectedIdx = tabs.indexOf(currentTab).coerceAtLeast(0)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    BgDark.copy(alpha = 0.72f),
+                                    BgDark.copy(alpha = 0.94f)
+                                )
+                            )
+                        )
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .zIndex(20f)
+                ) {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(62.dp)
+                            .glassDialogSurface(
+                                shape = RoundedCornerShape(31.dp),
+                                accentStart = AccentEmerald,
+                                accentEnd = AccentCyan
+                            )
+                            .padding(horizontal = 6.dp, vertical = 5.dp)
+                    ) {
+                        val slotWidth = maxWidth / tabs.size
+                        val indicatorOffset by animateDpAsState(
+                            targetValue = slotWidth * selectedIdx,
+                            animationSpec = spring(
+                                dampingRatio = 0.68f,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            label = "dockSlideOffset"
+                        )
+
+                        // Smoothly gliding frosted-glass active pill
+                        Box(
+                            modifier = Modifier
+                                .offset(x = indicatorOffset)
+                                .width(slotWidth)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(
+                                            AccentEmerald.copy(alpha = 0.28f),
+                                            AccentCyan.copy(alpha = 0.12f)
+                                        )
+                                    )
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = 0.36f),
+                                            AccentEmerald.copy(alpha = 0.35f)
+                                        )
+                                    ),
+                                    shape = RoundedCornerShape(24.dp)
+                                )
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.SpaceAround,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            tabs.forEach { tab ->
+                                val isSelected = currentTab == tab
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (isSelected) 1.16f else 1.0f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.52f,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    ),
+                                    label = "tabIconScale"
+                                )
+                                val iconOffsetY by animateDpAsState(
+                                    targetValue = if (isSelected) (-1.5).dp else 0.dp,
+                                    animationSpec = spring(dampingRatio = 0.6f, stiffness = 420f),
+                                    label = "tabIconLift"
+                                )
+                                val tintColor by animateColorAsState(
+                                    targetValue = if (isSelected) AccentEmerald else TextSecondary.copy(alpha = 0.72f),
+                                    animationSpec = tween(220),
+                                    label = "tabColor"
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .clickable(
+                                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                            indication = null
+                                        ) { switchTab(tab) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = tab.icon,
+                                            contentDescription = tab.title,
+                                            tint = tintColor,
+                                            modifier = Modifier
+                                                .offset(y = iconOffsetY)
+                                                .size(20.dp)
+                                                .graphicsLayer {
+                                                    scaleX = iconScale
+                                                    scaleY = iconScale
+                                                }
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = tab.title,
+                                            color = tintColor,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                        AnimatedVisibility(
+                                            visible = isSelected,
+                                            enter = fadeIn(tween(180)) + scaleIn(tween(220)),
+                                            exit = fadeOut(tween(150))
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .width(18.dp)
+                                                    .height(2.5.dp)
+                                                    .background(
+                                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                                            listOf(AccentEmerald, AccentCyan)
+                                                        ),
+                                                        CircleShape
+                                                    )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1103,15 +1162,27 @@ fun MainAppScreen(
                 AppShareDialog(onDismiss = { showAppShareModal = false })
             }
 
-            // First Launch Referral Program Prompt
-            if (showReferralPrompt && !ReferralManager.hasClaimed && !ReferralManager.hasPromptedFirstLaunch) {
+            val isReferralDialogActive =
+                notificationPermResolved && !showUpdateDialog &&
+                    showReferralPrompt && !ReferralManager.hasClaimed && !ReferralManager.hasPromptedFirstLaunch
+
+            val isNoticeDialogActive =
+                notificationPermResolved && !showUpdateDialog &&
+                    !isReferralDialogActive && showNoticePopup
+
+            val isLaunchSponsorDialogActive =
+                notificationPermResolved && !showUpdateDialog &&
+                    !isReferralDialogActive && !isNoticeDialogActive && showAppLaunchSponsorDialog
+
+            // First Launch Referral Program Prompt (shown after notification permission)
+            if (isReferralDialogActive) {
                 ReferralFirstLaunchDialog(
                     onDismiss = { showReferralPrompt = false }
                 )
             }
 
-            // In-App Notice Pop-up (Admin controlled)
-            if (showNoticePopup) {
+            // In-App Notice Pop-up (shown only after referral dialog closes)
+            if (isNoticeDialogActive) {
                 AppNoticeDialog(
                     onDismiss = {
                         showNoticePopup = false
@@ -1123,8 +1194,8 @@ fun MainAppScreen(
                 )
             }
 
-            // App Launch Sponsor Dialog (if enabled in admin)
-            if (showAppLaunchSponsorDialog) {
+            // App Launch Sponsor Dialog (shown only when no other startup dialog is active)
+            if (isLaunchSponsorDialogActive) {
                 LaunchedEffect(Unit) {
                     SponsorAdManager.recordSponsorEvent(context, "impression", "App Launch")
                 }

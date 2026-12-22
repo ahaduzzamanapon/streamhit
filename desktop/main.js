@@ -173,15 +173,21 @@ function createWindow() {
     mainWindow.webContents.once('did-finish-load', async () => {
       try {
         for (let i = 0; i < 12; i++) {
-          await new Promise((r) => setTimeout(r, 1000));
-          const ready = await mainWindow.webContents.executeJavaScript(`(document.querySelectorAll('#homeFeedContainer .section-block').length > 0 && document.getElementById('sidebarRefCode')?.textContent !== '------')`);
+          await new Promise((r) => setTimeout(r, 800));
+          const ready = await mainWindow.webContents.executeJavaScript(`(document.getElementById('accMyCode')?.textContent !== '------')`);
           if (ready) break;
+        }
+        await mainWindow.webContents.executeJavaScript(`openMoviesBrowser();`);
+        for (let i = 0; i < 10; i++) {
+          await new Promise((r) => setTimeout(r, 800));
+          const loaded = await mainWindow.webContents.executeJavaScript(`(document.querySelectorAll('#moviesHomeFeed .section-wrap').length > 0)`);
+          if (loaded) break;
         }
         const report = await mainWindow.webContents.executeJavaScript(`({
           title: document.title,
-          heroCount: appState.heroItems.length,
-          sections: document.querySelectorAll('#homeFeedContainer .section-block').length,
-          refCode: document.getElementById('sidebarRefCode')?.textContent || '',
+          hubCards: document.querySelectorAll('#hubTilesRow .tv-hub-card').length,
+          sections: document.querySelectorAll('#moviesHomeFeed .section-wrap').length,
+          refCode: document.getElementById('accMyCode')?.textContent || '',
           deviceId: appState.deviceInfo?.deviceId || ''
         })`);
         console.log('SMOKE_TEST_OK', JSON.stringify(report));

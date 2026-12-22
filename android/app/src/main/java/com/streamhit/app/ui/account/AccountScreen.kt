@@ -82,11 +82,10 @@ fun AccountScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(BgDark)
             .verticalScroll(scrollState)
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .padding(bottom = 76.dp), // Extra space for floating bottom bar
+            .padding(bottom = 96.dp), // Extra space for floating glass dock
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // ─── Header ───
@@ -103,12 +102,16 @@ fun AccountScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // ─── User Profile Capsule ───
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = BgSurface,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-            modifier = Modifier.fillMaxWidth()
+        // ─── User Profile Glass Capsule ───
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassPanel(
+                    shape = RoundedCornerShape(22.dp),
+                    accentColor = AccentCyan,
+                    elevated = true,
+                    accentGlowAlpha = 0.28f
+                )
         ) {
             Row(
                 modifier = Modifier
@@ -166,19 +169,19 @@ fun AccountScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // ─── VIP Premium Status Banner ───
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = BgSurfaceElevated,
-            border = BorderStroke(
-                1.2.dp,
-                if (ReferralManager.isUserPremium()) {
-                    Brush.linearGradient(listOf(Color(0xFFFFD700), Color(0xFF00F5D4)))
-                } else {
-                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.05f)))
-                }
-            ),
-            modifier = Modifier.fillMaxWidth()
+        // ─── VIP Premium Status Glass Banner (With Crystal Shimmer) ───
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassFadeSlideIn(delayMillis = 80, durationMillis = 420)
+                .glassPanel(
+                    shape = RoundedCornerShape(22.dp),
+                    accentColor = if (ReferralManager.isUserPremium()) AccentGold else AccentEmerald,
+                    elevated = true,
+                    borderWidth = 1.2.dp,
+                    accentGlowAlpha = if (ReferralManager.isUserPremium()) 0.55f else 0.24f
+                )
+                .glassShimmerSweep(durationMillis = 3800, shimmerAlpha = 0.14f)
         ) {
             Row(
                 modifier = Modifier
@@ -227,12 +230,16 @@ fun AccountScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // ─── Referral Program Card ───
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = BgSurface,
-            border = BorderStroke(1.dp, Color(0xFF00F5D4).copy(alpha = 0.25f)),
-            modifier = Modifier.fillMaxWidth()
+        // ─── Referral Program Glass Card ───
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassPanel(
+                    shape = RoundedCornerShape(22.dp),
+                    accentColor = AccentEmerald,
+                    elevated = true,
+                    accentGlowAlpha = 0.35f
+                )
         ) {
             Column(
                 modifier = Modifier
@@ -466,20 +473,16 @@ fun AccountScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // ─── Community Feedback Banner ───
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = BgSurfaceElevated,
-            border = BorderStroke(
-                1.2.dp,
-                Brush.horizontalGradient(
-                    listOf(
-                        Color(0xFF00C6FF).copy(alpha = 0.4f),
-                        Color(0xFF0072FF).copy(alpha = 0.4f)
-                    )
+        // ─── Community Feedback Glass Banner ───
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassPanel(
+                    shape = RoundedCornerShape(22.dp),
+                    accentColor = AccentCyan,
+                    elevated = true,
+                    accentGlowAlpha = 0.34f
                 )
-            ),
-            modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
@@ -588,13 +591,15 @@ fun AccountScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // ─── Share App Card ───
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = BgSurface,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        // ─── Share App Glass Card ───
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .glassPanel(
+                    shape = RoundedCornerShape(18.dp),
+                    accentColor = AccentEmerald,
+                    accentGlowAlpha = 0.26f
+                )
                 .clickable { onShareApp() }
         ) {
             Row(
@@ -645,13 +650,16 @@ fun AccountScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // ─── TV Mode Preview Card (Developer / Testing Switch) ───
+        // ─── TV Mode Preview Glass Card ───
         var isTvPreviewActive by remember { mutableStateOf(DeviceUtils.isForcedTvMode(context)) }
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = BgSurface,
-            border = BorderStroke(1.dp, Color(0xFF00F0FF).copy(alpha = 0.25f)),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassPanel(
+                    shape = RoundedCornerShape(18.dp),
+                    accentColor = AccentCyan,
+                    accentGlowAlpha = 0.30f
+                )
         ) {
             Row(
                 modifier = Modifier
@@ -736,12 +744,14 @@ private fun CommunityLinkCard(
     iconBgColor: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = BgCard,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .glassPanel(
+                shape = RoundedCornerShape(18.dp),
+                accentColor = iconTint,
+                accentGlowAlpha = 0.24f
+            )
             .clickable { onClick() }
     ) {
         Row(

@@ -77,22 +77,22 @@ fun SplashScreen(
         else -> "Ready to Stream!"
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BgDark),
-        contentAlignment = Alignment.Center
+    GlassBackdrop(
+        modifier = Modifier.fillMaxSize(),
+        topGlowColor = AccentEmerald,
+        secondaryGlowColor = AccentCyan
     ) {
-        // Ambient background glow behind logo
+        // Ambient background glow behind glass logo medallion
         Box(
             modifier = Modifier
-                .size(280.dp)
+                .align(Alignment.Center)
+                .size(300.dp)
                 .scale(pulseScale)
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            AccentCyan.copy(alpha = glowAlpha * 0.35f),
-                            AccentBlue.copy(alpha = glowAlpha * 0.15f),
+                            AccentEmerald.copy(alpha = glowAlpha * 0.36f),
+                            AccentCyan.copy(alpha = glowAlpha * 0.18f),
                             Color.Transparent
                         )
                     ),
@@ -103,38 +103,27 @@ fun SplashScreen(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 24.dp)
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 24.dp)
         ) {
-            // App Logo with glowing ring
+            // Frosted Glass Logo Medallion with Luminous Rim
             Box(
                 modifier = Modifier
-                    .size(118.dp)
-                    .scale(pulseScale),
+                    .size(124.dp)
+                    .scale(pulseScale)
+                    .glassDialogSurface(
+                        shape = RoundedCornerShape(32.dp),
+                        accentStart = AccentEmerald,
+                        accentEnd = AccentCyan
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                // Outer glowing neon border ring
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(
-                            width = 2.5.dp,
-                            brush = Brush.sweepGradient(
-                                listOf(
-                                    AccentCyan,
-                                    AccentBlue,
-                                    AccentPink,
-                                    AccentCyan
-                                )
-                            ),
-                            shape = RoundedCornerShape(28.dp)
-                        )
-                )
-
                 Image(
                     painter = painterResource(id = R.drawable.app_logo),
                     contentDescription = "NXLY Stream Logo",
                     modifier = Modifier
-                        .size(106.dp)
+                        .size(104.dp)
                         .clip(RoundedCornerShape(24.dp))
                 )
             }

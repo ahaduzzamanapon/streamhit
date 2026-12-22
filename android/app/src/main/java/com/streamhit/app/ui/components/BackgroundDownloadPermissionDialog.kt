@@ -36,14 +36,15 @@ fun BackgroundDownloadPermissionDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = BgSurface,
-            border = BorderStroke(1.2.dp, AccentEmerald.copy(alpha = 0.5f)),
-            shadowElevation = 16.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(26.dp),
+                    accentStart = AccentEmerald,
+                    accentEnd = AccentCyan
+                )
         ) {
             Column(
                 modifier = Modifier

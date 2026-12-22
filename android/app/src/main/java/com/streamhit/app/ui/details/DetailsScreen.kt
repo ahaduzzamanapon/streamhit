@@ -257,7 +257,7 @@ fun DetailsScreen(
             if (best != null && best.url.isNotBlank()) {
                 playStream(best, season, episode, startPos)
             } else {
-                Toast.makeText(context, "Streaming sources are being updated. Please try again shortly.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Coming Soon: No streaming source available for this title yet.", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -294,22 +294,23 @@ fun DetailsScreen(
 
     val validDetailSeasons = item.seasons?.filter { it.episodes.isNotEmpty() } ?: emptyList()
 
-    Box(modifier = modifier.fillMaxSize().background(BgDark)) {
+    GlassBackdrop(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 60.dp)
+            contentPadding = PaddingValues(bottom = 72.dp)
         ) {
-            // Edge-to-Edge Backdrop Header (Pure Netflix/Apple TV Cinema Style)
+            // Edge-to-Edge Backdrop Header with Overlapping Apple-TV Frosted Glass Title Card
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isTvDevice) 360.dp else 270.dp)
+                        .height(if (isTvDevice) 365.dp else 305.dp)
                 ) {
                     val detailHeroReq = remember(item.coverUrl, isTvDevice) {
                         coil.request.ImageRequest.Builder(context)
                             .data(item.coverUrl)
-                            .size(if (isTvDevice) 960 else 720, if (isTvDevice) 540 else 420)
+                            .size(if (isTvDevice) 960 else 760, if (isTvDevice) 540 else 480)
+                            .crossfade(300)
                             .allowRgb565(true)
                             .build()
                     }
@@ -320,70 +321,134 @@ fun DetailsScreen(
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    // Gradient
+                    // Rich Cinema Backdrop Fade
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        Color.Black.copy(alpha = 0.4f),
+                                        Color(0x55060913),
                                         Color.Transparent,
-                                        BgDark.copy(alpha = 0.8f),
+                                        Color(0x99060913),
                                         BgDark
                                     )
                                 )
                             )
                     )
+
+                    // Floating Frosted Glass Poster + Title Showcase Card
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .glassFadeSlideIn(durationMillis = 420, offsetY = 24f)
+                            .glassPanel(
+                                shape = RoundedCornerShape(20.dp),
+                                accentColor = AccentEmerald,
+                                elevated = true,
+                                accentGlowAlpha = 0.30f
+                            )
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Crisp Mini Framed Poster
+                        Box(
+                            modifier = Modifier
+                                .size(width = 72.dp, height = 104.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(
+                                    1.dp,
+                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), AccentEmerald.copy(alpha = 0.40f))),
+                                    RoundedCornerShape(12.dp)
+                                )
+                        ) {
+                            AsyncImage(
+                                model = detailHeroReq,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(13.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.title,
+                                color = Color.White,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 2,
+                                lineHeight = 23.sp
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // Frosted Glass Meta Badges Row
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Color(0xA6070C19))
+                                        .border(0.9.dp, AccentGold.copy(alpha = 0.50f), RoundedCornerShape(50))
+                                        .padding(horizontal = 8.dp, vertical = 3.5.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Star, contentDescription = null, tint = AccentGold, modifier = Modifier.size(12.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(item.imdbRatingValue ?: "7.5", color = TextPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Color(0x88141E38))
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                                        .padding(horizontal = 8.dp, vertical = 3.5.dp)
+                                ) {
+                                    Text(item.releaseDate?.split("-")?.firstOrNull() ?: "2026", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(AccentEmerald.copy(alpha = 0.20f))
+                                        .border(0.9.dp, AccentEmerald.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                        .padding(horizontal = 8.dp, vertical = 3.5.dp)
+                                ) {
+                                    Text(if (item.subjectType == 2) "TV Series" else "Movie", color = AccentEmerald, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+
+                            if (!item.duration.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Text(
+                                    text = "⏱ ${item.duration} • Full HD Stream",
+                                    color = TextMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
-            // Info Section
+            // Info & Controls Section
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
+                        .glassFadeSlideIn(delayMillis = 90, durationMillis = 420, offsetY = 20f)
                 ) {
-                    // Title
-                    Text(
-                        text = item.title,
-                        color = Color.White,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Black
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Meta Row
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Rating
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = AccentGold, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(item.imdbRatingValue ?: "7.5", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        // Year
-                        Text(item.releaseDate?.split("-")?.firstOrNull() ?: "2026", color = TextSecondary, fontSize = 13.sp)
-
-                        // Duration
-                        Text(item.duration ?: "-- min", color = TextMuted, fontSize = 13.sp)
-
-                        // Type badge
-                        Box(
-                            modifier = Modifier
-                                .background(AccentCyan.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(if (item.subjectType == 2) "TV Series" else "Movie", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     // Big Watch / Resume Button
                     val hist = savedHistory
@@ -392,8 +457,10 @@ fun DetailsScreen(
                     val resumeTargetPos = hist?.positionMs ?: 0L
                     val hasResume = hist != null && (hist.positionMs > 2000L || hist.seasonNum > 1 || hist.episodeNum > 1)
 
+                    val isComingSoon = !isResourcesLoading && resources.isEmpty()
                     val buttonLabel = when {
                         isResolvingStream -> "Connecting Server..."
+                        isComingSoon -> "Coming Soon"
                         hasResume && item.subjectType == 2 -> "Resume S${resumeTargetSeason} E${resumeTargetEpisode} (${savedHistory?.progressPercent}%)"
                         hasResume -> "Resume Movie (${savedHistory?.progressPercent}%)"
                         else -> "Watch Online Now"
@@ -438,15 +505,22 @@ fun DetailsScreen(
                                 scaleY = if (isPlayBtnFocused) 1.03f else 1.0f
                             }
                             .background(
-                                Brush.horizontalGradient(listOf(Color(0xFF00E676), Color(0xFF00E5FF))),
+                                if (isComingSoon) Brush.horizontalGradient(listOf(Color(0xFF4B3710), Color(0xFF3A2B0D)))
+                                else Brush.horizontalGradient(listOf(AccentEmerald, AccentCyan)),
                                 RoundedCornerShape(50.dp)
-                            ),
+                            )
+                            .clip(RoundedCornerShape(50.dp))
+                            .glassShimmerSweep(durationMillis = 3000, shimmerAlpha = 0.28f),
                         enabled = !isResolvingStream
                     ) {
                         if (isResolvingStream) {
                             CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Connecting Server...", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        } else if (isComingSoon) {
+                            Icon(Icons.Default.Info, contentDescription = "Coming Soon", tint = Color(0xFFFFD54F), modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(buttonLabel, color = Color(0xFFFFD54F), fontSize = 15.sp, fontWeight = FontWeight.Black)
                         } else {
                             Icon(Icons.Default.PlayArrow, contentDescription = "Play", modifier = Modifier.size(22.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -456,42 +530,47 @@ fun DetailsScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Action Buttons Row (Add to list, Share, Download - Screenshot 5)
-                    // Cineb/OnStream Modern Action Pill Buttons
+                    // Frosted Glass Action Buttons Row (My List, Share, Download)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Add to list
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.06f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .glassPanel(
+                                    shape = RoundedCornerShape(14.dp),
+                                    accentColor = Color.White,
+                                    accentGlowAlpha = 0.16f
+                                )
                                 .clickable {
                                     Toast.makeText(context, "Added to My List", Toast.LENGTH_SHORT).show()
                                 }
                         ) {
                             Row(
-                                modifier = Modifier.padding(vertical = 9.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 11.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
-                                Text("My List", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("My List", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
 
                         // Share
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.06f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .glassPanel(
+                                    shape = RoundedCornerShape(14.dp),
+                                    accentColor = AccentCyan,
+                                    accentGlowAlpha = 0.22f
+                                )
                                 .clickable {
                                     try {
                                         val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -504,35 +583,42 @@ fun DetailsScreen(
                                 }
                         ) {
                             Row(
-                                modifier = Modifier.padding(vertical = 9.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 11.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Share, contentDescription = "Share", tint = AccentCyan, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
-                                Text("Share", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Share", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
 
-                        // Download (Highlighted)
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = AccentEmerald.copy(alpha = 0.14f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, AccentEmerald.copy(alpha = 0.45f)),
+                        // Download (Highlighted Emerald Glass)
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .glassPanel(
+                                    shape = RoundedCornerShape(14.dp),
+                                    accentColor = AccentEmerald,
+                                    elevated = true,
+                                    accentGlowAlpha = 0.45f
+                                )
                                 .clickable {
                                     showDownloadSheet = true
                                 }
                         ) {
                             Row(
-                                modifier = Modifier.padding(vertical = 9.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 11.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Download, contentDescription = "Download", tint = AccentEmerald, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
-                                Text("Download", color = AccentEmerald, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Download", color = AccentEmerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -544,19 +630,32 @@ fun DetailsScreen(
                         onShareClick = { showAppShareDialog = true }
                     )
 
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Frosted Glass Storyline / Synopsis Card
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassPanel(
+                                shape = RoundedCornerShape(18.dp),
+                                accentColor = AccentCyan,
+                                accentGlowAlpha = 0.16f
+                            )
+                            .padding(14.dp)
+                    ) {
+                        Column {
+                            Text("Synopsis", color = TextPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = item.description ?: "No description available.",
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(18.dp))
-
-                    // Storyline / Synopsis
-                    Text("Synopsis", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = item.description ?: "No description available.",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 20.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
                 }
             }
 
@@ -697,10 +796,11 @@ fun DetailsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(BgCard, RoundedCornerShape(10.dp))
+                                .background(Color(0x33F59E0B), RoundedCornerShape(10.dp))
+                                .border(1.dp, Color(0x66FBBF24), RoundedCornerShape(10.dp))
                                 .padding(14.dp)
                         ) {
-                            Text("Streaming resources currently loading. Tap Watch Online Now to auto-connect.", color = TextMuted, fontSize = 12.sp)
+                            Text("Coming Soon — No playable streaming source is available for this title yet. Check back later.", color = Color(0xFFFDE68A), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -720,10 +820,14 @@ fun DetailsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(BgCard, RoundedCornerShape(10.dp))
-                                        .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(10.dp))
+                                        .glassPanel(
+                                            shape = RoundedCornerShape(14.dp),
+                                            accentColor = AccentEmerald,
+                                            elevated = index == 0,
+                                            accentGlowAlpha = if (index == 0) 0.35f else 0.18f
+                                        )
                                         .clickable { playStream(res, targetSeason, targetEpisode, targetPos) }
-                                        .padding(12.dp),
+                                        .padding(13.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -869,25 +973,28 @@ fun DetailsScreen(
                                 ) {
                                     rowEpisodes.forEach { ep ->
                                         val isSelected = selectedEpisodeNumber == ep.episodeNumber
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (isSelected) Color.Transparent else Color(0xFF101728),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                if (isSelected) AccentEmerald else Color.White.copy(alpha = 0.08f)
-                                            ),
+                                        Box(
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(40.dp)
+                                                .height(42.dp)
                                                 .then(
                                                     if (isSelected) {
-                                                        Modifier.background(
-                                                            Brush.horizontalGradient(
-                                                                listOf(Color(0xFF00E676), Color(0xFF00E5FF))
-                                                            ),
-                                                            RoundedCornerShape(10.dp)
+                                                        Modifier
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(
+                                                                Brush.horizontalGradient(
+                                                                    listOf(AccentEmerald, AccentCyan)
+                                                                ),
+                                                                RoundedCornerShape(12.dp)
+                                                            )
+                                                            .border(1.dp, Color.White.copy(alpha = 0.42f), RoundedCornerShape(12.dp))
+                                                    } else {
+                                                        Modifier.glassPanel(
+                                                            shape = RoundedCornerShape(12.dp),
+                                                            accentColor = AccentCyan,
+                                                            accentGlowAlpha = 0.16f
                                                         )
-                                                    } else Modifier
+                                                    }
                                                 )
                                                 .clickable {
                                                     selectedEpisodeNumber = ep.episodeNumber
@@ -1105,59 +1212,54 @@ fun DetailsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.55f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
-                modifier = Modifier
-                    .size(36.dp)
-                    .clickable(onClick = onBackClick)
+            GlassIconCircle(
+                onClick = onBackClick,
+                size = 38.dp
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
             }
 
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color.Black.copy(alpha = 0.50f),
-                border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.15f))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0x99070C19))
+                    .border(
+                        1.dp,
+                        Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.28f), AccentEmerald.copy(alpha = 0.35f))),
+                        RoundedCornerShape(50)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("NXLY", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                    Text("STREAM", color = AccentEmerald, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    Text("NXLY", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
+                    Text("STREAM", color = AccentEmerald, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
                 }
             }
 
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.55f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, AccentEmerald.copy(alpha = 0.40f)),
-                modifier = Modifier
-                    .size(36.dp)
-                    .clickable { showAppShareDialog = true }
+            GlassIconCircle(
+                onClick = { showAppShareDialog = true },
+                size = 38.dp,
+                accentColor = AccentEmerald,
+                accentTintAlpha = 0.16f
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Share",
-                        tint = AccentEmerald,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = "Share",
+                    tint = AccentEmerald,
+                    modifier = Modifier.size(17.dp)
+                )
             }
         }
 

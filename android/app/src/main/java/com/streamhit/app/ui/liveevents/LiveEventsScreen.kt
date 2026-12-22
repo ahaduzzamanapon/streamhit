@@ -93,8 +93,8 @@ fun LiveEventsScreen(
         val event = selectedEventForServers!!
         ModalBottomSheet(
             onDismissRequest = { selectedEventForServers = null },
-            containerColor = Color(0xFF0F172A),
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+            containerColor = Color(0xF50B1224),
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -128,20 +128,23 @@ fun LiveEventsScreen(
                     Text("No active servers found.", color = Color.Gray, fontSize = 13.sp)
                 } else {
                     servers.forEachIndexed { idx, s ->
-                        Surface(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 5.dp)
+                                .glassPanel(
+                                    shape = RoundedCornerShape(15.dp),
+                                    accentColor = AccentEmerald,
+                                    elevated = true,
+                                    accentGlowAlpha = 0.28f
+                                )
                                 .clickable {
                                     val sel = selectedEventForServers
                                     selectedEventForServers = null
                                     if (sel != null) {
                                         onPlayEvent(sel.matchTitle, s.url, servers, events)
                                     }
-                                },
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF1E293B),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                                }
                         ) {
                             Row(
                                 modifier = Modifier
@@ -198,94 +201,91 @@ fun LiveEventsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgDark)
             .nestedScroll(pullRefreshState.nestedScrollConnection)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Header Bar
-            Row(
+            // Frosted Glass Top Header Bar
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .glassHeaderBar(accentColor = AccentPink)
             ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "LIVE EVENTS",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White,
-                            letterSpacing = 1.sp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFFEF4444).copy(alpha = 0.2f))
-                                .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "LIVE",
-                                color = Color(0xFFEF4444),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Text(
-                        text = "Live Cricket, Football & World Sports Streams",
-                        fontSize = 11.5.sp,
-                        color = Color(0xFF94A3B8)
-                    )
-                }
-
-                IconButton(
-                    onClick = { fetchEvents() },
+                Row(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1E293B))
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = "Refresh",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "LIVE EVENTS",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White,
+                                letterSpacing = 1.sp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(AccentPink.copy(alpha = 0.22f))
+                                    .border(1.dp, AccentPink.copy(alpha = 0.60f), RoundedCornerShape(50))
+                                    .padding(horizontal = 8.dp, vertical = 2.5.dp)
+                            ) {
+                                Text(
+                                    text = "● LIVE",
+                                    color = Color(0xFFFF5C7C),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Live Cricket, Football & World Sports Streams",
+                            fontSize = 11.5.sp,
+                            color = TextSecondary
+                        )
+                    }
+
+                    GlassIconCircle(
+                        onClick = { fetchEvents() },
+                        size = 38.dp,
+                        accentColor = AccentCyan
+                    ) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
 
-            // Filter Chips
+            // Frosted Glass Filter Chips
             val filterOptions = listOf("All", "Live Now", "Cricket", "Football", "Upcoming")
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(filterOptions) { opt ->
                     val isSelected = selectedFilter == opt
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { selectedFilter = opt },
-                        color = if (isSelected) Color(0xFF00E5FF).copy(alpha = 0.15f) else Color(0xFF1E293B),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.08f)
-                        ),
-                        shape = RoundedCornerShape(16.dp)
+                    GlassPillSurface(
+                        selected = isSelected,
+                        accentColor = AccentEmerald,
+                        modifier = Modifier.clickable { selectedFilter = opt }
                     ) {
                         Text(
                             text = opt,
-                            color = if (isSelected) Color(0xFF00E5FF) else Color(0xFF94A3B8),
-                            fontSize = 12.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            color = if (isSelected) AccentEmerald else TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
                     }
                 }
@@ -335,7 +335,7 @@ fun LiveEventsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 104.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     itemsIndexed(filteredEvents, key = { idx, item -> "ev_${idx}_${item.id}" }) { _, item ->
@@ -386,17 +386,16 @@ fun LiveEventCard(
         label = "alpha"
     )
 
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() },
-        color = Color(0xFF0F172A),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isLive) Color(0xFFEF4444).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f)
-        ),
-        shape = RoundedCornerShape(16.dp)
+            .glassPanel(
+                shape = RoundedCornerShape(20.dp),
+                accentColor = if (isLive) AccentPink else AccentCyan,
+                elevated = true,
+                accentGlowAlpha = if (isLive) 0.42f else 0.22f
+            )
+            .clickable { onClick() }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header: League & Status Badge
@@ -420,16 +419,11 @@ fun LiveEventCard(
 
                 if (isLive) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFEF4444).copy(alpha = alphaAnim))
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        GlassLivePulseDot(color = AccentPink, coreSize = 6.dp)
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "LIVE NOW",
-                            color = Color(0xFFEF4444),
+                            color = Color(0xFFFF4D6D),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Black
                         )

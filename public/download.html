@@ -116,6 +116,11 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
         body {
             background-color: var(--bg-deep);
             background-image: 
@@ -212,9 +217,10 @@
 
         /* Hero Wrapper */
         .hero-wrap {
-            max-width: 900px;
-            margin: 24px auto 30px auto;
-            padding: 0 18px;
+            width: 100%;
+            max-width: 680px;
+            margin: 14px auto 24px auto;
+            padding: 0 12px;
             text-align: center;
             position: relative;
             z-index: 10;
@@ -866,6 +872,241 @@
             color: #64748b;
             font-size: 13px;
         }
+
+        /* ─── PLAY STORE STYLE INSTANT APP INSTALL CARD ─── */
+        .ps-card {
+            background: linear-gradient(180deg, #121829 0%, #0d1220 100%);
+            border: 1px solid rgba(0, 245, 212, 0.22);
+            border-radius: 22px;
+            padding: 20px 18px 18px;
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 255, 135, 0.08);
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+        .ps-top-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .ps-app-icon {
+            width: 68px;
+            height: 68px;
+            border-radius: 16px;
+            object-fit: contain;
+            padding: 4px;
+            flex-shrink: 0;
+            box-shadow: 0 8px 22px rgba(0, 180, 255, 0.30);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            background: #ffffff;
+        }
+        .ps-app-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .ps-app-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .ps-app-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.15;
+            letter-spacing: -0.3px;
+        }
+        .ps-verified {
+            color: #00e5ff;
+            font-size: 15px;
+        }
+        .ps-app-dev {
+            font-size: 12.5px;
+            color: #00ff87;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .ps-vip-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 6px;
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.18), rgba(255, 165, 0, 0.10));
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            color: #ffe44d;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .ps-stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 10px 4px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        .ps-stat-item {
+            position: relative;
+        }
+        .ps-stat-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: -3px;
+            top: 18%;
+            height: 64%;
+            width: 1px;
+            background: rgba(255, 255, 255, 0.10);
+        }
+        .ps-stat-val {
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+        .ps-stat-lbl {
+            font-size: 10.5px;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .ps-install-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 15px 18px;
+            border-radius: 14px;
+            text-decoration: none;
+            background: linear-gradient(135deg, #00ff87 0%, #00d26a 50%, #00b894 100%);
+            color: #04120c;
+            font-family: 'Outfit', 'Hind Siliguri', sans-serif;
+            font-weight: 900;
+            font-size: 17.5px;
+            box-shadow: 0 8px 26px rgba(0, 255, 135, 0.42);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .ps-install-btn:active {
+            transform: scale(0.98);
+        }
+        .ps-install-sub {
+            text-align: center;
+            font-size: 11.5px;
+            color: #cbd5e1;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ps-preview-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            margin-top: 14px;
+        }
+        .ps-preview-tile {
+            min-width: 0;
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: linear-gradient(160deg, rgba(16, 26, 48, 0.92), rgba(9, 14, 26, 0.96));
+        }
+        .ps-preview-icon {
+            font-size: 22px;
+            margin-bottom: 5px;
+            display: block;
+        }
+        .ps-preview-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.25;
+        }
+        .ps-preview-sub {
+            font-size: 10.5px;
+            color: #94a3b8;
+            margin-top: 3px;
+            line-height: 1.3;
+        }
+        .ps-other-platforms {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .ps-other-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .ps-other-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ps-mini-btn {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 10px;
+            border-radius: 12px;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .ps-mini-btn:hover {
+            background: rgba(0, 245, 212, 0.10);
+            border-color: rgba(0, 245, 212, 0.40);
+        }
+        .ps-mini-btn i {
+            font-size: 18px;
+            color: #00e5ff;
+            flex-shrink: 0;
+        }
+        .ps-mini-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+        .ps-mini-sub {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+        @media (max-width: 480px) {
+            .site-header { padding: 10px 12px; }
+            .brand-title { font-size: 18px; }
+            .nav-actions { gap: 6px; }
+            .nav-btn { padding: 6px 10px; font-size: 12px; }
+            .ps-card { padding: 16px 14px 16px; border-radius: 18px; }
+            .ps-app-icon { width: 62px; height: 62px; }
+            .ps-app-title { font-size: 19px; }
+            .ps-app-dev { font-size: 11.5px; }
+            .ps-install-btn { font-size: 15.5px; padding: 13px 12px; gap: 8px; }
+            .ps-stat-val { font-size: 12.5px; }
+            .ps-stat-lbl { font-size: 10px; }
+            .ps-preview-title { font-size: 10.5px; }
+            .ps-preview-sub { font-size: 9.5px; }
+            .ps-mini-title { font-size: 11px; }
+        }
     </style>
 </head>
 <body>
@@ -874,8 +1115,8 @@
     <header class="site-header">
         <div class="nav-container">
             <a href="/" class="brand-link">
-                <div class="brand-icon"><i class="fa-solid fa-play"></i></div>
-                <div class="brand-title">Stream<span>fit</span></div>
+                <img src="/nxly-logo.png" alt="NXLY Stream" style="width:32px; height:32px; border-radius:8px; object-fit:contain; background:#fff; padding:2px;">
+                <div class="brand-title">NXLY <span>Stream</span></div>
             </a>
             <div class="nav-actions">
                 <a href="/" class="nav-btn"><i class="fa-solid fa-house"></i> হোম</a>
@@ -884,72 +1125,103 @@
         </div>
     </header>
 
-    <!-- Main Hero -->
-    <main class="hero-wrap">
-        <!-- Live Release Badge -->
-        <div class="live-badge">
-            <span class="live-indicator"></span>
-            <span>অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ • লেটেস্ট রিলিজ v1.0.37</span>
-        </div>
-
-        <h1 class="main-headline">
-            সরাসরি অ্যাপে দেখুন<br>
-            <span class="highlight-text">বাফারিং ছাড়াই ফুল স্পিডে</span>
-        </h1>
-
-        <p class="headline-sub">
-            অ্যান্ড্রয়েড ফোনের জন্য তৈরি অফিশিয়াল Streamfit অ্যাপ। জিরো বাফারিং, হিন্দি ও বাংলা ডাবিং মুভি, ফুল এইচডি কোয়ালিটি এবং রিয়েল-টাইম অডিও সিঙ্ক কন্ট্রোল।
-        </p>
-
-        <!-- Central Download Box -->
-        <div class="main-card">
+    <!-- Main Play Store-Style Instant Install Hero -->
+    <main class="hero-wrap" style="margin-top: 12px;">
+        <div class="ps-card">
             <div class="card-top-shine"></div>
 
-            <!-- 3 Uniform Platform Download Buttons (Same Color & Same Design) -->
-            <div style="display:flex; flex-direction:column; gap:14px;">
-                <!-- 1. Android Phone -->
-                <a href="/app.apk" download="NXLY-Stream-v1.0.37.apk" class="btn-download-big dl-btn-trigger" id="primary-dl-btn">
-                    <i class="fa-brands fa-android btn-icon-pulse"></i>
-                    <div class="btn-content">
-                        <span class="btn-primary-text" id="dl-title-text">Android Phone (v1.0.37)</span>
-                        <span class="btn-secondary-text">👉 অ্যান্ড্রয়েড মোবাইলের জন্য সরাসরি ডাউনলোড (APK • ১৫ MB)</span>
+            <!-- App Identity Header (Play Store Style) -->
+            <div class="ps-top-row">
+                <img src="/nxly-logo.png" alt="NXLY Stream App Icon" class="ps-app-icon">
+                <div class="ps-app-meta">
+                    <div class="ps-app-title-row">
+                        <h1 class="ps-app-title">NXLY Stream</h1>
+                        <i class="fa-solid fa-circle-check ps-verified" title="Official Verified App"></i>
                     </div>
-                    <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
-                </a>
-
-                <!-- 2. Android / Google TV -->
-                <a href="/download/tv" download="NXLY-Stream-TV-v1.0.37.apk" class="btn-download-big dl-btn-trigger" title="Download Android TV / Google TV APK">
-                    <i class="fa-solid fa-tv btn-icon-pulse"></i>
-                    <div class="btn-content">
-                        <span class="btn-primary-text">Android / Google TV</span>
-                        <span class="btn-secondary-text">👉 স্মার্ট টিভি ও টিভি বক্সের রিমোট ফ্রেন্ডলি অ্যাপ (APK)</span>
+                    <div class="ps-app-dev">NXLY Official • লাইভ টিভি, ক্রিকেট ও মুভি</div>
+                    <div class="ps-vip-pill">
+                        <i class="fa-solid fa-crown"></i> নতুন ইনস্টলে ১০ দিনের ফ্রি VIP!
                     </div>
-                    <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
-                </a>
-
-                <!-- 3. Desktop / Laptop (Windows 10 & 11) -->
-                <a href="/download/windows" class="btn-download-big dl-btn-trigger" id="windows-dl-btn" title="Download Windows 10 & 11 Desktop App (.exe)">
-                    <i class="fa-brands fa-windows btn-icon-pulse"></i>
-                    <div class="btn-content">
-                        <span class="btn-primary-text">Desktop / Laptop (Windows 10 & 11)</span>
-                        <span class="btn-secondary-text">👉 পিসি ও ল্যাপটপের জন্য অফিসিয়াল EXE অ্যাপ (Movies, Live Sports & TV)</span>
-                    </div>
-                    <i class="fa-solid fa-circle-arrow-down btn-arrow"></i>
-                </a>
+                </div>
             </div>
 
-            <!-- Download Triggered Success Banner -->
-            <div id="download-alert">
-                <strong><i class="fa-solid fa-circle-check"></i> ডাউনলোড শুরু হয়েছে!</strong><br>
-                ফাইলটি সেভ হওয়ার পর ওপেন করে ইন্সটল করুন। পিসিতে <em>"Windows protected your PC"</em> দেখালে <strong>More info → Run anyway</strong> চাপুন 👇
+            <!-- 4-Column Trust Stats Bar -->
+            <div class="ps-stats-bar">
+                <div class="ps-stat-item">
+                    <div class="ps-stat-val">5K+</div>
+                    <div class="ps-stat-lbl">Downloads</div>
+                </div>
+                <div class="ps-stat-item">
+                    <div class="ps-stat-val" style="color:#ffe44d;">4.9 ★</div>
+                    <div class="ps-stat-lbl">Rating</div>
+                </div>
+                <div class="ps-stat-item">
+                    <div class="ps-stat-val">15 MB</div>
+                    <div class="ps-stat-lbl" id="ver-badge">v1.0.37</div>
+                </div>
+                <div class="ps-stat-item">
+                    <div class="ps-stat-val" style="color:#00ff87;">FREE</div>
+                    <div class="ps-stat-lbl">10d VIP</div>
+                </div>
             </div>
 
-            <!-- Specs Grid -->
-            <div class="specs-grid">
-                <div class="spec-item"><i class="fa-solid fa-microchip"></i> <span id="ver-badge">ভার্সন 1.0.37</span></div>
-                <div class="spec-item"><i class="fa-solid fa-mobile-screen"></i> Android Phone & TV</div>
-                <div class="spec-item"><i class="fa-brands fa-windows"></i> Windows 10 & 11 PC</div>
-                <div class="spec-item"><i class="fa-solid fa-shield-halved"></i> ১০০% নিরাপদ ও অফিসিয়াল</div>
+            <!-- Primary One-Tap Install Button (Android Mobile) -->
+            <a href="/app.apk" download="NXLY-Stream-v1.0.37.apk" class="ps-install-btn dl-btn-trigger" id="primary-dl-btn">
+                <i class="fa-brands fa-android" style="font-size:20px;"></i>
+                <span id="dl-title-text">Install Free — APK (v1.0.37)</span>
+                <i class="fa-solid fa-download" style="font-size:15px;"></i>
+            </a>
+
+            <div class="ps-install-sub">
+                <span><i class="fa-solid fa-shield-halved" style="color:#00ff87;"></i> ১০০% নিরাপদ ও ভেরিফায়েড</span>
+                <span>•</span>
+                <span><i class="fa-solid fa-bolt" style="color:#00e5ff;"></i> সরাসরি ফাস্ট ডাউনলোড</span>
+            </div>
+
+            <!-- Download Triggered Instant 3-Step Helper -->
+            <div id="download-alert" style="margin-top:12px;">
+                <strong><i class="fa-solid fa-circle-check"></i> ডাউনলোড শুরু হয়েছে! এখন ৩টি কাজ করুন:</strong><br>
+                ১. <strong>"Download anyway"</strong> দেখালে চাপুন → ২. ডাউনলোড শেষে <strong>Open</strong> করুন → ৩. <strong>Install</strong> চাপুন! 🚀
+            </div>
+
+            <!-- App Content Highlights Preview Strip -->
+            <div class="ps-preview-strip">
+                <div class="ps-preview-tile">
+                    <span class="ps-preview-icon">📺</span>
+                    <div class="ps-preview-title">স্টার জলসা • জি বাংলা</div>
+                    <div class="ps-preview-sub">২০০+ লাইভ টিভি চ্যানেল একদম ফ্রি</div>
+                </div>
+                <div class="ps-preview-tile">
+                    <span class="ps-preview-icon">🏏</span>
+                    <div class="ps-preview-title">লাইভ ক্রিকেট HD</div>
+                    <div class="ps-preview-sub">বাফারিং ছাড়াই সব লাইভ ম্যাচ</div>
+                </div>
+                <div class="ps-preview-tile">
+                    <span class="ps-preview-icon">🎬</span>
+                    <div class="ps-preview-title">মুভি ও ওয়েব সিরিজ</div>
+                    <div class="ps-preview-sub">বাংলা ও হিন্দি ডাব ফুল HD</div>
+                </div>
+            </div>
+
+            <!-- Secondary Devices Row (Android TV & Windows PC) -->
+            <div class="ps-other-platforms">
+                <div class="ps-other-label">অন্যান্য ডিভাইসেও স্মুথলি চলে (Android TV &amp; Laptop/PC):</div>
+                <div class="ps-other-grid">
+                    <a href="/download/tv" download="NXLY-Stream-TV-v1.0.37.apk" class="ps-mini-btn dl-btn-trigger" title="Download Android TV / Google TV APK">
+                        <i class="fa-solid fa-tv"></i>
+                        <div>
+                            <div class="ps-mini-title">Android / Smart TV</div>
+                            <div class="ps-mini-sub">রিমোট ফ্রেন্ডলি APK</div>
+                        </div>
+                    </a>
+                    <a href="/download/windows" class="ps-mini-btn dl-btn-trigger" id="windows-dl-btn" title="Download Windows 10 & 11 Desktop App (.exe)">
+                        <i class="fa-brands fa-windows"></i>
+                        <div>
+                            <div class="ps-mini-title">Laptop / Windows PC</div>
+                            <div class="ps-mini-sub">অফিশিয়াল EXE অ্যাপ</div>
+                        </div>
+                    </a>
+                </div>
             </div>
         </div>
 
@@ -1194,8 +1466,8 @@
                         const ver = res.version.versionName || "1.0.37";
                         const url = res.version.apkUrl || ("/uploads/apks/NXLY-Stream-v" + ver + ".apk");
                         const dlName = "NXLY-Stream-v" + ver + ".apk";
-                        if (verBadge) verBadge.textContent = "ভার্সন " + ver;
-                        if (dlTitleText) dlTitleText.textContent = "Android Phone (v" + ver + ")";
+                        if (verBadge) verBadge.textContent = "v" + ver;
+                        if (dlTitleText) dlTitleText.textContent = "Install Free — APK (v" + ver + ")";
                         if (primaryBtn) { primaryBtn.href = url; primaryBtn.setAttribute("download", dlName); }
                         if (stickyBtn) { stickyBtn.href = url; stickyBtn.setAttribute("download", dlName); }
                     }

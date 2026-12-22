@@ -80,28 +80,28 @@ fun SearchScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(BgDark)
     ) {
-        // Compact Cinema Header with Integrated Live Search Input & Share
-        Surface(
-            color = Color(0xFF070B14).copy(alpha = 0.98f),
-            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.05f)),
-            modifier = Modifier.fillMaxWidth()
+        // Frosted Liquid-Glass Search Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassHeaderBar(accentColor = AccentCyan)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                // Left: Logo
+                // Left: Framed Logo
                 Box(
                     modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(Color.White)
+                        .border(1.dp, AccentEmerald.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.app_logo),
@@ -111,14 +111,17 @@ fun SearchScreen(
                     )
                 }
 
-                // Center: Search Input Bar (fills width)
+                // Center: Frosted Glass Search Input Capsule
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    shape = RoundedCornerShape(50),
+                    color = Color(0x88141E38),
+                    border = BorderStroke(
+                        1.dp,
+                        if (query.isNotEmpty()) AccentEmerald.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.22f)
+                    ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(34.dp)
+                        .height(38.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp),
@@ -199,9 +202,9 @@ fun SearchScreen(
             // Live Search Results
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 80.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(results) { item ->
@@ -256,9 +259,9 @@ fun SearchScreen(
                     ) {
                         items(trendingTags) { tag ->
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color.White.copy(alpha = 0.06f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                                shape = RoundedCornerShape(50),
+                                color = Color(0x73141E38),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
                                 modifier = Modifier.clickable {
                                     query = tag
                                 }
@@ -330,7 +333,7 @@ fun SearchScreen(
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
-                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 80.dp),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 104.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()

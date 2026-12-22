@@ -60,23 +60,15 @@ fun AppNoticeDialog(
             dismissOnClickOutside = showCancel
         )
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = BgSurface,
-            border = BorderStroke(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        AccentCyan.copy(alpha = 0.5f),
-                        AccentBlue.copy(alpha = 0.3f),
-                        Color.White.copy(alpha = 0.08f)
-                    )
-                )
-            ),
-            shadowElevation = 24.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(26.dp),
+                    accentStart = AccentCyan,
+                    accentEnd = AccentBlue
+                )
         ) {
             Column(
                 modifier = Modifier
