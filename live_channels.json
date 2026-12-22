@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 353,
-  "last_updated": "09:14 AM 09-12-2026 BST",
+  "total_channels": 355,
+  "last_updated": "09:00 AM 22-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -69,21 +69,21 @@
       }
     },
     {
-      "id": "EkusheyTV.bd@SD",
-      "name": "Ekushey TV (480p)",
+      "id": "DisneyInternationalHD.in@SD",
+      "name": "Disney International HD (1080p)",
       "category": "Bangladesh",
-      "logo": "https://i.imgur.com/lRpkGHj.png",
-      "stream_url": "https://ekusheyserver.com/etvlivesn.m3u8",
+      "logo": "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_DISNEY_INTERNATIONAL_HD/images/LOGO_HD/image.png",
+      "stream_url": "http://58.147.140.106:8000/play/a0bi/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
     },
     {
-      "id": "JalshaMovies.in@SD",
-      "name": "Jalsha Movies (1080p)",
+      "id": "EkusheyTV.bd@SD",
+      "name": "Ekushey TV (480p)",
       "category": "Bangladesh",
-      "logo": "https://i.imgur.com/25eWjX2.png",
-      "stream_url": "https://box.bbaria.net:8083/Jalsha_Movie/tracks-v1a1/mono.m3u8",
+      "logo": "https://i.imgur.com/lRpkGHj.png",
+      "stream_url": "https://ekusheyserver.com/etvlivesn.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -149,6 +149,16 @@
       }
     },
     {
+      "id": "News21BanglaTV.bd@SD",
+      "name": "News 21 Bangla TV (1080p)",
+      "category": "Bangladesh",
+      "logo": "https://i.imgur.com/ijuJfmd.png",
+      "stream_url": "http://103.190.133.68:1935/news21live/live/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "PeaceTVBangla.ae@SD",
       "name": "Peace TV Bangla (1080p)",
       "category": "Bangladesh",
@@ -169,11 +179,21 @@
       }
     },
     {
+      "id": "RTV.bd@SD",
+      "name": "RTV (Bangladesh) (720p)",
+      "category": "Bangladesh",
+      "logo": "https://i.imgur.com/yu8ugqt.png",
+      "stream_url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/rtv-sg.stream/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "RajdhaniTV.bd@HD",
       "name": "Rajdhani TV (1080p)",
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/MBm2gPz.jpeg",
-      "stream_url": "https://stream.shariarsuvo.com/hls6/rajdhaniweb.m3u8",
+      "stream_url": "https://stream.shariarsuvo.com/hls5/rajdhanicable.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -299,6 +319,16 @@
       }
     },
     {
+      "id": "ACCNetwork.us@SD",
+      "name": "ACC Network (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/TpCkbkT.png",
+      "stream_url": "http://23.237.104.106:8080/USA_ACCN/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "ACISportTV.it@SD",
       "name": "ACI Sport TV SD (1080p)",
       "category": "Sports",
@@ -314,16 +344,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/lBIq2ZD.png",
       "stream_url": "https://bbb-aclco-victoryplus.otteravision.com/bbb/aclco/aclco.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ADOTV.bj@SD",
-      "name": "ADO TV (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/pxFamLr.png",
-      "stream_url": "https://strhls.streamakaci.tv/ortb/ortb2-multi/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -364,6 +384,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/DrrlxTO.png",
       "stream_url": "https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "AmericaSports.ar@SD",
+      "name": "America Sports (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/GOQ9zOI.png",
+      "stream_url": "http://200.50.155.180:8010/play/a0h0d/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -429,16 +459,6 @@
       }
     },
     {
-      "id": "BEKSports.us@West",
-      "name": "BEK Sports West (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/1l3t5jd.png",
-      "stream_url": "https://cdn3.wowza.com/5/ZWQ1K2NYTmpFbGsr/BEK-WOWZA-1/smil:BEKPRIMEW.smil/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "BahrainSports1.bh@SD",
       "name": "Bahrain Sports 1 (720p) [Not 24/7]",
       "category": "Sports",
@@ -464,16 +484,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/NJsRFud.png",
       "stream_url": "https://ngtrk.dc.beltelecom.by/ngtrk/smil:belarus5.smil/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Belarus5.by@Internet",
-      "name": "Belarus-5 Internet (1080p) [Not 24/7]",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/NJsRFud.png",
-      "stream_url": "https://edge59.dc.beltelecom.by/ngtrk/smil:belarus5int.smil/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -529,6 +539,16 @@
       }
     },
     {
+      "id": "BigTenNetwork.us@SD",
+      "name": "Big Ten Network (720p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/en/thumb/3/39/Big_Ten_Network_Logo.svg/960px-Big_Ten_Network_Logo.svg.png",
+      "stream_url": "http://23.237.104.106:8080/USA_BTN/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "BilliardTV.us@SD",
       "name": "Billiard TV (1080p) [Geo-blocked]",
       "category": "Sports",
@@ -579,6 +599,16 @@
       }
     },
     {
+      "id": "CDNDeportes.do@SD",
+      "name": "CDN Deportes (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/yU5LqTL.png",
+      "stream_url": "https://canalesdominicanos.live/s.php?c=036&f=stream.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "CRTV.cl@SD",
       "name": "CRTV (Chile) (720p)",
       "category": "Sports",
@@ -599,11 +629,11 @@
       }
     },
     {
-      "id": "CanalShowsport.ar@SD",
-      "name": "Canal Showsport (720p)",
+      "id": "CanalPlusFoot.fr@SD",
+      "name": "Canal+ Foot (1080p)",
       "category": "Sports",
-      "logo": "https://i.imgur.com/0L9tW3Z.png",
-      "stream_url": "https://livestream.lumpentv.com.ar/hls/lumpen.m3u8",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Canal%2BFoot.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/fr/fr/unit/foot/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -619,21 +649,31 @@
       }
     },
     {
-      "id": "ColimdoTV.do@SD",
-      "name": "Colimdo TV (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/ZeUgLCa.png",
-      "stream_url": "https://edge.livestreaminggroup.info/colimdotvlive/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "CricketGold.au@SD",
       "name": "Cricket Gold (1080p)",
       "category": "Sports",
       "logo": "https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png",
       "stream_url": "https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DAZN1.uk@Spain",
+      "name": "DAZN 1 Spain",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/2Z2EmZF.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/es/es/unit/dazn_1_fhd/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DAZN3.uk@Spain",
+      "name": "DAZN 3 Spain (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/2rXsq2m.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/es/es/unit/dazn_3/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -654,6 +694,16 @@
       "category": "Sports",
       "logo": "https://images.pluto.tv/channels/64b67f0424ade50008a3be17/colorLogoPNG.png",
       "stream_url": "https://jmp2.uk/plu-64b67f0424ade50008a3be17.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DAZNF1.uk@Spain",
+      "name": "DAZN F1 (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/yFCr5XX.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/es/es/unit/dazn_f1_fhd/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -709,46 +759,6 @@
       }
     },
     {
-      "id": "DigiSport1.ro@HD",
-      "name": "Digi Sport 1 HD (1080i)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/5zMxDYq.png",
-      "stream_url": "http://92.83.151.161:8808/play/a041/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "DigiSport2.ro@SD",
-      "name": "Digi Sport 2 (1080i)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/KWDUi3v.png",
-      "stream_url": "http://92.83.151.161:8808/play/a046/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "DigiSport3.ro@HD",
-      "name": "Digi Sport 3 HD (1080i)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/T1ci5UK.png",
-      "stream_url": "http://92.83.151.161:8808/play/a048/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "DigiSport4.ro@SD",
-      "name": "Digi Sport 4 (1080i)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/Knj9I6f.png",
-      "stream_url": "http://92.83.151.161:8808/play/a04d/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "DongNaiTV2.vn@SD",
       "name": "Dong Nai TV 2 (1080p)",
       "category": "Sports",
@@ -769,21 +779,21 @@
       }
     },
     {
-      "id": "ESPN.br@SD",
-      "name": "ESPN (Brazil) (1080p)",
+      "id": "ESPN.us@SD",
+      "name": "ESPN (United States) (1080p)",
       "category": "Sports",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/ESPN_wordmark.svg/960px-ESPN_wordmark.svg.png",
-      "stream_url": "http://181.78.197.59:8000/play/a07z/index.m3u8",
+      "stream_url": "http://23.237.104.27:8080/USA_ESPN1/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
     },
     {
-      "id": "ESPN.us@HD",
-      "name": "ESPN (United States) HD (720p)",
+      "id": "ESPN2.us@SD",
+      "name": "ESPN 2 (1080p)",
       "category": "Sports",
-      "logo": "https://imgx.fubo.tv/station_logos/espn-hd_c.png",
-      "stream_url": "http://85.237.89.160:9590/usa-s/ESPN-HD/index.m3u8",
+      "logo": "https://i.imgur.com/00tsvjE.png",
+      "stream_url": "http://23.237.104.27:8080/USA_ESPN2/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -809,21 +819,21 @@
       }
     },
     {
-      "id": "ESPN4.br@SD",
-      "name": "ESPN 4 (1080p)",
+      "id": "ESPN6LatinAmerica.us@SD",
+      "name": "ESPN 6 Latin America (1080p)",
       "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/ESPN_4_logo.svg/960px-ESPN_4_logo.svg.png",
-      "stream_url": "http://181.78.197.59:8000/play/a07n/index.m3u8",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/ESPN_6_logo.svg/960px-ESPN_6_logo.svg.png",
+      "stream_url": "http://38.250.174.39:8199/play/a01a/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
     },
     {
-      "id": "ESPN5LatinAmerica.us@South",
-      "name": "ESPN 5 Latin America (1080p)",
+      "id": "ESPNDeportes.us@SD",
+      "name": "ESPN Deportes (1080p)",
       "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/ESPN_5_logo.svg/960px-ESPN_5_logo.svg.png",
-      "stream_url": "http://181.78.12.119:16123/play/ch19/index.m3u8",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/ESPN_Deportes.svg/960px-ESPN_Deportes.svg.png",
+      "stream_url": "http://168.228.194.242:48002/play/a0of/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -839,11 +849,31 @@
       }
     },
     {
+      "id": "ESPNPremium.ar@HD",
+      "name": "ESPN Premium HD",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/ESPN_Premium_logo.svg/960px-ESPN_Premium_logo.svg.png",
+      "stream_url": "http://45.184.109.10/live/69393EAE6ADBC65A68F942022362A202/116.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "ESPN8TheOcho.us@ESPN8TheOchoHD",
       "name": "ESPN8: The Ocho (1080p)",
       "category": "Sports",
       "logo": "https://images.fubo.tv/channel-config-ui/station-logos/on-dark/espn_8_the_ocho_bw.png",
       "stream_url": "https://d3b6q2ou5kp8ke.cloudfront.net/ESPNTheOcho.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ESPNU.us@SD",
+      "name": "ESPNU (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/HiBrysh.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/en/us/unit/espnu/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -864,46 +894,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/Wj5ZaJw.png",
       "stream_url": "http://186.33.57.100:8000/play/a2bk/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ElevenSports1.pl@SD",
-      "name": "Eleven Sports 1",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/AOu4FXH.png",
-      "stream_url": "http://92.114.85.87:8002/play/a00e/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ElevenSports2.pl@SD",
-      "name": "Eleven Sports 2 (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/bTIRgqG.png",
-      "stream_url": "http://92.114.85.87:8002/play/a00f/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ElevenSports3.pl@SD",
-      "name": "Eleven Sports 3 (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/bWjGol4.png",
-      "stream_url": "http://92.114.85.87:8002/play/a00g/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ElevenSports4.pl@SD",
-      "name": "Eleven Sports 4 (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/SEKXaAW.png",
-      "stream_url": "http://92.114.85.87:8002/play/a00h/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -934,16 +924,6 @@
       "category": "Sports",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Esport3.svg/960px-Esport3.svg.png",
       "stream_url": "https://directes-tv-int.3catdirectes.cat/live-content/esport3-hls/master.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "EuropeanRacingChannel.uk@SD",
-      "name": "European Racing Channel",
-      "category": "Sports",
-      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Arena_Racing_Company_logo.png/960px-Arena_Racing_Company_logo.png",
-      "stream_url": "http://144.2.90.144:8001/1:0:19:1F0E:2E:55:300000:0:0:0",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -999,16 +979,6 @@
       }
     },
     {
-      "id": "Eurosport1.fr@Romania",
-      "name": "Eurosport 1 Romania",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/olQJgm7.png",
-      "stream_url": "http://89.44.231.73:7000/eurosport",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "Eurosport1.fr@Russia",
       "name": "Eurosport 1 Russia (1080p)",
       "category": "Sports",
@@ -1059,16 +1029,6 @@
       }
     },
     {
-      "id": "Eurosport2.fr@Germany",
-      "name": "Eurosport 2 Germany",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/f56dHgR.png",
-      "stream_url": "http://46.244.99.71:8181/stream/74/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "Eurosport2.fr@Hungary",
       "name": "Eurosport 2 Hungary",
       "category": "Sports",
@@ -1084,16 +1044,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/f56dHgR.png",
       "stream_url": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/eurosport_2_it/live.livx/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Eurosport2.fr@Romania",
-      "name": "Eurosport 2 Romania",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/f56dHgR.png",
-      "stream_url": "http://89.44.231.73:7000/eurosport2",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1119,26 +1069,6 @@
       }
     },
     {
-      "id": "Eurosport3Polska.pl@SD",
-      "name": "Eurosport 3 Polska (1080p)",
-      "category": "Sports",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/d/da/Eurosport_3_2022.svg/revision/latest?cb=20220418054130",
-      "stream_url": "https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fvavoo.to%2Fvavoo-iptv%2Fplay%2F5121596371c5191ed9b35",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Eurosport4Polska.pl@SD",
-      "name": "Eurosport 4 Polska (1080p)",
-      "category": "Sports",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/a/ae/Eurosport_4_2022.svg/revision/latest?cb=20220418053934",
-      "stream_url": "https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fvavoo.to%2Fvavoo-iptv%2Fplay%2F2896573317d9d69e0e2d72",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "Eurosport4KCzechia.cz@UHD",
       "name": "Eurosport 4K Czechia",
       "category": "Sports",
@@ -1154,6 +1084,16 @@
       "category": "Sports",
       "logo": "https://images.ctfassets.net/2b1dkanupt14/1A1Z8Gcn2NkbJRzTjxuj6h/2c14436cdc5b78e746a256e9f0c11a70/eurovision-icon.png",
       "stream_url": "https://amg26268-amg26268c34-amgplt0018.playout.now3.amagi.tv/ts-us-e2-n1/playlist/amg26268-amg26268c34-amgplt0018/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "F1Channel.ie@US",
+      "name": "F1 Channel (1080p) [Geo-blocked]",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/cjXzWsI.png",
+      "stream_url": "https://amg12058-c15studio-amg12058c1-lg-us-5787.playouts.now.amagi.tv/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1389,6 +1329,26 @@
       }
     },
     {
+      "id": "FUTV.cr@SD",
+      "name": "FUTV (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/f8BkLql.png",
+      "stream_url": "http://186.33.57.100:8000/play/a179/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "FanDuelTV.us@SD",
+      "name": "FanDuel TV (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/YPHrFU0.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/en/us/unit/fox_sports_racing/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "FightBox.nl@SD",
       "name": "FightBox (720p)",
       "category": "Sports",
@@ -1404,16 +1364,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/mRsnztA.png",
       "stream_url": "https://nosignal1.antenaplay.ro/hls/fightbox-hd/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "FightBox.nl@Poland",
-      "name": "FightBox Poland (576i)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/mRsnztA.png",
-      "stream_url": "http://92.114.85.87:8003/play/a00b/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1469,6 +1419,16 @@
       }
     },
     {
+      "id": "FoxSports2.us@HD",
+      "name": "Fox Sports 2 (1080p)",
+      "category": "Sports",
+      "logo": "https://imgx.fubo.tv/station_logos/fs2_c.png",
+      "stream_url": "http://23.237.104.27:8080/USA_FS1/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "FoxSports.ar@HD",
       "name": "Fox Sports HD",
       "category": "Sports",
@@ -1509,16 +1469,6 @@
       }
     },
     {
-      "id": "FutbolTV.uz@HD",
-      "name": "Futbol TV (1080p)",
-      "category": "Sports",
-      "logo": "https://i.ibb.co/h1gQSkbB/Futbol-TV.png",
-      "stream_url": "http://stream3.cinerama.uz/1010/tracks-v1a1/mono.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "GamePlus.ca@SD",
       "name": "Game+ (720p)",
       "category": "Sports",
@@ -1549,16 +1499,6 @@
       }
     },
     {
-      "id": "GolfChannelLatinAmerica.us@SD",
-      "name": "Golf Channel Latin America (1080p)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Golf_Channel_Logo_2018.png/960px-Golf_Channel_Logo_2018.png",
-      "stream_url": "http://15.204.246.24:8080/GolfChannelHD/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "HBCUGOSports.us@SD",
       "name": "HBCU-GO Sports (720p)",
       "category": "Sports",
@@ -1579,31 +1519,11 @@
       }
     },
     {
-      "id": "HTVSports.vn@SD",
-      "name": "HTV Sports (1080p)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/vi/3/3f/HTV_THETHAO_2014.png",
-      "stream_url": "https://dethich.pw/htvthethao/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "HorseTV.it@SD",
       "name": "Horse TV (720p)",
       "category": "Sports",
       "logo": "https://i.imgur.com/nK4UUX4.png",
       "stream_url": "https://a-cdn.klowdtv.com/live2/horsetv_720p/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "IRIB3.ir@SD",
-      "name": "IRIB 3 (1082p)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/IRIB_TV3_LOGO.svg/960px-IRIB_TV3_LOGO.svg.png",
-      "stream_url": "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1649,11 +1569,41 @@
       }
     },
     {
-      "id": "KTVSport.kw@SD",
-      "name": "KTV Sport (1080p)",
+      "id": "KSASports1.sa@SD",
+      "name": "KSA Sports 1 (1080p)",
       "category": "Sports",
-      "logo": "https://i.imgur.com/R1hGX1d.png",
-      "stream_url": "https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8",
+      "logo": "https://i.imgur.com/ONKNOAp.png",
+      "stream_url": "https://m3u8-byte.alwaysdata.net/live/9.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "KSASports2.sa@SD",
+      "name": "KSA Sports 2 (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/v8ULLqg.png",
+      "stream_url": "https://m3u8-byte.alwaysdata.net/live/10.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "KSASports3.sa@SD",
+      "name": "KSA Sports 3 (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/BXfCvez.png",
+      "stream_url": "https://m3u8-byte.alwaysdata.net/live/16.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "KSASports4.sa@SD",
+      "name": "KSA Sports 4 (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/TNZEKP6.png",
+      "stream_url": "https://m3u8-byte.alwaysdata.net/live/17.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1674,6 +1624,16 @@
       "category": "Sports",
       "logo": "https://papaji.freetvindia.com/media/kabaddi_24x7.png",
       "stream_url": "https://samitaorigin.tangotv.in/KABADDI24X7/SAMITAORIGIN/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "KozoomTV.fr@SD",
+      "name": "Kozoom TV (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/M1Ee79b.png",
+      "stream_url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/fdd6f243-f971-4a1a-9510-97ac01d6b37f/manifest.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1742,7 +1702,7 @@
       "id": "M4Sport.hu@SD",
       "name": "M4 Sport (1080p)",
       "category": "Sports",
-      "logo": "https://i.imgur.com/TQ4uJZk.png",
+      "logo": "https://static.wikia.nocookie.net/logopedia/images/d/d6/M4_Sport_2025.svg/revision/latest?cb=20250725212653",
       "stream_url": "http://88.212.7.14/live/uatlmvixrr/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -1754,6 +1714,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/5JmT4mW.png",
       "stream_url": "http://194.213.121.1:4321/udp/228.0.0.19:1234",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "MGGTV.fr@SD",
+      "name": "MGG TV",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/TFXXcIB.png",
+      "stream_url": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mgg_tv/live.livx/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1773,7 +1743,7 @@
       "name": "MMA-TV.com (1080p)",
       "category": "Sports",
       "logo": "https://i.imgur.com/QhdxNsB.png",
-      "stream_url": "https://stream8.cinerama.uz/1226/tracks-v1a1/mono.m3u8",
+      "stream_url": "https://streams2.sofast.tv/vglive-sk-462904/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1824,16 +1794,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/GQPyHYK.png",
       "stream_url": "http://185.23.80.23:8080/MATCH_PREMIER/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Match4.hu@SD",
-      "name": "Match4 (1080p)",
-      "category": "Sports",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/5/55/Match4_2026.svg/revision/latest?cb=20260903131006",
-      "stream_url": "http://141.94.193.53/Match4_HD/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1949,6 +1909,16 @@
       }
     },
     {
+      "id": "NESN.us@SD",
+      "name": "NESN (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/Lv1bUG5.png",
+      "stream_url": "http://23.237.104.106:8080/USA_NESN/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "NFLChannel.us@SD",
       "name": "NFL Channel (720p)",
       "category": "Sports",
@@ -1959,11 +1929,21 @@
       }
     },
     {
+      "id": "NFLNetwork.us@SD",
+      "name": "NFL Network (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/en/thumb/8/8f/NFL_Network_logo.svg/960px-NFL_Network_logo.svg.png",
+      "stream_url": "http://23.237.104.27:8080/USA_NFL_NETWORK/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "NHLAntenaPlay.ro@SD",
-      "name": "NHL AntenaPlay (576i) [Not 24/7]",
+      "name": "NHL AntenaPlay (576p) [Not 24/7]",
       "category": "Sports",
       "logo": "https://assets.antenaplay.ro/2024/10/25/SN0nevshXwKDcZ2Tw1jm.png",
-      "stream_url": "https://stream1.antenaplay.ro/promo/nhl-12-1312/chunklist.m3u8",
+      "stream_url": "https://stream1.antenaplay.ro/promo/nhl-27-2812/chunklist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2034,6 +2014,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/JQLhYEs.png",
       "stream_url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/one_2/live.livx/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "OvacionTV.pe@SD",
+      "name": "Ovacion TV (720p) [Not 24/7]",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/7Xndgxk.png",
+      "stream_url": "http://cdn2.ujjina.com:1935/iptvovacion1/liveovacion1tv/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2289,26 +2279,6 @@
       }
     },
     {
-      "id": "PolsatSportPremium1.pl@SD",
-      "name": "Polsat Sport Premium 1",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/hy1SKE0.png",
-      "stream_url": "http://46.149.222.219:18002/polsatsportpremium1",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PolsatSportPremium2.pl@SD",
-      "name": "Polsat Sport Premium 2",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/myyWeXY.png",
-      "stream_url": "http://46.149.222.219:18002/polsatsportpremium2",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "PremierSports.ph@SD",
       "name": "Premier Sports (1080p)",
       "category": "Sports",
@@ -2319,21 +2289,31 @@
       }
     },
     {
-      "id": "PremierSports2.ph@SD",
-      "name": "Premier Sports 2 (1080p)",
+      "id": "PremierSports1.ie@SD",
+      "name": "Premier Sports 1 (1080p)",
       "category": "Sports",
-      "logo": "https://i.imgur.com/UQeXWd2.png",
-      "stream_url": "https://amg19223-amg19223c4-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c4-amgplt0351/playlist.m3u8",
+      "logo": "https://i.imgur.com/eOybZMU.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/en/uk/unit/premier_sports/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
     },
     {
-      "id": "PrimaPPV3.ro@SD",
-      "name": "Prima PPV 3 (576p)",
+      "id": "PremierSports2.ie@SD",
+      "name": "Premier Sports 2 (Ireland) (720p)",
       "category": "Sports",
-      "logo": "https://www.primaplay.ro/uploads/thumb/publisher/99e3b9471f4939aaa6acc29c2df971dc.png",
-      "stream_url": "https://rundle.tv/proxy5.php?src=https://pulse1.sanseny001.shop/puki2/usergendxpk2s6utg0l.m3u8",
+      "logo": "https://i.imgur.com/Fx1n84p.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/en/uk/unit/premier_sports_2_hd/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "PremierSports2.ph@SD",
+      "name": "Premier Sports 2 (Philippines) (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/UQeXWd2.png",
+      "stream_url": "https://amg19223-amg19223c4-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c4-amgplt0351/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2374,16 +2354,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/lqaIIhc.png",
       "stream_url": "http://91.235.165.117:8001/play/a080/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PrimaSport4.ro@HD",
-      "name": "Prima Sport 4 HD",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/lqaIIhc.png",
-      "stream_url": "https://rundle.tv/proxy5.php?src=https%3A%2F%2Fpulse1.sanseny001.shop%2Fpuk4%2Fusergendx3j2x4tqrnd-got.htm",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2439,6 +2409,16 @@
       }
     },
     {
+      "id": "RMCSport1.fr@SD",
+      "name": "RMC Sport 1 (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/NsFTG7u.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/fr/fr/unit/rmc_sport_1/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "RacerNetwork.us@SD",
       "name": "Racer Network (1080p)",
       "category": "Sports",
@@ -2469,21 +2449,21 @@
       }
     },
     {
-      "id": "RealMadridTV.es@SD",
-      "name": "Real Madrid TV (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/5pMo7dL.png",
-      "stream_url": "http://90.163.85.113:8093/stream/26/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "RealMadridTVEnglish.es@SD",
       "name": "Real Madrid TV English",
       "category": "Sports",
       "logo": "https://i.imgur.com/5pMo7dL.png",
       "stream_url": "http://88.212.15.50/live/real_madrid_tv/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "RealMadridTVEnglish.es@HD",
+      "name": "Real Madrid TV English HD (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/5pMo7dL.png",
+      "stream_url": "https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2589,6 +2569,16 @@
       }
     },
     {
+      "id": "SECNetwork.us@SD",
+      "name": "SEC Network (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/SEC_Network_logo.svg/960px-SEC_Network_logo.svg.png",
+      "stream_url": "http://23.237.104.106:8080/USA_SEC_NETWORK/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "SOSKanalPlus.rs@SD",
       "name": "SOS Kanal Plus (1080p)",
       "category": "Sports",
@@ -2639,16 +2629,6 @@
       }
     },
     {
-      "id": "SkySportF1.it@SD",
-      "name": "Sky Sport F1 (Italy)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Sky_Sport_F1_-_Logo_2020.svg/960px-Sky_Sport_F1_-_Logo_2020.svg.png",
-      "stream_url": "https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fvavoo.to%2Fvavoo-iptv%2Fplay%2F22890389722acc4573933d",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "SlopesTV.us@SD",
       "name": "Slopes TV (720p)",
       "category": "Sports",
@@ -2674,16 +2654,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/1e0VsVH.png",
       "stream_url": "http://88.212.7.14/live/spiler2/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Sport.uz@SD",
-      "name": "Sport (Uzbekistan) (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/2WJE9CM.png",
-      "stream_url": "https://stream8.cinerama.uz/1004/tracks-v1a1/mono.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2809,6 +2779,16 @@
       }
     },
     {
+      "id": "SqalaTV.pe@SD",
+      "name": "Sqala TV (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/DJ05m8s.png",
+      "stream_url": "https://live-evg8.tv360.bitel.com.pe/bitel/studiotvhuanta/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "StarSportsKhel.in@SD",
       "name": "Star Sports Khel (1080p)",
       "category": "Sports",
@@ -2899,26 +2879,6 @@
       }
     },
     {
-      "id": "TNTSports.ar@HD",
-      "name": "TNT Sports (Argentina)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/TNT_Sports_2021_logo.svg/960px-TNT_Sports_2021_logo.svg.png",
-      "stream_url": "http://45.184.109.10/live/69393EAE6ADBC65A68F942022362A202/86.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "TNTSports.ar@SD",
-      "name": "TNT Sports (Argentina) SD (576p)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/TNT_Sports_2021_logo.svg/960px-TNT_Sports_2021_logo.svg.png",
-      "stream_url": "http://181.78.79.131:8000/play/a0mo",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "TNTSportsPremium.cl@ArgentinaHD",
       "name": "TNT Sports Premium ArgentinaHD (1080p)",
       "category": "Sports",
@@ -2959,11 +2919,61 @@
       }
     },
     {
-      "id": "TVPSport.pl@SD",
-      "name": "TVP Sport (720p)",
+      "id": "TUDN.mx@SD",
+      "name": "TUDN (Mexico) (1080p)",
       "category": "Sports",
-      "logo": "https://i.imgur.com/JUZDOCO.png",
-      "stream_url": "http://91.226.96.110:5555/tvpsport/index.m3u8",
+      "logo": "https://i.imgur.com/oT5CAvd.png",
+      "stream_url": "https://streaming.alwaysdata.net/tudn.php",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TUDN.us@SD",
+      "name": "TUDN (United States) (1080p) [Geo-blocked]",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/oT5CAvd.png",
+      "stream_url": "https://streaming-live-fcdn.api.prd.univisionnow.com/tudn/tudn.isml/hls/tudn.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TV4Hockey.se@SD",
+      "name": "TV4 Hockey (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/GZ0rLfa.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/se/se/unit/v_sport_hockey/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TV4Motor.se@SD",
+      "name": "TV4 Motor (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/IWEOuwZ.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/se/se/unit/tv4_motor/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TV4Sportkanalen.se@SD",
+      "name": "TV4 Sportkanalen",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/TV4_Sportkanalen_Logo_2023.svg/960px-TV4_Sportkanalen_Logo_2023.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/se/se/unit/tv4_sportkanalen/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TV4Tennis.se@SD",
+      "name": "TV4 Tennis (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/ZW4rCG1.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/se/se/unit/tv4_tennis/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3099,6 +3109,16 @@
       }
     },
     {
+      "id": "TheCowboyChannelCanada.ca@SD",
+      "name": "The Cowboy Channel Canada (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/xwntWOP.png",
+      "stream_url": "https://amg17292-amg17292c1-distrotv-us-4170.playouts.now.amagi.tv/playlist/amg17292-tetonridgellc-tetonridgefast-distrotvus/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "TigoSports.bo@SD",
       "name": "Tigo Sports (Bolivia) (1080p)",
       "category": "Sports",
@@ -3129,31 +3149,11 @@
       }
     },
     {
-      "id": "TourSpotTV.do@HD",
-      "name": "Tour Spot TV (1280p) [Not 24/7]",
-      "category": "Sports",
-      "logo": "https://imgur.com/khj869k.png",
-      "stream_url": "https://fox.hostlagarto.com:8081/toursporttv/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "TraceSportStars.fr@HD",
       "name": "Trace Sport Stars (1080p)",
       "category": "Sports",
       "logo": "https://i.imgur.com/FabFP5A.png",
       "stream_url": "https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "TraceSportStars.fr@Russia",
-      "name": "Trace Sport Stars Russia (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/FabFP5A.png",
-      "stream_url": "https://stream8.cinerama.uz/1274/tracks-v1a1/mono.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3219,11 +3219,11 @@
       }
     },
     {
-      "id": "VTV6.vn@HD",
-      "name": "VTV6 (720p)",
+      "id": "VTVPlus.uy@SD",
+      "name": "VTV Plus (1080p)",
       "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/4/4e/VTV6_new_logo_2026.webp",
-      "stream_url": "https://dethich.pw/vtv6/index.m3u8",
+      "logo": "https://i.imgur.com/nlHDv90.png",
+      "stream_url": "http://186.33.57.100:8000/play/a1st/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3234,16 +3234,6 @@
       "category": "Sports",
       "logo": "https://upload.wikimedia.org/wikipedia/fa/thumb/f/f5/Iribvarzesh2022.png/960px-Iribvarzesh2022.png",
       "stream_url": "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "VinhLongTV4.vn@SD",
-      "name": "Vinh Long TV 4 (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/ARhIkvR.png",
-      "stream_url": "https://dethich.pw/thvl4/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3283,7 +3273,7 @@
       "name": "Willow Sports (1080p)",
       "category": "Sports",
       "logo": "https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png",
-      "stream_url": "https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8",
+      "stream_url": "https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3369,6 +3359,86 @@
       }
     },
     {
+      "id": "YesNetwork.us@SD",
+      "name": "Yes Network (720p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/YES_Network_logo.svg/960px-YES_Network_logo.svg.png",
+      "stream_url": "http://23.237.104.106:8080/USA_YES_NETWORK/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZiggoSport2.nl@HD",
+      "name": "Ziggo Sport 2 (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Ziggo_Sport_logo.svg/960px-Ziggo_Sport_logo.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/nl/nl/unit/ziggo_sport_2/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZiggoSport3.nl@HD",
+      "name": "Ziggo Sport 3 (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Ziggo_Sport_logo.svg/960px-Ziggo_Sport_logo.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/nl/nl/unit/ziggo_sport_3/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZiggoSport4.nl@HD",
+      "name": "Ziggo Sport 4 (720p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Ziggo_Sport_logo.svg/960px-Ziggo_Sport_logo.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/nl/nl/unit/ziggo_sport_4/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZiggoSport5.nl@HD",
+      "name": "Ziggo Sport 5 (720p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Ziggo_Sport_logo.svg/960px-Ziggo_Sport_logo.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/nl/nl/unit/ziggo_sport_5/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZiggoSport6.nl@HD",
+      "name": "Ziggo Sport 6 (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Ziggo_Sport_logo.svg/960px-Ziggo_Sport_logo.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/nl/nl/unit/ziggo_sport_6/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZiggoSport.nl@SD",
+      "name": "Ziggo Sport SD (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Ziggo_Sport_logo.svg/960px-Ziggo_Sport_logo.svg.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/nl/nl/unit/ziggo_sport_1/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ZonaDAZN.it@SD",
+      "name": "Zona DAZN (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/Jop3Vip.png",
+      "stream_url": "http://edge02.cdn.omxx.net/live/it/it/dazn/dazn-1/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "beINSPORTSXTRA.us@SD",
       "name": "beIN SPORTS XTRA (1080p)",
       "category": "Sports",
@@ -3389,41 +3459,21 @@
       }
     },
     {
-      "id": "beINSports1Turk.tr@SD",
-      "name": "beIN Sports 1 Turk (1080p)",
+      "id": "beINSports2.qa@France",
+      "name": "beIN Sports 2 France",
       "category": "Sports",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/2/27/BeinSports1.svg/revision/latest?cb=20230910184457",
-      "stream_url": "https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fvavoo.to%2Fvavoo-iptv%2Fplay%2F300113394ceebba66c8ad",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "beINSportsEnglish1.qa@SD",
-      "name": "beIN Sports English 1 (576p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/uqVwDrB.png",
-      "stream_url": "http://27.124.71.27/beIN_Sports_1/index.m3u8",
+      "logo": "https://i.imgur.com/vUJZSvs.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=941422",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
     },
     {
       "id": "beINSportsEnglish2.qa@SD",
-      "name": "beIN Sports English 2 (576p)",
+      "name": "beIN Sports English 2",
       "category": "Sports",
       "logo": "https://i.imgur.com/dWNbCyx.png",
-      "stream_url": "http://27.124.71.27/beIN_Sports_2/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "beINSportsEnglish3.qa@SD",
-      "name": "beIN Sports English 3 (576p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/7bxQaJI.png",
-      "stream_url": "http://27.124.71.27/beIN_Sports_3/index.m3u8",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=1313540",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3434,16 +3484,6 @@
       "category": "Sports",
       "logo": "https://upload.wikimedia.org/wikipedia/en/9/9d/Talksport_logo.png",
       "stream_url": "https://af7a8b4e.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctZ2JfdGFsa1NQT1JUX0hMUw/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "vijuPlusSport.ru@SD",
-      "name": "viju+ Sport (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/fXESG0l.png",
-      "stream_url": "https://stream8.cinerama.uz/1229/tracks-v1a1/mono.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3464,16 +3504,6 @@
       "category": "Kids",
       "logo": "https://i.imgur.com/xv9cWSh.png",
       "stream_url": "https://cdn.pishow.tv/ott/live/1243/master.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "EpicKids.in@Digital",
-      "name": "Epic Kids Digital (1080p)",
-      "category": "Kids",
-      "logo": "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_GUBBARE/images/LOGO_HD/image.png",
-      "stream_url": "https://cc-t8lqe1o99pszu.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-t8lqe1o99pszu/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3509,31 +3539,21 @@
       }
     },
     {
-      "id": "WOWKidz.in@Hindi",
-      "name": "WOW Kidz (720p)",
+      "id": "UniqueTV.in@SD",
+      "name": "Unique TV (576p)",
       "category": "Kids",
-      "logo": "https://d229kpbsb5jevy.cloudfront.net/yupptvnew/content/common/channel/logos/mjvezt.png",
-      "stream_url": "https://yuppparoriglin.akamaized.net/181224/smil:wowkidzhindi.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
+      "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Unique_Tv.png",
+      "stream_url": "https://fta.ektv.in/live/688/master.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
     },
     {
-      "id": "WOWKidz.in@Tamil",
-      "name": "WOW Kidz Tamil (720p)",
+      "id": "ZBCartoon.in@HD",
+      "name": "ZB Cartoon (1080p)",
       "category": "Kids",
-      "logo": "https://d229kpbsb5jevy.cloudfront.net/yupptvnew/content/common/channel/logos/mjvezt.png",
-      "stream_url": "https://yuppparoriglin.akamaized.net/181224/smil:wowkidztam.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "WOWKidz.in@Telugu",
-      "name": "WOW Kidz Telugu (720p)",
-      "category": "Kids",
-      "logo": "https://d229kpbsb5jevy.cloudfront.net/yupptvnew/content/common/channel/logos/mjvezt.png",
-      "stream_url": "https://yuppparoriglin.akamaized.net/181224/smil:wowkidztelgu.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
+      "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/zbcatun.png",
+      "stream_url": "https://server.zillarbarta.com/zbcatun/video.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
