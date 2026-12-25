@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 416,
-  "last_updated": "01:34 AM 26-12-2026 BST",
+  "total_channels": 414,
+  "last_updated": "05:41 AM 26-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -1659,16 +1659,6 @@
       }
     },
     {
-      "id": "HTVSports.vn@SD",
-      "name": "HTV Sports (1080p)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/vi/3/3f/HTV_THETHAO_2014.png",
-      "stream_url": "https://dethich.pw/htvthethao/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "HorseTV.it@SD",
       "name": "Horse TV (720p)",
       "category": "Sports",
@@ -1874,16 +1864,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/z854PC3.png",
       "stream_url": "https://live.mnb.mn/hls/mnb_sport.stream.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "MRTVSports.mm@SD",
-      "name": "MRTV Sports [Not 24/7]",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/cFTR4kC.png",
-      "stream_url": "https://mrtvott.com/cache/MRTV-SPORT/master.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2134,6 +2114,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/2ByDyzL.png",
       "stream_url": "https://a-cdn.klowdtv.com/live2/nautical_720p/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ONGolf.vn@SD",
+      "name": "ON Golf (1080p)",
+      "category": "Sports",
+      "logo": "https://raw.githubusercontent.com/HaNoiIPTV/HaNoiIPTV.m3u/refs/heads/master/ON%20Golf.png",
+      "stream_url": "https://vmttv.dpdns.org/tv360/?id=vtvcab-23-golf-channel",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2969,6 +2959,16 @@
       }
     },
     {
+      "id": "SportitaliaSolocalcio.it@SD",
+      "name": "Sportitalia Solocalcio (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/hu56Ya5.png",
+      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "Sportivnyy.ru@SD",
       "name": "Sportivnyy (1080p)",
       "category": "Sports",
@@ -3439,16 +3439,6 @@
       }
     },
     {
-      "id": "TurfMovil.cl@SD",
-      "name": "Turf Movil (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/TwIe4lK.png",
-      "stream_url": "https://tvturf4.janus.cl/playlist/stream.m3u8?d=w&id=",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "TurkmenistanSport.tm@SD",
       "name": "Turkmenistan Sport (406p) [Not 24/7]",
       "category": "Sports",
@@ -3524,16 +3514,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/1vtjktv.png",
       "stream_url": "http://edge02.cdn.omxx.net/live/se/se/unit/v_sport_vinter/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "VTVPlus.uy@SD",
-      "name": "VTV Plus (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/nlHDv90.png",
-      "stream_url": "http://186.33.57.100:8000/play/a1st/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
