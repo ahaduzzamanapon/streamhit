@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 415,
-  "last_updated": "07:04 PM 25-12-2026 BST",
+  "total_channels": 416,
+  "last_updated": "01:34 AM 26-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -529,16 +529,6 @@
       }
     },
     {
-      "id": "AntenaSport.ro@SD",
-      "name": "AntenaSport",
-      "category": "Sports",
-      "logo": "https://cdn.as.ro/wp-content/themes/antenasport/images/icons-as/as.svg",
-      "stream_url": "https://stream1.antenaplay.ro/as/AS.ro/chunklist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "Arena4.hu@SD",
       "name": "Arena4",
       "category": "Sports",
@@ -864,16 +854,6 @@
       "category": "Sports",
       "logo": "https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540",
       "stream_url": "https://cdn.pishow.tv/ott/live/1161/master.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "DSportsUruguayPremium.uy@SD",
-      "name": "DSports Uruguay Premium (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/d2ZVpVo.png",
-      "stream_url": "http://186.33.57.100:8000/play/a2o3/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1799,6 +1779,16 @@
       }
     },
     {
+      "id": "LazioStyleChannel.it@HD",
+      "name": "Lazio Style Channel HD (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/vDB8HFq.png",
+      "stream_url": "https://distribution.sportitalialive.it/origin/laziostyle_abr/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "MSports.pk@SD",
       "name": "M Sports (1080p)",
       "category": "Sports",
@@ -1889,6 +1879,16 @@
       }
     },
     {
+      "id": "MRTVSports.mm@SD",
+      "name": "MRTV Sports [Not 24/7]",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/cFTR4kC.png",
+      "stream_url": "https://mrtvott.com/cache/MRTV-SPORT/master.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "MUTV.uk@SD",
       "name": "MUTV (720p)",
       "category": "Sports",
@@ -1974,6 +1974,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/gAMQfUw.png",
       "stream_url": "http://team-tv.co:81/milan/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "MonterricoTV.pe@SD",
+      "name": "Monterrico TV",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/SuVO9T7.png",
+      "stream_url": "https://h.jcp.live.opencaster.com/play_src/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2759,6 +2769,16 @@
       }
     },
     {
+      "id": "SOSKanalPlus.rs@SD",
+      "name": "SOS Kanal Plus (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/9SD40uH.png",
+      "stream_url": "https://edge-rs-04.maksnet.tv/soskanalplus/soskanalplus.stream/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "SanMarinoRTVSport.sm@SD",
       "name": "San Marino RTV Sport (720p)",
       "category": "Sports",
@@ -2944,16 +2964,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/UxflVoU.png",
       "stream_url": "http://88.212.7.14/live/sport2_cz_avc_25p/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "SportitaliaSolocalcio.it@SD",
-      "name": "Sportitalia Solocalcio (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/hu56Ya5.png",
-      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
