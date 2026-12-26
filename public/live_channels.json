@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 419,
-  "last_updated": "06:27 PM 26-12-2026 BST",
+  "total_channels": 422,
+  "last_updated": "12:38 AM 27-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -104,16 +104,6 @@
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/vIJTVia.png",
       "stream_url": "https://streaming.madanichannel.tv/static/streaming-playlists/hls/d3e49b76-ac06-4689-a641-9200445b647f/master.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "MatribhumiTV.bd@HD",
-      "name": "Matribhumi TV (720p)",
-      "category": "Bangladesh",
-      "logo": "https://www.jagobd.com/wp-content/uploads/2024/10/matribhumi.jpg",
-      "stream_url": "http://live.playmax.live/matribhumi/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -894,16 +884,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/5zMxDYq.png",
       "stream_url": "http://edge02.cdn.omxx.net/live/ro/ro/unit/digi_sport_1_hd/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "DigiSport2.ro@HD",
-      "name": "Digi Sport 2 HD (1080i)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/KWDUi3v.png",
-      "stream_url": "http://edge02.cdn.omxx.net/live/ro/ro/unit/digi_sport_2_hd/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1819,6 +1799,16 @@
       }
     },
     {
+      "id": "LazioStyleChannel.it@HD",
+      "name": "Lazio Style Channel HD (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/vDB8HFq.png",
+      "stream_url": "https://distribution.sportitalialive.it/origin/laziostyle_abr/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "MSports.pk@SD",
       "name": "M Sports (1080p)",
       "category": "Sports",
@@ -1904,16 +1894,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/z854PC3.png",
       "stream_url": "https://live.mnb.mn/hls/mnb_sport.stream.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "MRTVSports.mm@SD",
-      "name": "MRTV Sports [Not 24/7]",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/cFTR4kC.png",
-      "stream_url": "https://mrtvott.com/cache/MRTV-SPORT/master.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3019,6 +2999,26 @@
       }
     },
     {
+      "id": "SportitaliaSolocalcio.it@SD",
+      "name": "Sportitalia Solocalcio (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/hu56Ya5.png",
+      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "Sportivnyy.ru@SD",
+      "name": "Sportivnyy (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/ujS6mMo.png",
+      "stream_url": "https://live-3.otcnet.ru/sportivny/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "SportsFirstTV.us@SD",
       "name": "Sports First TV (1080p)",
       "category": "Sports",
@@ -3154,6 +3154,16 @@
       "category": "Sports",
       "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/TNT_Sports_Premium_%28Argentina%29.png/960px-TNT_Sports_Premium_%28Argentina%29.png?utm_source=es.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
       "stream_url": "http://181.78.79.131:8000/play/a0q9",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TNTSportsPremium.cl@HD",
+      "name": "TNT Sports Premium HD",
+      "category": "Sports",
+      "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/TNT_Sports_Premium_%28Argentina%29.png/960px-TNT_Sports_Premium_%28Argentina%29.png?utm_source=es.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
+      "stream_url": "https://play-fulltv.com.ar/playtvpre/tntsportschile.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3899,6 +3909,16 @@
       }
     },
     {
+      "id": "beINSports2.qa@France",
+      "name": "beIN Sports 2 France",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/vUJZSvs.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=941422",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "beINSports2Turk.tr@SD",
       "name": "beIN Sports 2 Turk (1080p)",
       "category": "Sports",
@@ -3994,6 +4014,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/uqVwDrB.png",
       "stream_url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "beINSportsEnglish2.qa@SD",
+      "name": "beIN Sports English 2",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/dWNbCyx.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=1313540",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
