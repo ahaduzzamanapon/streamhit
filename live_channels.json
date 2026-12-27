@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 325,
-  "last_updated": "12:42 AM 28-12-2026 BST",
+  "total_channels": 328,
+  "last_updated": "05:29 AM 28-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -364,16 +364,6 @@
       "category": "Sports",
       "logo": "https://static.wikia.nocookie.net/logopedia/images/8/87/Antena_Play_symbol_white_2022.svg/revision/latest/scale-to-width-down/1000?cb=20251128201145",
       "stream_url": "https://live77cdn2.antenaplay.ro/live2_sdi03/live2_sdi03_3000k.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "AntenaSport.ro@SD",
-      "name": "AntenaSport",
-      "category": "Sports",
-      "logo": "https://cdn.as.ro/wp-content/themes/antenasport/images/icons-as/as.svg",
-      "stream_url": "https://stream1.antenaplay.ro/as/AS.ro/chunklist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1399,6 +1389,16 @@
       }
     },
     {
+      "id": "HTVSports.vn@SD",
+      "name": "HTV Sports (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/vi/3/3f/HTV_THETHAO_2014.png",
+      "stream_url": "https://dethich.pw/htvthethao/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "HorseTV.it@SD",
       "name": "Horse TV (720p)",
       "category": "Sports",
@@ -1499,6 +1499,16 @@
       }
     },
     {
+      "id": "LazioStyleChannel.it@HD",
+      "name": "Lazio Style Channel HD (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/vDB8HFq.png",
+      "stream_url": "https://distribution.sportitalialive.it/origin/laziostyle_abr/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "MSports.pk@SD",
       "name": "M Sports (1080p)",
       "category": "Sports",
@@ -1524,6 +1534,16 @@
       "category": "Sports",
       "logo": "https://static.wikia.nocookie.net/logopedia/images/d/d6/M4_Sport_2025.svg/revision/latest?cb=20250725212653",
       "stream_url": "http://88.212.7.14/live/uatlmvixrr/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "MEGOGOSport.ua@SD",
+      "name": "MEGOGO Sport",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/5JmT4mW.png",
+      "stream_url": "http://194.213.121.1:4321/udp/228.0.0.19:1234",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2529,11 +2549,11 @@
       }
     },
     {
-      "id": "SportitaliaSolocalcio.it@SD",
-      "name": "Sportitalia Solocalcio (1080p)",
+      "id": "Sportivnyy.ru@SD",
+      "name": "Sportivnyy (1080p)",
       "category": "Sports",
-      "logo": "https://i.imgur.com/hu56Ya5.png",
-      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8",
+      "logo": "https://i.imgur.com/ujS6mMo.png",
+      "stream_url": "https://live-3.otcnet.ru/sportivny/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2654,6 +2674,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/4GmuJMD.png",
       "stream_url": "https://amg19223-amg19223c2-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c2-amgplt0351/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TJKTV.tr@SD",
+      "name": "TJK TV (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/3zHdkYG.png",
+      "stream_url": "https://tjktv-live.tjk.org/tjktv.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2889,16 +2919,6 @@
       }
     },
     {
-      "id": "TivibuSpor.tr@SD",
-      "name": "Tivibu Spor (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/qvrKQY3.png",
-      "stream_url": "https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/tivibusporhd.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "TraceSportStars.fr@HD",
       "name": "Trace Sport Stars (1080p)",
       "category": "Sports",
@@ -2979,11 +2999,31 @@
       }
     },
     {
+      "id": "VTV6.vn@HD",
+      "name": "VTV6 (720p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/4/4e/VTV6_new_logo_2026.webp",
+      "stream_url": "https://dethich.pw/vtv6/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "VarzeshTV.ir@SD",
       "name": "Varzesh TV (1082p)",
       "category": "Sports",
       "logo": "https://upload.wikimedia.org/wikipedia/fa/thumb/f/f5/Iribvarzesh2022.png/960px-Iribvarzesh2022.png",
       "stream_url": "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "VinhLongTV4.vn@SD",
+      "name": "Vinh Long TV 4 (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/ARhIkvR.png",
+      "stream_url": "https://dethich.pw/thvl4/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3244,16 +3284,6 @@
       "category": "Kids",
       "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Unique_Tv.png",
       "stream_url": "https://fta.ektv.in/live/688/master.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ZBCartoon.in@HD",
-      "name": "ZB Cartoon (1080p)",
-      "category": "Kids",
-      "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/zbcatun.png",
-      "stream_url": "https://server.zillarbarta.com/zbcatun/video.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
