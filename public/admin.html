@@ -1141,6 +1141,22 @@
                             <input type="number" id="inputSponsorDurationNoClick" class="form-control" min="5" max="300" placeholder="30">
                         </div>
                     </div>
+                    <div style="margin-top:14px; padding:12px 16px; background:rgba(0,245,212,0.06); border:1px solid rgba(0,245,212,0.22); border-radius:12px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                        <div>
+                            <div style="font-size:13.5px; font-weight:700; color:#E2E8F0;">📱 Android Phone Sponsor Click → Default Browser</div>
+                            <div style="font-size:11.5px; color:#94A3B8; margin-top:2px;">ON থাকলে <strong>ফোনে</strong> স্পন্সর বাটনে ক্লিক করলে ডিফল্ট ব্রাউজারে ওপেন হবে এবং নিচের সময় বাইরে না থাকলে আনলক হবে না। OFF থাকলে In-App WebView-তে ওপেন হবে। <em>(Android TV সবসময় In-App WebView-তেই খুলবে)</em></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span style="font-size:11.5px; color:#94A3B8; font-weight:600;">Stay (sec):</span>
+                                <input type="number" id="inputPhoneBrowserStaySeconds" class="form-control" min="0" max="120" value="10" style="width:72px; padding:6px 8px; text-align:center;" title="0 দিলে সাথে সাথেই আনলক হবে">
+                            </div>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="toggle_phone_open_in_browser" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Granular Placement Controls (এক এক ফিচারের অ্যাড কন্ট্রোল ও লিংক) -->
@@ -3471,6 +3487,15 @@
                         durNoClickInput.value = d.duration_no_click || 30;
                     }
 
+                    const phoneBrowserToggle = document.getElementById('toggle_phone_open_in_browser');
+                    if (phoneBrowserToggle && typeof d.phone_open_in_browser !== 'undefined') {
+                        phoneBrowserToggle.checked = !!d.phone_open_in_browser;
+                    }
+                    const phoneStayInput = document.getElementById('inputPhoneBrowserStaySeconds');
+                    if (phoneStayInput && !phoneStayInput.matches(':focus') && typeof d.phone_browser_stay_seconds !== 'undefined') {
+                        phoneStayInput.value = d.phone_browser_stay_seconds;
+                    }
+
                     // Populate Placement Controls
                     const placements = d.placements || {};
                     const placementKeys = ['download_turbo', 'player_start', 'player_interval', 'download_single', 'livetv', 'app_launch'];
@@ -3555,6 +3580,10 @@
             const durationClicked = Math.max(3, Math.min(180, parseInt(durClickedInput ? durClickedInput.value : '10') || 10));
             const durNoClickInput = document.getElementById('inputSponsorDurationNoClick');
             const durationNoClick = Math.max(5, Math.min(300, parseInt(durNoClickInput ? durNoClickInput.value : '30') || 30));
+            const phoneBrowserToggle = document.getElementById('toggle_phone_open_in_browser');
+            const phoneOpenInBrowser = phoneBrowserToggle ? phoneBrowserToggle.checked : true;
+            const phoneStayInput = document.getElementById('inputPhoneBrowserStaySeconds');
+            const phoneBrowserStaySeconds = Math.max(0, Math.min(120, parseInt(phoneStayInput ? phoneStayInput.value : '10') || 0));
             try {
                 const res = await fetch('/api/admin/ad/config', {
                     method: 'POST',
@@ -3567,6 +3596,8 @@
                         duration_clicked: durationClicked, 
                         duration_no_click: durationNoClick,
                         duration: durationClicked, 
+                        phone_open_in_browser: phoneOpenInBrowser,
+                        phone_browser_stay_seconds: phoneBrowserStaySeconds,
                         enabled: true 
                     })
                 });
@@ -3612,6 +3643,10 @@
             }
 
             const pwPayload = collectPlayerWebViewPayload();
+            const phoneBrowserToggle = document.getElementById('toggle_phone_open_in_browser');
+            const phoneOpenInBrowser = phoneBrowserToggle ? phoneBrowserToggle.checked : true;
+            const phoneStayInput = document.getElementById('inputPhoneBrowserStaySeconds');
+            const phoneBrowserStaySeconds = Math.max(0, Math.min(120, parseInt(phoneStayInput ? phoneStayInput.value : '10') || 0));
 
             try {
                 const res = await fetch('/api/admin/ad/config', {
@@ -3626,6 +3661,8 @@
                         duration_no_click: durationNoClick,
                         duration: durationClicked, 
                         playback_interval_minutes: playbackInterval,
+                        phone_open_in_browser: phoneOpenInBrowser,
+                        phone_browser_stay_seconds: phoneBrowserStaySeconds,
                         enabled: _currentAdEnabled,
                         placements: placements,
                         player_webview: pwPayload
@@ -4681,7 +4718,9 @@
                 if (isWatching) {
                     watchTitle = `<span style="color:#00F0FF; font-weight:600;">🎬 ${u.current_watching || 'Watching Video'}</span>`;
                 } else if (isOnline) {
-                    watchTitle = `<span style="color:#10B981;">Browsing</span>` + (lastTitle ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Last: ${lastTitle}</div>` : '');
+                    const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    const pageLabel = escHtml((u.current_watching || '').trim());
+                    watchTitle = `<span style="color:#10B981;">${pageLabel ? `Browsing: ${pageLabel}` : 'Browsing'}</span>` + (lastTitle ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Last: ${escHtml(lastTitle)}</div>` : '');
                 } else {
                     watchTitle = lastTitle ? `<span style="color:var(--text-muted);">Last: ${lastTitle}</span>` : `<span style="color:var(--text-muted);">–</span>`;
                 }

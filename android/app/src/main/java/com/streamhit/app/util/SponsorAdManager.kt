@@ -43,6 +43,16 @@ object SponsorAdManager {
     private const val KEY_PLAYER_WEBVIEW_HIDE_VIP = "admin_player_webview_hide_vip"
     private const val KEY_PLAYER_WEBVIEW_REFRESH = "admin_player_webview_refresh"
     private const val KEY_PLAYER_WEBVIEW_URLS = "admin_player_webview_urls"
+    private const val KEY_PHONE_OPEN_IN_BROWSER = "admin_phone_open_in_browser"
+    private const val KEY_PHONE_BROWSER_STAY_SECONDS = "admin_phone_browser_stay_seconds"
+    private const val KEY_LAST_AD_UNLOCK_MS = "last_ad_unlock_timestamp_ms"
+    private const val KEY_LAST_BROWSER_LAUNCH_MS = "last_browser_launch_timestamp_ms"
+    private const val KEY_LAST_BROWSER_REQUIRED_SEC = "last_browser_required_sec"
+    private const val RECENT_AD_COOLDOWN_MS = 45_000L
+    private const val PROCESS_KILL_RECOVERY_WINDOW_MS = 180_000L
+
+    @Volatile
+    private var appContext: Context? = null
 
     // Initial fallback only if phone is completely offline on first launch
     private const val FALLBACK_URL = "https://uplcm.com/4/12189723"
@@ -110,6 +120,18 @@ object SponsorAdManager {
         private set
 
     /**
+     * True when the user already saw/clicked a sponsor ad within the last 45 seconds.
+     * Persisted in SharedPreferences so low-RAM process kills while visiting Chrome
+     * never trigger a duplicate ad immediately upon returning to the app.
+     */
+    fun isInRecentAdCooldown(): Boolean {
+        val last = lastAdUnlockTimeMs
+        if (last <= 0L) return false
+        val elapsed = System.currentTimeMillis() - last
+        return elapsed in 0L until RECENT_AD_COOLDOWN_MS
+    }
+
+    /**
      * Checks if ad is currently unlocked for playback intervals.
      */
     fun isAdUnlocked(): Boolean {
@@ -118,6 +140,7 @@ object SponsorAdManager {
 
     fun isPlaybackIntervalUnlocked(): Boolean {
         if (!isEnabled || ReferralManager.isUserPremium()) return true
+        if (isInRecentAdCooldown()) return true
         if (!isPlacementEnabled(PLACEMENT_PLAYER_INTERVAL)) return true
         if (!isSessionUnlocked) return false
         val elapsed = System.currentTimeMillis() - lastAdUnlockTimeMs
@@ -127,6 +150,7 @@ object SponsorAdManager {
 
     fun isPlacementEnabled(placement: String): Boolean {
         if (!isEnabled || ReferralManager.isUserPremium()) return false
+        if (isInRecentAdCooldown()) return false
         val cfg = placementsMap[placement]
         return cfg?.enabled ?: false
     }
@@ -148,11 +172,35 @@ object SponsorAdManager {
     }
 
     /**
-     * Call when user finishes the sponsor visit.
+     * Call when user finishes the sponsor visit. Persists timestamp so low-RAM app restarts
+     * never re-show sponsor ads within the cooldown window.
      */
-    fun recordAdUnlock() {
-        lastAdUnlockTimeMs = System.currentTimeMillis()
+    fun recordAdUnlock(context: Context? = null) {
+        val now = System.currentTimeMillis()
+        lastAdUnlockTimeMs = now
         isSessionUnlocked = true
+        hasShownLaunchAdInSession = true
+        val ctx = (context ?: appContext)?.applicationContext ?: return
+        try {
+            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_LAST_AD_UNLOCK_MS, now)
+                .remove(KEY_LAST_BROWSER_LAUNCH_MS)
+                .remove(KEY_LAST_BROWSER_REQUIRED_SEC)
+                .apply()
+        } catch (_: Exception) {}
+    }
+
+    private fun markBrowserLaunchPersisted(context: Context, requiredSec: Int) {
+        try {
+            val now = System.currentTimeMillis()
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_LAST_BROWSER_LAUNCH_MS, now)
+                .putInt(KEY_LAST_BROWSER_REQUIRED_SEC, requiredSec)
+                .commit() // Synchronous flush before Chrome opens so low-RAM process kill never loses it
+        } catch (_: Exception) {}
     }
 
     @Volatile
@@ -162,6 +210,35 @@ object SponsorAdManager {
     @Volatile
     var isEnabled: Boolean = true
         private set
+
+    @Volatile
+    var phoneOpenInBrowser: Boolean = true
+        private set
+
+    @Volatile
+    var phoneBrowserStaySeconds: Int = 10
+        private set
+
+    data class PendingBrowserGate(
+        val placement: String,
+        val isDownloadAd: Boolean,
+        val eventTitle: String,
+        val targetUrl: String,
+        val requiredSeconds: Int,
+        val leftAtMs: Long,
+        val hasLeftApp: Boolean = false,
+        val remainingSeconds: Int = 0,
+        val needsReopenPrompt: Boolean = false
+    )
+
+    var pendingBrowserCheck by mutableStateOf<PendingBrowserGate?>(null)
+        private set
+
+    var browserGateCancelSeq by mutableIntStateOf(0)
+        private set
+
+    @Volatile
+    private var pendingBrowserAction: (() -> Unit)? = null
 
     @Volatile
     var dialogTitle: String = "VIP Sponsor Center"
@@ -201,13 +278,54 @@ object SponsorAdManager {
      * Initialize dynamic settings from local cache and fetch latest from Admin Panel.
      */
     fun init(context: Context) {
+        appContext = context.applicationContext
         try {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+
+            // Restore persisted ad unlock timestamp (survives low-RAM process kills)
+            val savedUnlockMs = prefs.getLong(KEY_LAST_AD_UNLOCK_MS, 0L)
+            if (savedUnlockMs > 0L && savedUnlockMs <= now) {
+                lastAdUnlockTimeMs = savedUnlockMs
+                val intervalMs = prefs.getInt(KEY_PLAYBACK_INTERVAL_MINUTES, 25).coerceIn(1, 180) * 60_000L
+                if ((now - savedUnlockMs) < intervalMs) {
+                    isSessionUnlocked = true
+                }
+                if ((now - savedUnlockMs) < RECENT_AD_COOLDOWN_MS) {
+                    hasShownLaunchAdInSession = true
+                }
+            }
+
+            // Recover external browser visit if Android killed the app while user was in Chrome
+            val savedBrowserLaunchMs = prefs.getLong(KEY_LAST_BROWSER_LAUNCH_MS, 0L)
+            if (savedBrowserLaunchMs > 0L && savedBrowserLaunchMs <= now) {
+                val elapsedSinceLaunch = now - savedBrowserLaunchMs
+                val reqSec = prefs.getInt(KEY_LAST_BROWSER_REQUIRED_SEC, 10).coerceIn(0, 120)
+                if (elapsedSinceLaunch in (reqSec * 1000L)..PROCESS_KILL_RECOVERY_WINDOW_MS) {
+                    // User stayed long enough in Chrome and returned after process restart -> treat as unlocked + start 45s cooldown!
+                    lastAdUnlockTimeMs = now
+                    isSessionUnlocked = true
+                    hasShownLaunchAdInSession = true
+                    prefs.edit()
+                        .putLong(KEY_LAST_AD_UNLOCK_MS, now)
+                        .remove(KEY_LAST_BROWSER_LAUNCH_MS)
+                        .remove(KEY_LAST_BROWSER_REQUIRED_SEC)
+                        .apply()
+                } else if (elapsedSinceLaunch > PROCESS_KILL_RECOVERY_WINDOW_MS) {
+                    prefs.edit()
+                        .remove(KEY_LAST_BROWSER_LAUNCH_MS)
+                        .remove(KEY_LAST_BROWSER_REQUIRED_SEC)
+                        .apply()
+                }
+            }
+
             val savedUrl = prefs.getString(KEY_ADMIN_SPONSOR_URL, null)
             if (!savedUrl.isNullOrBlank()) {
                 sponsorUrl = savedUrl
             }
             isEnabled = prefs.getBoolean(KEY_IS_ENABLED, true)
+            phoneOpenInBrowser = prefs.getBoolean(KEY_PHONE_OPEN_IN_BROWSER, true)
+            phoneBrowserStaySeconds = prefs.getInt(KEY_PHONE_BROWSER_STAY_SECONDS, 10).coerceIn(0, 120)
             durationClickedSeconds = prefs.getInt(KEY_DURATION_CLICKED, prefs.getInt(KEY_AD_DURATION, 10))
             durationNoClickSeconds = prefs.getInt(KEY_DURATION_NO_CLICK, 30)
             adDurationSeconds = durationClickedSeconds
@@ -290,6 +408,24 @@ object SponsorAdManager {
                                 isSessionUnlocked = false
                             }
                         }
+                    }
+                    val remotePhoneBrowser = body?.get("phone_open_in_browser")
+                    if (remotePhoneBrowser != null) {
+                        phoneOpenInBrowser = when (remotePhoneBrowser) {
+                            is Boolean -> remotePhoneBrowser
+                            is Number -> remotePhoneBrowser.toInt() == 1
+                            is String -> remotePhoneBrowser.equals("true", ignoreCase = true) || remotePhoneBrowser == "1"
+                            else -> true
+                        }
+                    }
+                    val remotePhoneStay = body?.get("phone_browser_stay_seconds")
+                    if (remotePhoneStay != null) {
+                        val parsedStay = when (remotePhoneStay) {
+                            is Number -> remotePhoneStay.toInt()
+                            is String -> remotePhoneStay.toDoubleOrNull()?.toInt() ?: 10
+                            else -> 10
+                        }
+                        phoneBrowserStaySeconds = parsedStay.coerceIn(0, 120)
                     }
                     val remoteDuration = body?.get("duration_clicked") ?: body?.get("duration")
                     if (remoteDuration != null) {
@@ -432,6 +568,8 @@ object SponsorAdManager {
                             val editor = prefs.edit()
                                 .putString(KEY_ADMIN_SPONSOR_URL, sponsorUrl)
                                 .putBoolean(KEY_IS_ENABLED, isEnabled)
+                                .putBoolean(KEY_PHONE_OPEN_IN_BROWSER, phoneOpenInBrowser)
+                                .putInt(KEY_PHONE_BROWSER_STAY_SECONDS, phoneBrowserStaySeconds)
                                 .putInt(KEY_AD_DURATION, durationClickedSeconds)
                                 .putInt(KEY_DURATION_CLICKED, durationClickedSeconds)
                                 .putInt(KEY_DURATION_NO_CLICK, durationNoClickSeconds)
@@ -495,16 +633,138 @@ object SponsorAdManager {
     }
 
     /**
-     * Open the sponsor URL in user's browser.
+     * Launch sponsor link according to device type & Admin Panel toggle:
+     * - Android TV: ALWAYS opens in SponsorWebViewActivity (unchanged)
+     * - Android Phone: opens in default browser when phoneOpenInBrowser is ON, else SponsorWebViewActivity
      */
-    fun openSponsorLink(context: Context): Boolean {
+    fun launchSponsor(
+        context: Context,
+        placement: String,
+        isDownloadAd: Boolean = false,
+        eventTitle: String = "",
+        onUnlockedDirectly: () -> Unit,
+        launchWebView: (Intent) -> Unit
+    ) {
+        val targetUrl = getPlacementUrl(placement)
+        if (!DeviceUtils.isTvDevice(context) && phoneOpenInBrowser) {
+            recordSponsorEvent(context, "click", eventTitle.ifBlank { placement })
+            val requiredSec = phoneBrowserStaySeconds.coerceIn(0, 120)
+            if (requiredSec <= 0) {
+                recordAdUnlock(context)
+                if (openUrlInBrowser(context, targetUrl)) {
+                    onUnlockedDirectly()
+                    return
+                }
+            } else {
+                markBrowserLaunchPersisted(context, requiredSec)
+                pendingBrowserAction = onUnlockedDirectly
+                pendingBrowserCheck = PendingBrowserGate(
+                    placement = placement,
+                    isDownloadAd = isDownloadAd,
+                    eventTitle = eventTitle.ifBlank { placement },
+                    targetUrl = targetUrl,
+                    requiredSeconds = requiredSec,
+                    leftAtMs = System.currentTimeMillis(),
+                    hasLeftApp = false,
+                    needsReopenPrompt = false
+                )
+                if (openUrlInBrowser(context, targetUrl)) {
+                    return
+                } else {
+                    // Fallback to in-app WebView if no external browser is available
+                    pendingBrowserCheck = null
+                    pendingBrowserAction = null
+                }
+            }
+        }
+        val intent = Intent(context, com.streamhit.app.ui.sponsor.SponsorWebViewActivity::class.java).apply {
+            putExtra("EXTRA_TARGET_URL", targetUrl)
+            if (isDownloadAd) {
+                putExtra("EXTRA_IS_DOWNLOAD_AD", true)
+            }
+        }
+        launchWebView(intent)
+    }
+
+    fun onHostPaused() {
+        val gate = pendingBrowserCheck ?: return
+        if (!gate.needsReopenPrompt && !gate.hasLeftApp) {
+            pendingBrowserCheck = gate.copy(hasLeftApp = true, leftAtMs = System.currentTimeMillis())
+        }
+    }
+
+    fun onHostResumed(context: Context) {
+        val gate = pendingBrowserCheck ?: return
+        if (gate.needsReopenPrompt || !gate.hasLeftApp) return
+
+        val elapsedSec = ((System.currentTimeMillis() - gate.leftAtMs) / 1000L).toInt().coerceAtLeast(0)
+        if (elapsedSec >= gate.requiredSeconds) {
+            val action = pendingBrowserAction
+            pendingBrowserAction = null
+            pendingBrowserCheck = null
+            recordAdUnlock(context)
+            android.widget.Toast.makeText(
+                context,
+                "✅ Verified! Unlocking now...",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            action?.invoke()
+        } else {
+            val remaining = (gate.requiredSeconds - elapsedSec).coerceAtLeast(1)
+            pendingBrowserCheck = gate.copy(
+                hasLeftApp = false,
+                remainingSeconds = remaining,
+                needsReopenPrompt = true
+            )
+        }
+    }
+
+    fun reopenPendingBrowser(context: Context) {
+        val gate = pendingBrowserCheck ?: return
+        val nextRequired = if (gate.remainingSeconds > 0) gate.remainingSeconds else gate.requiredSeconds
+        markBrowserLaunchPersisted(context, nextRequired)
+        pendingBrowserCheck = gate.copy(
+            requiredSeconds = nextRequired,
+            leftAtMs = System.currentTimeMillis(),
+            hasLeftApp = false,
+            remainingSeconds = 0,
+            needsReopenPrompt = false
+        )
+        if (!openUrlInBrowser(context, gate.targetUrl)) {
+            val action = pendingBrowserAction
+            pendingBrowserAction = null
+            pendingBrowserCheck = null
+            if (!gate.isDownloadAd) recordAdUnlock()
+            action?.invoke()
+        }
+    }
+
+    fun cancelPendingBrowser() {
+        pendingBrowserAction = null
+        pendingBrowserCheck = null
+        browserGateCancelSeq++
+        appContext?.let { ctx ->
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_LAST_BROWSER_LAUNCH_MS)
+                    .remove(KEY_LAST_BROWSER_REQUIRED_SEC)
+                    .apply()
+            } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Open a specific URL in user's default browser.
+     */
+    fun openUrlInBrowser(context: Context, rawUrl: String): Boolean {
         return try {
-            var url = sponsorUrl.trim().ifBlank { FALLBACK_URL }
+            var url = rawUrl.trim().ifBlank { sponsorUrl.trim().ifBlank { FALLBACK_URL } }
             if (!url.startsWith("http://") && !url.startsWith("https://")) {
                 url = "https://$url"
             }
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
             true
@@ -512,5 +772,12 @@ object SponsorAdManager {
             e.printStackTrace()
             false
         }
+    }
+
+    /**
+     * Open the sponsor URL in user's browser.
+     */
+    fun openSponsorLink(context: Context): Boolean {
+        return openUrlInBrowser(context, sponsorUrl)
     }
 }

@@ -1,0 +1,1241 @@
+# compiler: R8
+# compiler_version: 8.4.26
+# min_api: 21
+# common_typos_disable
+# {"id":"com.android.tools.r8.mapping","version":"2.2"}
+# pg_map_id: 3a333ee
+# pg_map_hash: SHA-256 3a333ee31fa9d8b855811fd15c88bee4b7673bbd3c872cdc0d8ac67925c4cc9a
+com.nxly.lite.ApiClient -> a.k:
+# {"id":"sourceFile","fileName":"ApiClient.java"}
+    java.lang.String[] HOSTS -> a
+    int activeHostIndex -> b
+    java.util.concurrent.ExecutorService EXECUTOR -> c
+    android.os.Handler MAIN -> d
+    1:32:void <clinit>():0:0 -> <clinit>
+    1:13:java.lang.String enc(java.lang.String):0:0 -> a
+    1:77:java.lang.String extractCover(org.json.JSONObject):0:0 -> b
+    1:70:java.lang.String extractGenre(org.json.JSONObject):0:0 -> c
+    1:46:java.lang.String extractYear(org.json.JSONObject):0:0 -> d
+    1:215:java.util.List parseSeasons(org.json.JSONArray):0:0 -> e
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lorg/json/JSONArray;)Ljava/util/ArrayList;"}
+    3:24:void com.nxly.lite.Models$MediaItem.<init>():0:0 -> f
+    3:24:com.nxly.lite.Models$MediaItem parseSummary(org.json.JSONObject):0 -> f
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lorg/json/JSONObject;)La/F;"}
+    25:146:com.nxly.lite.Models$MediaItem parseSummary(org.json.JSONObject):0:0 -> f
+    1:6:void postMain(java.lang.Runnable):0:0 -> g
+    1:1:java.lang.String requestRaw(java.lang.String,java.lang.String):0:0 -> h
+    10:15:java.lang.String getActiveBaseUrl():0:0 -> i
+    10:15:java.lang.String rewriteToActiveHost(java.lang.String):0 -> i
+    16:75:java.lang.String rewriteToActiveHost(java.lang.String):0:0 -> i
+    10:19:java.lang.String getFallbackBaseUrl():0:0 -> j
+    10:19:java.lang.String rewriteToFallbackHost(java.lang.String):0 -> j
+    20:78:java.lang.String rewriteToFallbackHost(java.lang.String):0:0 -> j
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda0 -> a.a:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ApiClient$$ExternalSyntheticLambda0.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$11338615a01653d78322b786e8a8f7297ec788a960db498057b082584140f37c$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$11338615a01653d78322b786e8a8f7297ec788a960db498057b082584140f37c$0.f$1 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$11338615a01653d78322b786e8a8f7297ec788a960db498057b082584140f37c$0.f$2 -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda0.<init>(java.lang.String,java.lang.Object,java.lang.Object,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void com.nxly.lite.ImageLoader.lambda$load$0(java.lang.String,android.widget.ImageView,android.graphics.Bitmap):0:0 -> run
+    1:1:void a.ApiClient$$ExternalSyntheticLambda0.run():0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:2:void a.ApiClient$$ExternalSyntheticLambda0.run():0:0 -> run
+    3:3:void com.nxly.lite.ApiClient.lambda$fetchDetail$11(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0:0 -> run
+    3:3:void a.ApiClient$$ExternalSyntheticLambda0.run():0 -> run
+    4:4:void com.nxly.lite.Models$Dub.<init>():0:0 -> run
+    4:4:void com.nxly.lite.ApiClient.lambda$fetchDetail$11(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0 -> run
+    4:4:void a.ApiClient$$ExternalSyntheticLambda0.run():0 -> run
+    5:5:void com.nxly.lite.ApiClient.lambda$fetchDetail$11(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0:0 -> run
+    5:5:void a.ApiClient$$ExternalSyntheticLambda0.run():0 -> run
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda1 -> a.e:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$3ae3f294e8e61e208d32ec6848d8305a830a431899edce18868d910a0cf01fba$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$3ae3f294e8e61e208d32ec6848d8305a830a431899edce18868d910a0cf01fba$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$3ae3f294e8e61e208d32ec6848d8305a830a431899edce18868d910a0cf01fba$0.f$2 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$3ae3f294e8e61e208d32ec6848d8305a830a431899edce18868d910a0cf01fba$0.f$3 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$3ae3f294e8e61e208d32ec6848d8305a830a431899edce18868d910a0cf01fba$0.f$4 -> e
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda1.<init>(java.lang.String,java.lang.String,int,int,a.PlayerActivity$3):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;Ljava/lang/String;IILa/T;)V"}
+    1:1:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    2:2:void com.nxly.lite.Models$StreamSource.<init>():0:0 -> run
+    2:2:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0 -> run
+    3:3:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> run
+    4:4:java.lang.String com.nxly.lite.ApiClient.getActiveBaseUrl():0:0 -> run
+    4:4:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0 -> run
+    5:5:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> run
+    6:6:void com.nxly.lite.ApiClient$1.<init>():0:0 -> run
+    6:6:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0 -> run
+    7:7:void com.nxly.lite.ApiClient.lambda$fetchResources$14(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> run
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda10 -> a.b:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$db334cefef1663c865d676c83bee010c51ab700c2be5617c1c98059b4545feb4$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$db334cefef1663c865d676c83bee010c51ab700c2be5617c1c98059b4545feb4$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$db334cefef1663c865d676c83bee010c51ab700c2be5617c1c98059b4545feb4$0.f$2 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda10.<init>(int,int,a.MainActivity$2):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(IILa/A;)V"}
+    1:1:void com.nxly.lite.ApiClient.lambda$fetchBrowse$5(int,int,com.nxly.lite.ApiClient$Callback):0:0 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda11 -> a.c:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ApiClient$$ExternalSyntheticLambda11.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$3$63c6a3eaa99f99becd125b85b9335a491f63212db21c0374ac5b7ba9f1429143$0.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.util.List com.nxly.lite.ApiClient$$InternalSyntheticLambda$3$63c6a3eaa99f99becd125b85b9335a491f63212db21c0374ac5b7ba9f1429143$0.f$1 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda11.<init>(a.ApiClient$Callback,java.util.ArrayList,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/j;Ljava/util/ArrayList;I)V"}
+    6:13:void com.nxly.lite.ApiClient.lambda$fetchHome$0(com.nxly.lite.ApiClient$Callback,java.util.List):0:0 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    14:21:void com.nxly.lite.ApiClient.lambda$fetchResources$12(com.nxly.lite.ApiClient$Callback,java.util.List):0:0 -> run
+    22:29:void com.nxly.lite.ApiClient.lambda$search$6(com.nxly.lite.ApiClient$Callback,java.util.List):0:0 -> run
+    30:38:void com.nxly.lite.ApiClient.lambda$fetchBrowse$3(com.nxly.lite.ApiClient$Callback,java.util.List):0:0 -> run
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda12 -> a.d:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ApiClient$$ExternalSyntheticLambda12.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$3$63c6a3eaa99f99becd125b85b9335a491f63212db21c0374ac5b7ba9f1429143$1.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.nxly.lite.ApiClient$$InternalSyntheticLambda$3$63c6a3eaa99f99becd125b85b9335a491f63212db21c0374ac5b7ba9f1429143$1.f$1 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda12.<init>(a.ApiClient$Callback,java.lang.String,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/j;Ljava/lang/String;I)V"}
+    6:13:void com.nxly.lite.ApiClient.lambda$fetchDetail$10(com.nxly.lite.ApiClient$Callback,java.lang.String):0:0 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    14:21:void com.nxly.lite.ApiClient.lambda$fetchHome$1(com.nxly.lite.ApiClient$Callback,java.lang.String):0:0 -> run
+    22:29:void com.nxly.lite.ApiClient.lambda$fetchResources$13(com.nxly.lite.ApiClient$Callback,java.lang.String):0:0 -> run
+    30:37:void com.nxly.lite.ApiClient.lambda$search$7(com.nxly.lite.ApiClient$Callback,java.lang.String):0:0 -> run
+    38:46:void com.nxly.lite.ApiClient.lambda$fetchBrowse$4(com.nxly.lite.ApiClient$Callback,java.lang.String):0:0 -> run
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda2 -> a.f:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ApiClient$$ExternalSyntheticLambda2.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$1$b52d16c75be339d8a7832a9cc01fd223a2af7ab0ff4b36f4eaa6fef01e933438$0.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda2.<init>(java.lang.Object,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void com.nxly.lite.PlayerActivity.lambda$new$0():0:0 -> run
+    1:1:void a.ApiClient$$ExternalSyntheticLambda2.run():0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:2:void a.ApiClient$$ExternalSyntheticLambda2.run():0:0 -> run
+    3:3:void com.nxly.lite.LocalStreamProxy.lambda$start$1():0:0 -> run
+    3:3:void a.ApiClient$$ExternalSyntheticLambda2.run():0 -> run
+    4:4:void a.ApiClient$$ExternalSyntheticLambda2.run():0:0 -> run
+    5:5:void com.nxly.lite.ApiClient.lambda$fetchHome$2(com.nxly.lite.ApiClient$Callback):0:0 -> run
+    5:5:void a.ApiClient$$ExternalSyntheticLambda2.run():0 -> run
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda5 -> a.g:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ApiClient$$ExternalSyntheticLambda5.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$8cf87f59f93f95d710f7af0b52b30544bda8d21bc5f49a3f770f8454906ca28c$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$8cf87f59f93f95d710f7af0b52b30544bda8d21bc5f49a3f770f8454906ca28c$0.f$1 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$8cf87f59f93f95d710f7af0b52b30544bda8d21bc5f49a3f770f8454906ca28c$0.f$2 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$8cf87f59f93f95d710f7af0b52b30544bda8d21bc5f49a3f770f8454906ca28c$0.f$3 -> e
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda5.<init>(int,int,android.widget.ImageView,java.lang.String):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:2:void a.ApiClient$$ExternalSyntheticLambda5.<init>(java.lang.String,int,a.MainActivity$2):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;ILa/A;)V"}
+    1:1:android.graphics.Bitmap com.nxly.lite.ImageLoader.downloadDownsampled(java.lang.String,int,int):0:0 -> run
+    1:1:void com.nxly.lite.ImageLoader.lambda$load$1(java.lang.String,int,int,android.widget.ImageView):0 -> run
+    1:1:void a.ApiClient$$ExternalSyntheticLambda5.run():0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:2:void com.nxly.lite.ImageLoader.lambda$load$1(java.lang.String,int,int,android.widget.ImageView):0:0 -> run
+    2:2:void a.ApiClient$$ExternalSyntheticLambda5.run():0 -> run
+    3:3:void a.ApiClient$$ExternalSyntheticLambda5.run():0:0 -> run
+    4:4:void com.nxly.lite.ApiClient.lambda$search$8(java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> run
+    4:4:void a.ApiClient$$ExternalSyntheticLambda5.run():0 -> run
+com.nxly.lite.ApiClient$$ExternalSyntheticLambda8 -> a.h:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ApiClient$$ExternalSyntheticLambda8.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.ApiClient$Callback com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$d47534a706623de6819e1609a49678cb141f42a87240140185957abac324c458$0.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.Models$MediaDetail com.nxly.lite.ApiClient$$InternalSyntheticLambda$2$d47534a706623de6819e1609a49678cb141f42a87240140185957abac324c458$0.f$1 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.ApiClient$$ExternalSyntheticLambda8.<init>(java.lang.Object,java.lang.Object,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0:0 -> run
+    1:1:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    2:2:long com.nxly.lite.LocalStreamProxy.parseTotalFromContentRange(java.lang.String):0:0 -> run
+    2:2:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0 -> run
+    2:2:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+    3:3:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0:0 -> run
+    3:3:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+    4:4:long com.nxly.lite.LocalStreamProxy.parseContentLength(java.net.HttpURLConnection):0:0 -> run
+    4:4:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0 -> run
+    4:4:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+    5:5:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0:0 -> run
+    5:5:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+    6:6:long com.nxly.lite.LocalStreamProxy.parseContentLength(java.net.HttpURLConnection):0:0 -> run
+    6:6:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0 -> run
+    6:6:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+    7:7:void com.nxly.lite.LocalStreamProxy.handleClient(java.net.Socket):0:0 -> run
+    7:7:void com.nxly.lite.LocalStreamProxy.lambda$start$0(java.net.Socket):0 -> run
+    8:8:void com.nxly.lite.ApiClient.lambda$fetchDetail$9(com.nxly.lite.ApiClient$Callback,com.nxly.lite.Models$MediaDetail):0:0 -> run
+com.nxly.lite.ApiClient$1 -> a.i:
+# {"id":"sourceFile","fileName":"ApiClient.java"}
+    5:13:int compare(com.nxly.lite.Models$StreamSource,com.nxly.lite.Models$StreamSource):0:0 -> compare
+    5:13:int compare(java.lang.Object,java.lang.Object):0 -> compare
+com.nxly.lite.ApiClient$Callback -> a.j:
+# {"id":"sourceFile","fileName":"ApiClient.java"}
+    void onSuccess(java.lang.Object) -> a
+    void onError(java.lang.String) -> b
+com.nxly.lite.DetailActivity -> com.nxly.lite.DetailActivity:
+# {"id":"sourceFile","fileName":"DetailActivity.java"}
+    java.lang.String subjectId -> a
+    java.lang.String detailPath -> b
+    java.lang.String initialTitle -> c
+    java.lang.String initialCover -> d
+    int initialType -> e
+    com.nxly.lite.Models$MediaDetail currentDetail -> f
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/E;"}
+    int selectedSeasonIndex -> g
+    android.widget.ImageView posterView -> h
+    android.widget.TextView titleView -> i
+    android.widget.TextView metaView -> j
+    android.widget.TextView descView -> k
+    android.widget.ProgressBar loadingBar -> l
+    android.widget.LinearLayout dubSection -> m
+    android.widget.LinearLayout dubRow -> n
+    android.widget.Button continueBtn -> o
+    android.widget.LinearLayout moviePlaySection -> p
+    android.widget.Button playMovieBtn -> q
+    android.widget.LinearLayout seriesSection -> r
+    android.widget.LinearLayout seasonRow -> s
+    android.widget.LinearLayout episodeGridContainer -> t
+    int $r8$clinit -> u
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:int dp(int):0:0 -> a
+    1:1:void launchPlayer(com.nxly.lite.Models$MediaDetail,int,int,java.util.List,int):0:0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/E;IILjava/util/List;I)V"}
+    1:1:android.graphics.drawable.GradientDrawable pillBg(int,int,int):0:0 -> c
+    5:437:void renderSeasonsAndEpisodes(com.nxly.lite.Models$MediaDetail):0:0 -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/E;)V"}
+    1:74:void updateContinueButton(com.nxly.lite.Models$MediaDetail):0:0 -> e
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/E;)V"}
+    1:1:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    1:1:void onCreate(android.os.Bundle):0 -> onCreate
+    2:2:void onCreate(android.os.Bundle):0:0 -> onCreate
+    3:3:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    3:3:void onCreate(android.os.Bundle):0 -> onCreate
+    4:4:void onCreate(android.os.Bundle):0:0 -> onCreate
+    5:5:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    5:5:void onCreate(android.os.Bundle):0 -> onCreate
+    6:6:void onCreate(android.os.Bundle):0:0 -> onCreate
+    7:7:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    7:7:void onCreate(android.os.Bundle):0 -> onCreate
+    8:8:void onCreate(android.os.Bundle):0:0 -> onCreate
+    9:9:void buildUi():0:0 -> onCreate
+    9:9:void onCreate(android.os.Bundle):0 -> onCreate
+    10:10:void onCreate(android.os.Bundle):0:0 -> onCreate
+    11:11:void loadDetails(java.lang.String,java.lang.String):0:0 -> onCreate
+    11:11:void onCreate(android.os.Bundle):0 -> onCreate
+    12:12:void com.nxly.lite.ApiClient.fetchDetail(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0:0 -> onCreate
+    12:12:void loadDetails(java.lang.String,java.lang.String):0 -> onCreate
+    12:12:void onCreate(android.os.Bundle):0 -> onCreate
+    13:13:void com.nxly.lite.ApiClient.runAsync(java.lang.Runnable):0:0 -> onCreate
+    13:13:void com.nxly.lite.ApiClient.fetchDetail(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0 -> onCreate
+    13:13:void loadDetails(java.lang.String,java.lang.String):0 -> onCreate
+    13:13:void onCreate(android.os.Bundle):0 -> onCreate
+com.nxly.lite.DetailActivity$$ExternalSyntheticLambda0 -> a.l:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.DetailActivity$$ExternalSyntheticLambda0.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.DetailActivity com.nxly.lite.DetailActivity$$InternalSyntheticLambda$1$a9336f9a93ded63610143d9437464a4c6c1150072e777278f4c8e6cd04b47229$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.DetailActivity$$ExternalSyntheticLambda0.<init>(com.nxly.lite.DetailActivity,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    6:15:void com.nxly.lite.DetailActivity.lambda$buildUi$1(android.view.View):0:0 -> onClick
+    6:15:void a.DetailActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+    16:19:void com.nxly.lite.DetailActivity.launchPlayer(com.nxly.lite.Models$MediaDetail,int,int,java.util.List):0:0 -> onClick
+    16:19:void com.nxly.lite.DetailActivity.lambda$buildUi$1(android.view.View):0 -> onClick
+    16:19:void a.DetailActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0 -> onClick
+    20:21:void a.DetailActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0:0 -> onClick
+    22:28:void com.nxly.lite.DetailActivity.lambda$buildUi$0(android.view.View):0:0 -> onClick
+    22:28:void a.DetailActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0 -> onClick
+com.nxly.lite.DetailActivity$$ExternalSyntheticLambda2 -> a.m:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.DetailActivity com.nxly.lite.DetailActivity$$InternalSyntheticLambda$1$ecbfddfc974da85909eaff2bc93962732e25b9685c6e657295f44fcba39fd9bd$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.WatchHistory$Entry com.nxly.lite.DetailActivity$$InternalSyntheticLambda$1$ecbfddfc974da85909eaff2bc93962732e25b9685c6e657295f44fcba39fd9bd$0.f$1 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/V;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.Models$MediaDetail com.nxly.lite.DetailActivity$$InternalSyntheticLambda$1$ecbfddfc974da85909eaff2bc93962732e25b9685c6e657295f44fcba39fd9bd$0.f$2 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/E;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.DetailActivity$$ExternalSyntheticLambda2.<init>(com.nxly.lite.DetailActivity,a.WatchHistory$Entry,a.Models$MediaDetail):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/nxly/lite/DetailActivity;La/V;La/E;)V"}
+    8:67:void com.nxly.lite.DetailActivity.lambda$updateContinueButton$5(com.nxly.lite.WatchHistory$Entry,com.nxly.lite.Models$MediaDetail,android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/view/View;)V"}
+com.nxly.lite.DetailActivity$$ExternalSyntheticLambda3 -> a.n:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.DetailActivity com.nxly.lite.DetailActivity$$InternalSyntheticLambda$3$387292ea936e94feb00db2e2d4dd2776a35894eaa55c3219376d99318349c7d4$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    boolean com.nxly.lite.DetailActivity$$InternalSyntheticLambda$3$387292ea936e94feb00db2e2d4dd2776a35894eaa55c3219376d99318349c7d4$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.Models$Dub com.nxly.lite.DetailActivity$$InternalSyntheticLambda$3$387292ea936e94feb00db2e2d4dd2776a35894eaa55c3219376d99318349c7d4$0.f$2 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/D;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.DetailActivity$$ExternalSyntheticLambda3.<init>(com.nxly.lite.DetailActivity,boolean,a.Models$Dub):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/nxly/lite/DetailActivity;ZLa/D;)V"}
+    9:18:void com.nxly.lite.DetailActivity.lambda$renderDetail$2(boolean,com.nxly.lite.Models$Dub,android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/view/View;)V"}
+    19:28:void com.nxly.lite.DetailActivity.loadDetails(java.lang.String,java.lang.String):0:0 -> onClick
+    19:28:void com.nxly.lite.DetailActivity.lambda$renderDetail$2(boolean,com.nxly.lite.Models$Dub,android.view.View):0 -> onClick
+    29:33:void com.nxly.lite.ApiClient.fetchDetail(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0:0 -> onClick
+    29:33:void com.nxly.lite.DetailActivity.loadDetails(java.lang.String,java.lang.String):0 -> onClick
+    29:33:void com.nxly.lite.DetailActivity.lambda$renderDetail$2(boolean,com.nxly.lite.Models$Dub,android.view.View):0 -> onClick
+    34:39:void com.nxly.lite.ApiClient.runAsync(java.lang.Runnable):0:0 -> onClick
+    34:39:void com.nxly.lite.ApiClient.fetchDetail(java.lang.String,java.lang.String,com.nxly.lite.ApiClient$Callback):0 -> onClick
+    34:39:void com.nxly.lite.DetailActivity.loadDetails(java.lang.String,java.lang.String):0 -> onClick
+    34:39:void com.nxly.lite.DetailActivity.lambda$renderDetail$2(boolean,com.nxly.lite.Models$Dub,android.view.View):0 -> onClick
+com.nxly.lite.DetailActivity$$ExternalSyntheticLambda4 -> a.o:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.DetailActivity com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.Models$MediaDetail com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$0.f$2 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/E;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.DetailActivity$$ExternalSyntheticLambda4.<init>(com.nxly.lite.DetailActivity,int,a.Models$MediaDetail):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/nxly/lite/DetailActivity;ILa/E;)V"}
+    1:12:void com.nxly.lite.DetailActivity.lambda$renderSeasonsAndEpisodes$3(int,com.nxly.lite.Models$MediaDetail,android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/view/View;)V"}
+com.nxly.lite.DetailActivity$$ExternalSyntheticLambda5 -> a.p:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.DetailActivity com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$1.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.Models$MediaDetail com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$1.f$1 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/E;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.Models$Season com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$1.f$2 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/G;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$1.f$3 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.util.List com.nxly.lite.DetailActivity$$InternalSyntheticLambda$4$d3cd4ed3820000eace8fb74412476a69f0d090bdcebf888896b68455a12e2670$1.f$4 -> e
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.DetailActivity$$ExternalSyntheticLambda5.<init>(com.nxly.lite.DetailActivity,a.Models$MediaDetail,a.Models$Season,int,java.util.ArrayList):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/nxly/lite/DetailActivity;La/E;La/G;ILjava/util/ArrayList;)V"}
+    8:12:void com.nxly.lite.DetailActivity.lambda$renderSeasonsAndEpisodes$4(com.nxly.lite.Models$MediaDetail,com.nxly.lite.Models$Season,int,java.util.List,android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/view/View;)V"}
+    13:22:void com.nxly.lite.DetailActivity.launchPlayer(com.nxly.lite.Models$MediaDetail,int,int,java.util.List):0:0 -> onClick
+    13:22:void com.nxly.lite.DetailActivity.lambda$renderSeasonsAndEpisodes$4(com.nxly.lite.Models$MediaDetail,com.nxly.lite.Models$Season,int,java.util.List,android.view.View):0 -> onClick
+com.nxly.lite.DetailActivity$1 -> a.q:
+# {"id":"sourceFile","fileName":"DetailActivity.java"}
+    com.nxly.lite.DetailActivity this$0 -> a
+    1:6:void <init>(com.nxly.lite.DetailActivity):0:0 -> <init>
+    3:12:void onSuccess(com.nxly.lite.Models$MediaDetail):0:0 -> a
+    3:12:void onSuccess(java.lang.Object):0 -> a
+    13:16:android.widget.ProgressBar com.nxly.lite.DetailActivity.access$000(com.nxly.lite.DetailActivity):0:0 -> a
+    13:16:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    13:16:void onSuccess(java.lang.Object):0 -> a
+    17:19:void onSuccess(com.nxly.lite.Models$MediaDetail):0:0 -> a
+    17:19:void onSuccess(java.lang.Object):0 -> a
+    20:21:com.nxly.lite.Models$MediaDetail com.nxly.lite.DetailActivity.access$102(com.nxly.lite.DetailActivity,com.nxly.lite.Models$MediaDetail):0:0 -> a
+    20:21:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    20:21:void onSuccess(java.lang.Object):0 -> a
+    22:23:void onSuccess(com.nxly.lite.Models$MediaDetail):0:0 -> a
+    22:23:void onSuccess(java.lang.Object):0 -> a
+    24:25:java.lang.String com.nxly.lite.DetailActivity.access$202(com.nxly.lite.DetailActivity,java.lang.String):0:0 -> a
+    24:25:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    24:25:void onSuccess(java.lang.Object):0 -> a
+    26:27:void onSuccess(com.nxly.lite.Models$MediaDetail):0:0 -> a
+    26:27:void onSuccess(java.lang.Object):0 -> a
+    28:30:java.lang.String com.nxly.lite.DetailActivity.access$302(com.nxly.lite.DetailActivity,java.lang.String):0:0 -> a
+    28:30:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    28:30:void onSuccess(java.lang.Object):0 -> a
+    31:32:int com.nxly.lite.DetailActivity.access$402(com.nxly.lite.DetailActivity,int):0:0 -> a
+    31:32:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    31:32:void onSuccess(java.lang.Object):0 -> a
+    33:34:void com.nxly.lite.DetailActivity.renderDetail(com.nxly.lite.Models$MediaDetail):0:0 -> a
+    33:34:void com.nxly.lite.DetailActivity.access$500(com.nxly.lite.DetailActivity,com.nxly.lite.Models$MediaDetail):0 -> a
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    33:34:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    33:34:void onSuccess(java.lang.Object):0 -> a
+    35:444:void com.nxly.lite.DetailActivity.renderDetail(com.nxly.lite.Models$MediaDetail):0:0 -> a
+    35:444:void com.nxly.lite.DetailActivity.access$500(com.nxly.lite.DetailActivity,com.nxly.lite.Models$MediaDetail):0 -> a
+    35:444:void onSuccess(com.nxly.lite.Models$MediaDetail):0 -> a
+    35:444:void onSuccess(java.lang.Object):0 -> a
+    10:13:android.widget.ProgressBar com.nxly.lite.DetailActivity.access$000(com.nxly.lite.DetailActivity):0:0 -> b
+    10:13:void onError(java.lang.String):0 -> b
+    14:38:void onError(java.lang.String):0:0 -> b
+    39:43:int com.nxly.lite.DetailActivity.access$600(com.nxly.lite.DetailActivity):0:0 -> b
+    39:43:void onError(java.lang.String):0 -> b
+    44:45:java.lang.String com.nxly.lite.DetailActivity.access$200(com.nxly.lite.DetailActivity):0:0 -> b
+    44:45:void onError(java.lang.String):0 -> b
+    46:56:void onError(java.lang.String):0:0 -> b
+    57:58:java.lang.String com.nxly.lite.DetailActivity.access$200(com.nxly.lite.DetailActivity):0:0 -> b
+    57:58:void onError(java.lang.String):0 -> b
+    59:60:void onError(java.lang.String):0:0 -> b
+    61:62:java.lang.String com.nxly.lite.DetailActivity.access$300(com.nxly.lite.DetailActivity):0:0 -> b
+    61:62:void onError(java.lang.String):0 -> b
+    63:64:void onError(java.lang.String):0:0 -> b
+    65:66:java.lang.String com.nxly.lite.DetailActivity.access$700(com.nxly.lite.DetailActivity):0:0 -> b
+    65:66:void onError(java.lang.String):0 -> b
+    67:70:void onError(java.lang.String):0:0 -> b
+    71:72:com.nxly.lite.Models$MediaDetail com.nxly.lite.DetailActivity.access$102(com.nxly.lite.DetailActivity,com.nxly.lite.Models$MediaDetail):0:0 -> b
+    71:72:void onError(java.lang.String):0 -> b
+    73:75:android.widget.LinearLayout com.nxly.lite.DetailActivity.access$800(com.nxly.lite.DetailActivity):0:0 -> b
+    73:75:void onError(java.lang.String):0 -> b
+    76:79:void onError(java.lang.String):0:0 -> b
+com.nxly.lite.ImageLoader -> a.s:
+# {"id":"sourceFile","fileName":"ImageLoader.java"}
+    android.util.LruCache CACHE -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/r;"}
+    java.util.concurrent.ExecutorService POOL -> b
+    android.os.Handler MAIN -> c
+    5:7:void com.nxly.lite.ImageLoader$1.<init>(int):0:0 -> <clinit>
+    5:7:void <clinit>():0 -> <clinit>
+    8:28:void <clinit>():0:0 -> <clinit>
+    1:1:void load(android.widget.ImageView,java.lang.String,int,int):0:0 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(IILandroid/widget/ImageView;Ljava/lang/String;)V"}
+com.nxly.lite.ImageLoader$1 -> a.r:
+# {"id":"sourceFile","fileName":"ImageLoader.java"}
+    5:11:int sizeOf(java.lang.String,android.graphics.Bitmap):0:0 -> sizeOf
+    5:11:int sizeOf(java.lang.Object,java.lang.Object):0 -> sizeOf
+com.nxly.lite.LocalStreamProxy -> a.u:
+# {"id":"sourceFile","fileName":"LocalStreamProxy.java"}
+    java.net.ServerSocket serverSocket -> a
+    boolean running -> b
+    java.util.concurrent.ExecutorService workers -> c
+    java.util.List candidates -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    int stickyCandidateIndex -> e
+    long cachedTotalLength -> f
+    java.lang.String cachedContentType -> g
+    1:31:void <init>():0:0 -> <init>
+    3:37:java.lang.String appendFullDownloadParam(java.lang.String):0:0 -> a
+    1:1:java.net.HttpURLConnection openBestUpstream(java.util.List,java.lang.String,boolean):0:0 -> b
+    1:1:java.net.HttpURLConnection openFollowingRedirects(java.lang.String,boolean,java.lang.String,boolean):0:0 -> c
+    6:100:long[] parseClientRange(java.lang.String):0:0 -> d
+    1:32:void sendSimpleError(java.io.OutputStream,java.lang.String):0:0 -> e
+    1:1:java.lang.String setTarget(java.lang.String,java.lang.String,boolean):0:0 -> f
+    1:58:void start():0:0 -> g
+com.nxly.lite.LocalStreamProxy$Candidate -> a.t:
+# {"id":"sourceFile","fileName":"LocalStreamProxy.java"}
+    java.lang.String url -> a
+    boolean isDirectCdn -> b
+    1:8:void <init>(java.lang.String,boolean):0:0 -> <init>
+com.nxly.lite.MainActivity -> com.nxly.lite.MainActivity:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    android.widget.EditText searchInput -> a
+    android.widget.TextView clearSearchBtn -> b
+    android.widget.TextView tabHome -> c
+    android.widget.TextView tabMovies -> d
+    android.widget.TextView tabSeries -> e
+    android.widget.LinearLayout continueSection -> f
+    android.widget.LinearLayout continueRow -> g
+    android.widget.TextView statusLabel -> h
+    android.widget.GridView gridView -> i
+    android.widget.ProgressBar progressBar -> j
+    android.widget.LinearLayout errorBox -> k
+    android.widget.TextView errorText -> l
+    android.widget.Button loadMoreBtn -> m
+    java.util.List items -> n
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    com.nxly.lite.MainActivity$MediaGridAdapter adapter -> o
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/B;"}
+    int currentMode -> p
+    int currentPage -> q
+    java.lang.String currentQuery -> r
+    boolean isLoading -> s
+    int requestSeq -> t
+    int $r8$clinit -> u
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:2:void showError(java.lang.String):0:0 -> a
+    1:2:void access$700(com.nxly.lite.MainActivity,java.lang.String):0 -> a
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    3:12:void showError(java.lang.String):0:0 -> a
+    3:12:void access$700(com.nxly.lite.MainActivity,java.lang.String):0 -> a
+    1:1:int dp(int):0:0 -> b
+    68:72:void com.nxly.lite.ApiClient.fetchBrowse(int,int,com.nxly.lite.ApiClient$Callback):0:0 -> c
+    68:72:void loadBrowse(int,int,boolean):0 -> c
+    73:78:void com.nxly.lite.ApiClient.runAsync(java.lang.Runnable):0:0 -> c
+    73:78:void com.nxly.lite.ApiClient.fetchBrowse(int,int,com.nxly.lite.ApiClient$Callback):0 -> c
+    73:78:void loadBrowse(int,int,boolean):0 -> c
+    30:35:void com.nxly.lite.ApiClient.fetchHome(com.nxly.lite.ApiClient$Callback):0:0 -> d
+    30:35:void loadHome():0 -> d
+    36:41:void com.nxly.lite.ApiClient.runAsync(java.lang.Runnable):0:0 -> d
+    36:41:void com.nxly.lite.ApiClient.fetchHome(com.nxly.lite.ApiClient$Callback):0 -> d
+    36:41:void loadHome():0 -> d
+    55:59:void com.nxly.lite.ApiClient.search(java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> e
+    55:59:void loadSearch(java.lang.String,int,boolean):0 -> e
+    60:65:void com.nxly.lite.ApiClient.runAsync(java.lang.Runnable):0:0 -> e
+    60:65:void com.nxly.lite.ApiClient.search(java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0 -> e
+    60:65:void loadSearch(java.lang.String,int,boolean):0 -> e
+    1:1:android.widget.TextView makeTab(java.lang.String):0:0 -> f
+    1:1:android.graphics.drawable.GradientDrawable pillBg(int,int,int):0:0 -> g
+    1:1:int com.nxly.lite.WatchHistory$Entry.getPercent():0:0 -> h
+    1:1:void refreshContinueWatching():0 -> h
+    2:2:void refreshContinueWatching():0:0 -> h
+    1:1:void setLoadingState(boolean,boolean):0:0 -> i
+    1:1:void styleTab(android.widget.TextView,boolean):0:0 -> j
+    37:57:void hideKeyboard():0:0 -> k
+    37:57:void triggerSearch():0 -> k
+    58:69:void triggerSearch():0:0 -> k
+    1:1:void updateTabStyles():0:0 -> l
+    1:1:void buildUi():0:0 -> onCreate
+    1:1:void onCreate(android.os.Bundle):0 -> onCreate
+    2:2:void onCreate(android.os.Bundle):0:0 -> onCreate
+    8:13:void com.nxly.lite.ImageLoader.clearMemory():0:0 -> onTrimMemory
+    8:13:void onTrimMemory(int):0 -> onTrimMemory
+com.nxly.lite.MainActivity$$ExternalSyntheticLambda0 -> a.v:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.MainActivity$$ExternalSyntheticLambda0.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.MainActivity com.nxly.lite.MainActivity$$InternalSyntheticLambda$1$44f5658a251563bf112a7ac81394e7ea819b100899186d83fa5dbaaf0cc37b41$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.WatchHistory$Entry com.nxly.lite.MainActivity$$InternalSyntheticLambda$1$44f5658a251563bf112a7ac81394e7ea819b100899186d83fa5dbaaf0cc37b41$0.f$1 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/V;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.MainActivity$$ExternalSyntheticLambda0.<init>(com.nxly.lite.MainActivity,a.WatchHistory$Entry,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/nxly/lite/MainActivity;La/V;I)V"}
+    15:81:void com.nxly.lite.MainActivity.lambda$refreshContinueWatching$10(com.nxly.lite.WatchHistory$Entry,android.view.View):0:0 -> onClick
+    15:81:void a.MainActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+    82:86:void a.MainActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0:0 -> onClick
+    87:96:void com.nxly.lite.MainActivity.lambda$refreshContinueWatching$9(com.nxly.lite.WatchHistory$Entry,android.view.View):0:0 -> onClick
+    87:96:void a.MainActivity$$ExternalSyntheticLambda0.onClick(android.view.View):0 -> onClick
+com.nxly.lite.MainActivity$$ExternalSyntheticLambda10 -> a.w:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.MainActivity$$ExternalSyntheticLambda10.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.MainActivity com.nxly.lite.MainActivity$$InternalSyntheticLambda$1$7cb14d964c3d2a65b607f3429904c50d0c057418933002045d6a9416f2aaec20$8.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.MainActivity$$ExternalSyntheticLambda10.<init>(com.nxly.lite.MainActivity,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    12:47:void com.nxly.lite.MainActivity.reloadCurrent():0:0 -> onClick
+    12:47:void com.nxly.lite.MainActivity.lambda$buildUi$7(android.view.View):0 -> onClick
+    12:47:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+    48:49:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    50:53:void com.nxly.lite.MainActivity.lambda$buildUi$5(android.view.View):0:0 -> onClick
+    50:53:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    54:55:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    56:59:void com.nxly.lite.MainActivity.lambda$buildUi$4(android.view.View):0:0 -> onClick
+    56:59:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    60:61:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    62:65:void com.nxly.lite.MainActivity.lambda$buildUi$3(android.view.View):0:0 -> onClick
+    62:65:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    66:67:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    68:71:void com.nxly.lite.MainActivity.lambda$buildUi$2(android.view.View):0:0 -> onClick
+    68:71:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    72:93:void com.nxly.lite.MainActivity.lambda$buildUi$1(android.view.View):0:0 -> onClick
+    72:93:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    94:124:void com.nxly.lite.MainActivity.loadNextPage():0:0 -> onClick
+    94:124:void com.nxly.lite.MainActivity.lambda$buildUi$8(android.view.View):0 -> onClick
+    94:124:void a.MainActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+com.nxly.lite.MainActivity$$ExternalSyntheticLambda2 -> a.x:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.MainActivity com.nxly.lite.MainActivity$$InternalSyntheticLambda$1$7cb14d964c3d2a65b607f3429904c50d0c057418933002045d6a9416f2aaec20$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.MainActivity$$ExternalSyntheticLambda2.<init>(com.nxly.lite.MainActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    4:7:boolean com.nxly.lite.MainActivity.lambda$buildUi$0(android.widget.TextView,int,android.view.KeyEvent):0:0 -> onEditorAction
+    4:7:boolean a.MainActivity$$ExternalSyntheticLambda2.onEditorAction(android.widget.TextView,int,android.view.KeyEvent):0 -> onEditorAction
+      # {"id":"com.android.tools.r8.synthesized"}
+    8:12:boolean a.MainActivity$$ExternalSyntheticLambda2.onEditorAction(android.widget.TextView,int,android.view.KeyEvent):0:0 -> onEditorAction
+    13:34:boolean com.nxly.lite.MainActivity.lambda$buildUi$0(android.widget.TextView,int,android.view.KeyEvent):0:0 -> onEditorAction
+    13:34:boolean a.MainActivity$$ExternalSyntheticLambda2.onEditorAction(android.widget.TextView,int,android.view.KeyEvent):0 -> onEditorAction
+com.nxly.lite.MainActivity$$ExternalSyntheticLambda8 -> a.y:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.MainActivity com.nxly.lite.MainActivity$$InternalSyntheticLambda$1$7cb14d964c3d2a65b607f3429904c50d0c057418933002045d6a9416f2aaec20$6.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.MainActivity$$ExternalSyntheticLambda8.<init>(com.nxly.lite.MainActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void com.nxly.lite.MainActivity.lambda$buildUi$6(android.widget.AdapterView,android.view.View,int,long):0:0 -> onItemClick
+    1:1:void a.MainActivity$$ExternalSyntheticLambda8.onItemClick(android.widget.AdapterView,android.view.View,int,long):0 -> onItemClick
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:2:void com.nxly.lite.MainActivity.openDetail(com.nxly.lite.Models$MediaItem):0:0 -> onItemClick
+    2:2:void com.nxly.lite.MainActivity.lambda$buildUi$6(android.widget.AdapterView,android.view.View,int,long):0 -> onItemClick
+    2:2:void a.MainActivity$$ExternalSyntheticLambda8.onItemClick(android.widget.AdapterView,android.view.View,int,long):0 -> onItemClick
+    3:3:void a.MainActivity$$ExternalSyntheticLambda8.onItemClick(android.widget.AdapterView,android.view.View,int,long):0:0 -> onItemClick
+com.nxly.lite.MainActivity$1 -> a.z:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    int val$seq -> a
+    com.nxly.lite.MainActivity this$0 -> b
+    1:8:void <init>(com.nxly.lite.MainActivity,int):0:0 -> <init>
+    3:6:int com.nxly.lite.MainActivity.access$100(com.nxly.lite.MainActivity):0:0 -> a
+    3:6:void onSuccess(java.util.List):0 -> a
+    3:6:void onSuccess(java.lang.Object):0 -> a
+    7:18:void onSuccess(java.util.List):0:0 -> a
+    7:18:void onSuccess(java.lang.Object):0 -> a
+    19:21:void com.nxly.lite.MainActivity.access$200(com.nxly.lite.MainActivity,boolean,boolean):0:0 -> a
+    19:21:void onSuccess(java.util.List):0 -> a
+    19:21:void onSuccess(java.lang.Object):0 -> a
+    22:23:java.util.List com.nxly.lite.MainActivity.access$300(com.nxly.lite.MainActivity):0:0 -> a
+    22:23:void onSuccess(java.util.List):0 -> a
+    22:23:void onSuccess(java.lang.Object):0 -> a
+    24:29:void onSuccess(java.util.List):0:0 -> a
+    24:29:void onSuccess(java.lang.Object):0 -> a
+    30:31:com.nxly.lite.MainActivity$MediaGridAdapter com.nxly.lite.MainActivity.access$400(com.nxly.lite.MainActivity):0:0 -> a
+    30:31:void onSuccess(java.util.List):0 -> a
+    30:31:void onSuccess(java.lang.Object):0 -> a
+    32:34:void onSuccess(java.util.List):0:0 -> a
+    32:34:void onSuccess(java.lang.Object):0 -> a
+    35:36:android.widget.GridView com.nxly.lite.MainActivity.access$500(com.nxly.lite.MainActivity):0:0 -> a
+    35:36:void onSuccess(java.util.List):0 -> a
+    35:36:void onSuccess(java.lang.Object):0 -> a
+    37:39:void onSuccess(java.util.List):0:0 -> a
+    37:39:void onSuccess(java.lang.Object):0 -> a
+    40:43:android.widget.Button com.nxly.lite.MainActivity.access$600(com.nxly.lite.MainActivity):0:0 -> a
+    40:43:void onSuccess(java.util.List):0 -> a
+    40:43:void onSuccess(java.lang.Object):0 -> a
+    44:58:void onSuccess(java.util.List):0:0 -> a
+    44:58:void onSuccess(java.lang.Object):0 -> a
+    59:60:android.widget.TextView com.nxly.lite.MainActivity.access$800(com.nxly.lite.MainActivity):0:0 -> a
+    59:60:void onSuccess(java.util.List):0 -> a
+    59:60:void onSuccess(java.lang.Object):0 -> a
+    61:87:void onSuccess(java.util.List):0:0 -> a
+    61:87:void onSuccess(java.lang.Object):0 -> a
+    1:4:int com.nxly.lite.MainActivity.access$100(com.nxly.lite.MainActivity):0:0 -> b
+    1:4:void onError(java.lang.String):0 -> b
+    5:16:void onError(java.lang.String):0:0 -> b
+    17:19:void com.nxly.lite.MainActivity.access$200(com.nxly.lite.MainActivity,boolean,boolean):0:0 -> b
+    17:19:void onError(java.lang.String):0 -> b
+    20:37:void onError(java.lang.String):0:0 -> b
+com.nxly.lite.MainActivity$2 -> a.A:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    int a.MainActivity$2.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    int val$seq -> b
+    boolean val$append -> c
+    java.lang.String val$label -> d
+    com.nxly.lite.MainActivity this$0 -> e
+    1:1:void a.MainActivity$2.<init>(com.nxly.lite.MainActivity,int,boolean,java.lang.String,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    8:11:int com.nxly.lite.MainActivity.access$100(com.nxly.lite.MainActivity):0:0 -> a
+    8:11:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0 -> a
+    8:11:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    12:23:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0:0 -> a
+    12:23:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    24:28:void com.nxly.lite.MainActivity.access$200(com.nxly.lite.MainActivity,boolean,boolean):0:0 -> a
+    24:28:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0 -> a
+    24:28:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    29:35:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0:0 -> a
+    29:35:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    36:37:android.widget.GridView com.nxly.lite.MainActivity.access$500(com.nxly.lite.MainActivity):0:0 -> a
+    36:37:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0 -> a
+    36:37:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    38:43:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0:0 -> a
+    38:43:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    44:45:com.nxly.lite.MainActivity$MediaGridAdapter com.nxly.lite.MainActivity.access$400(com.nxly.lite.MainActivity):0:0 -> a
+    44:45:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0 -> a
+    44:45:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    46:48:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0:0 -> a
+    46:48:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    49:50:android.widget.TextView com.nxly.lite.MainActivity.access$800(com.nxly.lite.MainActivity):0:0 -> a
+    49:50:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0 -> a
+    49:50:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    51:86:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0:0 -> a
+    51:86:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    87:88:android.widget.Button com.nxly.lite.MainActivity.access$600(com.nxly.lite.MainActivity):0:0 -> a
+    87:88:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0 -> a
+    87:88:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    89:131:void com.nxly.lite.MainActivity$3.onSuccess(java.util.List):0:0 -> a
+    89:131:void com.nxly.lite.MainActivity$3.onSuccess(java.lang.Object):0 -> a
+    132:135:int com.nxly.lite.MainActivity.access$100(com.nxly.lite.MainActivity):0:0 -> a
+    132:135:void onSuccess(java.util.List):0 -> a
+    132:135:void onSuccess(java.lang.Object):0 -> a
+    136:147:void onSuccess(java.util.List):0:0 -> a
+    136:147:void onSuccess(java.lang.Object):0 -> a
+    148:152:void com.nxly.lite.MainActivity.access$200(com.nxly.lite.MainActivity,boolean,boolean):0:0 -> a
+    148:152:void onSuccess(java.util.List):0 -> a
+    148:152:void onSuccess(java.lang.Object):0 -> a
+    153:159:void onSuccess(java.util.List):0:0 -> a
+    153:159:void onSuccess(java.lang.Object):0 -> a
+    160:161:android.widget.GridView com.nxly.lite.MainActivity.access$500(com.nxly.lite.MainActivity):0:0 -> a
+    160:161:void onSuccess(java.util.List):0 -> a
+    160:161:void onSuccess(java.lang.Object):0 -> a
+    162:167:void onSuccess(java.util.List):0:0 -> a
+    162:167:void onSuccess(java.lang.Object):0 -> a
+    168:169:com.nxly.lite.MainActivity$MediaGridAdapter com.nxly.lite.MainActivity.access$400(com.nxly.lite.MainActivity):0:0 -> a
+    168:169:void onSuccess(java.util.List):0 -> a
+    168:169:void onSuccess(java.lang.Object):0 -> a
+    170:172:void onSuccess(java.util.List):0:0 -> a
+    170:172:void onSuccess(java.lang.Object):0 -> a
+    173:174:android.widget.TextView com.nxly.lite.MainActivity.access$800(com.nxly.lite.MainActivity):0:0 -> a
+    173:174:void onSuccess(java.util.List):0 -> a
+    173:174:void onSuccess(java.lang.Object):0 -> a
+    175:208:void onSuccess(java.util.List):0:0 -> a
+    175:208:void onSuccess(java.lang.Object):0 -> a
+    209:210:android.widget.Button com.nxly.lite.MainActivity.access$600(com.nxly.lite.MainActivity):0:0 -> a
+    209:210:void onSuccess(java.util.List):0 -> a
+    209:210:void onSuccess(java.lang.Object):0 -> a
+    211:254:void onSuccess(java.util.List):0:0 -> a
+    211:254:void onSuccess(java.lang.Object):0 -> a
+    6:9:int com.nxly.lite.MainActivity.access$100(com.nxly.lite.MainActivity):0:0 -> b
+    6:9:void com.nxly.lite.MainActivity$3.onError(java.lang.String):0 -> b
+    10:21:void com.nxly.lite.MainActivity$3.onError(java.lang.String):0:0 -> b
+    22:28:void com.nxly.lite.MainActivity.access$200(com.nxly.lite.MainActivity,boolean,boolean):0:0 -> b
+    22:28:void com.nxly.lite.MainActivity$3.onError(java.lang.String):0 -> b
+    29:46:void com.nxly.lite.MainActivity$3.onError(java.lang.String):0:0 -> b
+    47:50:int com.nxly.lite.MainActivity.access$100(com.nxly.lite.MainActivity):0:0 -> b
+    47:50:void onError(java.lang.String):0 -> b
+    51:62:void onError(java.lang.String):0:0 -> b
+    63:69:void com.nxly.lite.MainActivity.access$200(com.nxly.lite.MainActivity,boolean,boolean):0:0 -> b
+    63:69:void onError(java.lang.String):0 -> b
+    70:98:void onError(java.lang.String):0:0 -> b
+com.nxly.lite.MainActivity$MediaGridAdapter -> a.B:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    com.nxly.lite.MainActivity this$0 -> a
+    1:6:void <init>(com.nxly.lite.MainActivity):0:0 -> <init>
+    1:6:void <init>(com.nxly.lite.MainActivity,com.nxly.lite.MainActivity$1):0 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/nxly/lite/MainActivity;)V"}
+    1:4:java.util.List com.nxly.lite.MainActivity.access$300(com.nxly.lite.MainActivity):0:0 -> getCount
+    1:4:int getCount():0 -> getCount
+    5:9:int getCount():0:0 -> getCount
+    1:4:java.util.List com.nxly.lite.MainActivity.access$300(com.nxly.lite.MainActivity):0:0 -> getItem
+    1:4:java.lang.Object getItem(int):0 -> getItem
+    5:9:java.lang.Object getItem(int):0:0 -> getItem
+    1:2:long getItemId(int):0:0 -> getItemId
+    1:1:android.graphics.drawable.GradientDrawable com.nxly.lite.MainActivity.access$900(com.nxly.lite.MainActivity,int,int,int):0:0 -> getView
+    1:1:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    2:2:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    3:3:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    3:3:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    4:4:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    5:5:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    5:5:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    6:6:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    7:7:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    7:7:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    8:8:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    9:9:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    9:9:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    10:10:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    11:11:android.graphics.drawable.GradientDrawable com.nxly.lite.MainActivity.access$900(com.nxly.lite.MainActivity,int,int,int):0:0 -> getView
+    11:11:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    12:12:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    13:13:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    13:13:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    14:14:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    15:15:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    15:15:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    16:16:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    17:17:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    17:17:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    18:18:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    19:19:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    19:19:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    20:20:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    21:21:java.util.List com.nxly.lite.MainActivity.access$300(com.nxly.lite.MainActivity):0:0 -> getView
+    21:21:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    22:22:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    23:23:boolean com.nxly.lite.Models$MediaItem.isSeries():0:0 -> getView
+    23:23:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    24:24:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    25:25:android.graphics.drawable.GradientDrawable com.nxly.lite.MainActivity.access$900(com.nxly.lite.MainActivity,int,int,int):0:0 -> getView
+    25:25:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    26:26:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+    27:27:int com.nxly.lite.MainActivity.access$1000(com.nxly.lite.MainActivity,int):0:0 -> getView
+    27:27:android.view.View getView(int,android.view.View,android.view.ViewGroup):0 -> getView
+    28:28:android.view.View getView(int,android.view.View,android.view.ViewGroup):0:0 -> getView
+com.nxly.lite.MainActivity$ViewHolder -> a.C:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    android.widget.ImageView poster -> a
+    android.widget.TextView typeBadge -> b
+    android.widget.TextView ratingBadge -> c
+    android.widget.TextView title -> d
+    android.widget.TextView meta -> e
+    1:1:void <init>(android.widget.ImageView,android.widget.TextView,android.widget.TextView,android.widget.TextView,android.widget.TextView):0:0 -> <init>
+com.nxly.lite.Models$Dub -> a.D:
+# {"id":"sourceFile","fileName":"Models.java"}
+    java.lang.String name -> a
+    java.lang.String subjectId -> b
+    java.lang.String detailPath -> c
+com.nxly.lite.Models$MediaDetail -> a.E:
+# {"id":"sourceFile","fileName":"Models.java"}
+    java.lang.String subjectId -> a
+    java.lang.String detailPath -> b
+    java.lang.String title -> c
+    java.lang.String coverUrl -> d
+    java.lang.String description -> e
+    java.lang.String rating -> f
+    java.lang.String year -> g
+    java.lang.String genre -> h
+    java.lang.String country -> i
+    int subjectType -> j
+    java.util.List seasons -> k
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    java.util.List dubs -> l
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    1:41:void <init>():0:0 -> <init>
+    1:18:boolean isSeries():0:0 -> a
+com.nxly.lite.Models$MediaItem -> a.F:
+# {"id":"sourceFile","fileName":"Models.java"}
+    java.lang.String subjectId -> a
+    java.lang.String detailPath -> b
+    java.lang.String title -> c
+    java.lang.String coverUrl -> d
+    java.lang.String rating -> e
+    java.lang.String year -> f
+    java.lang.String genre -> g
+    int subjectType -> h
+com.nxly.lite.Models$Season -> a.G:
+# {"id":"sourceFile","fileName":"Models.java"}
+    int seasonNumber -> a
+    java.util.List episodes -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    1:14:void <init>():0:0 -> <init>
+com.nxly.lite.Models$StreamSource -> a.H:
+# {"id":"sourceFile","fileName":"Models.java"}
+    int resolution -> a
+    long sizeBytes -> b
+    java.lang.String directUrl -> c
+    java.lang.String proxyUrl -> d
+com.nxly.lite.PlayerActivity -> com.nxly.lite.PlayerActivity:
+# {"id":"sourceFile","fileName":"PlayerActivity.java"}
+    int videoHeight -> A
+    boolean autoTriedProxyFallback -> B
+    android.widget.FrameLayout rootLayout -> C
+    android.widget.FrameLayout videoHost -> D
+    android.widget.FrameLayout controlsOverlay -> E
+    android.widget.LinearLayout webTopBar -> F
+    android.widget.TextView webTitleLabel -> G
+    android.widget.TextView titleLabel -> H
+    android.widget.TextView qualityBtn -> I
+    android.widget.TextView renderBtn -> J
+    android.widget.TextView modeBtn -> K
+    android.widget.TextView fitBtn -> L
+    android.widget.TextView playPauseBtn -> M
+    android.widget.TextView prevEpBtn -> N
+    android.widget.TextView nextEpBtn -> O
+    android.widget.TextView currentTimeView -> P
+    android.widget.TextView totalTimeView -> Q
+    android.widget.SeekBar seekBar -> R
+    android.widget.TextView loadingText -> S
+    android.widget.LinearLayout loadingBox -> T
+    android.widget.LinearLayout errorBox -> U
+    android.widget.TextView errorMsgView -> V
+    boolean controlsVisible -> W
+    boolean isDraggingSeek -> X
+    android.os.Handler handler -> Y
+    java.lang.Runnable hideControlsRunnable -> Z
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/f;"}
+    java.lang.String subjectId -> a
+    java.lang.Runnable progressRunnable -> a0
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/Q;"}
+    java.lang.String detailPath -> b
+    int $r8$clinit -> b0
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String baseTitle -> c
+    java.lang.String coverUrl -> d
+    boolean isSeries -> e
+    int currentSeason -> f
+    int currentEpisode -> g
+    int[] episodeList -> h
+    int initialResumeMs -> i
+    int webLastPosMs -> j
+    int webLastDurMs -> k
+    long lastPeriodicSaveMs -> l
+    java.util.List sources -> m
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    int selectedSourceIndex -> n
+    boolean preferProxyOnly -> o
+    boolean fillScreen -> p
+    boolean useWebPlayer -> q
+    com.nxly.lite.LocalStreamProxy proxy -> r
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+    android.media.MediaPlayer mediaPlayer -> s
+    android.view.TextureView textureView -> t
+    android.view.Surface activeSurface -> u
+    android.webkit.WebView webVideoView -> v
+    boolean surfaceReady -> w
+    boolean playerPrepared -> x
+    int pendingSeekMs -> y
+    int videoWidth -> z
+    1:1:void updatePlayPauseIcon():0:0 -> A
+    1:1:void updateProgressUi():0:0 -> B
+    1:1:void updateRendererUi():0:0 -> C
+    1:1:void applyImmersiveFullscreen():0:0 -> a
+    1:1:void applyTextureTransform():0:0 -> b
+    1:1:void destroyWebPlayer():0:0 -> c
+    1:1:int dp(int):0:0 -> d
+    1:1:java.lang.String formatTime(int):0:0 -> e
+    1:1:int getCurrentPosSafe():0:0 -> f
+    20:40:int findEpisodeIndex():0:0 -> g
+    20:40:boolean hasEpisodeStep(int):0 -> g
+    41:47:boolean hasEpisodeStep(int):0:0 -> g
+    90:95:void com.nxly.lite.ApiClient.fetchResources(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0:0 -> h
+    90:95:void loadEpisodeStreams(boolean):0 -> h
+    96:101:void com.nxly.lite.ApiClient.runAsync(java.lang.Runnable):0:0 -> h
+    96:101:void com.nxly.lite.ApiClient.fetchResources(java.lang.String,java.lang.String,int,int,com.nxly.lite.ApiClient$Callback):0 -> h
+    96:101:void loadEpisodeStreams(boolean):0 -> h
+    1:1:android.widget.TextView makeChip(java.lang.String,int,int):0:0 -> i
+    1:1:android.widget.TextView makeControlCircle(java.lang.String,int):0:0 -> j
+    1:1:void openInExternalPlayer():0:0 -> k
+    1:1:android.graphics.drawable.GradientDrawable pillBg(int,int,int):0:0 -> l
+    1:1:java.lang.String positionKey():0:0 -> m
+    1:136:void prepareMediaPlayer(com.nxly.lite.Models$StreamSource):0:0 -> n
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/H;)V"}
+    1:1:void releasePlayer():0:0 -> o
+    1:1:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    1:1:void onCreate(android.os.Bundle):0 -> onCreate
+    2:2:void onCreate(android.os.Bundle):0:0 -> onCreate
+    3:3:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    3:3:void onCreate(android.os.Bundle):0 -> onCreate
+    4:4:void onCreate(android.os.Bundle):0:0 -> onCreate
+    5:5:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    5:5:void onCreate(android.os.Bundle):0 -> onCreate
+    6:6:void onCreate(android.os.Bundle):0:0 -> onCreate
+    7:7:java.lang.String safeStr(java.lang.String):0:0 -> onCreate
+    7:7:void onCreate(android.os.Bundle):0 -> onCreate
+    8:8:void onCreate(android.os.Bundle):0:0 -> onCreate
+    9:9:void buildUi():0:0 -> onCreate
+    9:9:void onCreate(android.os.Bundle):0 -> onCreate
+    10:10:void updateModeBtn():0:0 -> onCreate
+    10:10:void buildUi():0 -> onCreate
+    10:10:void onCreate(android.os.Bundle):0 -> onCreate
+    11:11:void buildUi():0:0 -> onCreate
+    11:11:void onCreate(android.os.Bundle):0 -> onCreate
+    12:12:void onCreate(android.os.Bundle):0:0 -> onCreate
+    32:33:void com.nxly.lite.LocalStreamProxy.stop():0:0 -> onDestroy
+    32:33:void onDestroy():0 -> onDestroy
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    34:53:void com.nxly.lite.LocalStreamProxy.stop():0:0 -> onDestroy
+    34:53:void onDestroy():0 -> onDestroy
+    54:56:void onDestroy():0:0 -> onDestroy
+    57:59:void com.nxly.lite.LocalStreamProxy.stop():0:0 -> onDestroy
+    57:59:void onDestroy():0 -> onDestroy
+    5:34:int getCurrentDurSafe():0:0 -> p
+    5:34:void saveCurrentPosition():0 -> p
+    35:38:void saveCurrentPosition():0:0 -> p
+    1:1:void com.nxly.lite.WatchHistory.save(android.content.Context,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,int,int,int,int):0:0 -> q
+    1:1:void savePositionValues(int,int):0 -> q
+    1:1:void scheduleHideControls():0:0 -> r
+    1:1:void seekBy(int):0:0 -> s
+    1:1:void setControlsVisible(boolean):0:0 -> t
+    1:1:void showError(java.lang.String):0:0 -> u
+    1:1:java.lang.String com.nxly.lite.Models$StreamSource.getLabel():0:0 -> v
+    1:1:void showQualityPicker():0 -> v
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    2:2:java.lang.String com.nxly.lite.Models$StreamSource.getLabel():0:0 -> v
+    2:2:void showQualityPicker():0 -> v
+    3:3:void showQualityPicker():0:0 -> v
+    81:279:void startWebHtml5Player(com.nxly.lite.Models$StreamSource):0:0 -> w
+    81:279:void startSelectedSource(int):0 -> w
+    280:330:void startSelectedSource(int):0:0 -> w
+    11:34:int findEpisodeIndex():0:0 -> x
+    11:34:void stepEpisode(int):0 -> x
+    35:48:void stepEpisode(int):0:0 -> x
+    1:1:void toggleRendererMode():0:0 -> y
+    1:1:void updateHeaderAndEpisodeButtons():0:0 -> z
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda10 -> a.I:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.PlayerActivity$$ExternalSyntheticLambda10.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$bb0537ed211c6dcbf46b24c072fd4a53a91753f0ed8164fe524e9ec935385307$18.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda10.<init>(com.nxly.lite.PlayerActivity,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    13:16:void com.nxly.lite.PlayerActivity.lambda$buildUi$18(android.view.View):0:0 -> onClick
+    13:16:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+    17:18:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    19:22:void com.nxly.lite.PlayerActivity.lambda$buildUi$17(android.view.View):0:0 -> onClick
+    19:22:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    23:24:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    25:28:void com.nxly.lite.PlayerActivity.lambda$buildUi$16(android.view.View):0:0 -> onClick
+    25:28:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    29:30:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    31:34:void com.nxly.lite.PlayerActivity.lambda$buildUi$15(android.view.View):0:0 -> onClick
+    31:34:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    35:38:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    39:42:void com.nxly.lite.PlayerActivity.lambda$buildUi$14(android.view.View):0:0 -> onClick
+    39:42:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    43:75:void com.nxly.lite.PlayerActivity.togglePlayPause():0:0 -> onClick
+    43:75:void com.nxly.lite.PlayerActivity.lambda$buildUi$13(android.view.View):0 -> onClick
+    43:75:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    76:79:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    80:83:void com.nxly.lite.PlayerActivity.lambda$buildUi$12(android.view.View):0:0 -> onClick
+    80:83:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    84:85:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    86:89:void com.nxly.lite.PlayerActivity.lambda$buildUi$11(android.view.View):0:0 -> onClick
+    86:89:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    90:113:void com.nxly.lite.PlayerActivity.lambda$buildUi$10(android.view.View):0:0 -> onClick
+    90:113:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    114:118:void com.nxly.lite.PlayerActivity.lambda$buildUi$9(android.view.View):0:0 -> onClick
+    114:118:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    119:130:void com.nxly.lite.PlayerActivity.updateModeBtn():0:0 -> onClick
+    119:130:void com.nxly.lite.PlayerActivity.lambda$buildUi$9(android.view.View):0 -> onClick
+    119:130:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    131:154:void com.nxly.lite.PlayerActivity.lambda$buildUi$9(android.view.View):0:0 -> onClick
+    131:154:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    155:168:void com.nxly.lite.PlayerActivity.lambda$buildUi$1(android.view.View):0:0 -> onClick
+    155:168:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    169:170:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    171:174:void com.nxly.lite.PlayerActivity.lambda$buildUi$8(android.view.View):0:0 -> onClick
+    171:174:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    175:176:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    177:180:void com.nxly.lite.PlayerActivity.lambda$buildUi$7(android.view.View):0:0 -> onClick
+    177:180:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    181:182:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    183:186:void com.nxly.lite.PlayerActivity.lambda$buildUi$6(android.view.View):0:0 -> onClick
+    183:186:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    187:188:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    189:192:void com.nxly.lite.PlayerActivity.lambda$buildUi$5(android.view.View):0:0 -> onClick
+    189:192:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    193:194:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    195:198:void com.nxly.lite.PlayerActivity.lambda$buildUi$4(android.view.View):0:0 -> onClick
+    195:198:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    199:200:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    201:204:void com.nxly.lite.PlayerActivity.lambda$buildUi$3(android.view.View):0:0 -> onClick
+    201:204:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    205:206:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    207:210:void com.nxly.lite.PlayerActivity.lambda$buildUi$21(android.view.View):0:0 -> onClick
+    207:210:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    211:221:void com.nxly.lite.PlayerActivity.lambda$buildUi$2(android.view.View):0:0 -> onClick
+    211:221:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    222:223:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    224:227:void com.nxly.lite.PlayerActivity.lambda$buildUi$20(android.view.View):0:0 -> onClick
+    224:227:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+    228:229:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0:0 -> onClick
+    230:234:void com.nxly.lite.PlayerActivity.lambda$buildUi$19(android.view.View):0:0 -> onClick
+    230:234:void a.PlayerActivity$$ExternalSyntheticLambda10.onClick(android.view.View):0 -> onClick
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda22 -> a.J:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$fc851ae0c942e74eff0d81732cc5e3b6fa57487ab3f59f7ec5616af4449584cb$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda22.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    3:86:void com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$22(android.media.MediaPlayer):0:0 -> onPrepared
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda23 -> a.K:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$fc851ae0c942e74eff0d81732cc5e3b6fa57487ab3f59f7ec5616af4449584cb$1.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda23.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    12:19:void com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$23(android.media.MediaPlayer,int,int):0:0 -> onVideoSizeChanged
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda24 -> a.L:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$fc851ae0c942e74eff0d81732cc5e3b6fa57487ab3f59f7ec5616af4449584cb$2.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda24.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    13:40:boolean com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$24(android.media.MediaPlayer,int,int):0:0 -> onInfo
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda25 -> a.M:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$fc851ae0c942e74eff0d81732cc5e3b6fa57487ab3f59f7ec5616af4449584cb$3.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda25.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:12:void com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$25(android.media.MediaPlayer,int):0:0 -> onBufferingUpdate
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda26 -> a.N:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$fc851ae0c942e74eff0d81732cc5e3b6fa57487ab3f59f7ec5616af4449584cb$4.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda26.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:42:void com.nxly.lite.PlayerActivity.clearSavedPosition():0:0 -> onCompletion
+    1:42:void com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$26(android.media.MediaPlayer):0 -> onCompletion
+    43:73:void com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$26(android.media.MediaPlayer):0:0 -> onCompletion
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda27 -> a.O:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$1$fc851ae0c942e74eff0d81732cc5e3b6fa57487ab3f59f7ec5616af4449584cb$5.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda27.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:18:boolean com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$27(android.media.MediaPlayer,int,int):0:0 -> onError
+    19:25:void com.nxly.lite.PlayerActivity.updateModeBtn():0:0 -> onError
+    19:25:boolean com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$27(android.media.MediaPlayer,int,int):0 -> onError
+    26:76:boolean com.nxly.lite.PlayerActivity.lambda$prepareMediaPlayer$27(android.media.MediaPlayer,int,int):0:0 -> onError
+com.nxly.lite.PlayerActivity$$ExternalSyntheticLambda28 -> a.P:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.nxly.lite.PlayerActivity com.nxly.lite.PlayerActivity$$InternalSyntheticLambda$2$d8cfd2aed0912579f8efe5402daf02f2a91c72c12d9673dc9610eb522ce00fd7$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void a.PlayerActivity$$ExternalSyntheticLambda28.<init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:19:void com.nxly.lite.PlayerActivity.lambda$showQualityPicker$28(android.content.DialogInterface,int):0:0 -> onClick
+com.nxly.lite.PlayerActivity$1 -> a.Q:
+# {"id":"sourceFile","fileName":"PlayerActivity.java"}
+    com.nxly.lite.PlayerActivity this$0 -> a
+    1:6:void <init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+    3:7:void com.nxly.lite.PlayerActivity.access$000(com.nxly.lite.PlayerActivity):0:0 -> run
+    3:7:void run():0 -> run
+    8:11:android.os.Handler com.nxly.lite.PlayerActivity.access$100(com.nxly.lite.PlayerActivity):0:0 -> run
+    8:11:void run():0 -> run
+    12:15:void run():0:0 -> run
+com.nxly.lite.PlayerActivity$2 -> a.S:
+# {"id":"sourceFile","fileName":"PlayerActivity.java"}
+    com.nxly.lite.PlayerActivity this$0 -> a
+    1:6:void <init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+    3:8:android.media.MediaPlayer com.nxly.lite.PlayerActivity.access$200(com.nxly.lite.PlayerActivity):0:0 -> onProgressChanged
+    3:8:void onProgressChanged(android.widget.SeekBar,int,boolean):0 -> onProgressChanged
+    9:12:boolean com.nxly.lite.PlayerActivity.access$300(com.nxly.lite.PlayerActivity):0:0 -> onProgressChanged
+    9:12:void onProgressChanged(android.widget.SeekBar,int,boolean):0 -> onProgressChanged
+    13:26:void onProgressChanged(android.widget.SeekBar,int,boolean):0:0 -> onProgressChanged
+    27:28:android.widget.TextView com.nxly.lite.PlayerActivity.access$500(com.nxly.lite.PlayerActivity):0:0 -> onProgressChanged
+    27:28:void onProgressChanged(android.widget.SeekBar,int,boolean):0 -> onProgressChanged
+    29:32:java.lang.String com.nxly.lite.PlayerActivity.access$400(int):0:0 -> onProgressChanged
+    29:32:void onProgressChanged(android.widget.SeekBar,int,boolean):0 -> onProgressChanged
+    33:36:void onProgressChanged(android.widget.SeekBar,int,boolean):0:0 -> onProgressChanged
+    2:5:boolean com.nxly.lite.PlayerActivity.access$602(com.nxly.lite.PlayerActivity,boolean):0:0 -> onStartTrackingTouch
+    2:5:void onStartTrackingTouch(android.widget.SeekBar):0 -> onStartTrackingTouch
+    6:7:android.os.Handler com.nxly.lite.PlayerActivity.access$100(com.nxly.lite.PlayerActivity):0:0 -> onStartTrackingTouch
+    6:7:void onStartTrackingTouch(android.widget.SeekBar):0 -> onStartTrackingTouch
+    8:13:void onStartTrackingTouch(android.widget.SeekBar):0:0 -> onStartTrackingTouch
+    1:5:boolean com.nxly.lite.PlayerActivity.access$602(com.nxly.lite.PlayerActivity,boolean):0:0 -> onStopTrackingTouch
+    1:5:void onStopTrackingTouch(android.widget.SeekBar):0 -> onStopTrackingTouch
+    6:9:android.media.MediaPlayer com.nxly.lite.PlayerActivity.access$200(com.nxly.lite.PlayerActivity):0:0 -> onStopTrackingTouch
+    6:9:void onStopTrackingTouch(android.widget.SeekBar):0 -> onStopTrackingTouch
+    10:13:boolean com.nxly.lite.PlayerActivity.access$300(com.nxly.lite.PlayerActivity):0:0 -> onStopTrackingTouch
+    10:13:void onStopTrackingTouch(android.widget.SeekBar):0 -> onStopTrackingTouch
+    14:31:void onStopTrackingTouch(android.widget.SeekBar):0:0 -> onStopTrackingTouch
+    32:33:android.media.MediaPlayer com.nxly.lite.PlayerActivity.access$200(com.nxly.lite.PlayerActivity):0:0 -> onStopTrackingTouch
+    32:33:void onStopTrackingTouch(android.widget.SeekBar):0 -> onStopTrackingTouch
+    34:36:void onStopTrackingTouch(android.widget.SeekBar):0:0 -> onStopTrackingTouch
+    37:40:void com.nxly.lite.PlayerActivity.access$800(com.nxly.lite.PlayerActivity):0:0 -> onStopTrackingTouch
+    37:40:void onStopTrackingTouch(android.widget.SeekBar):0 -> onStopTrackingTouch
+com.nxly.lite.PlayerActivity$3 -> a.T:
+# {"id":"sourceFile","fileName":"PlayerActivity.java"}
+    boolean val$restoreSavedPosition -> a
+    com.nxly.lite.PlayerActivity this$0 -> b
+    1:8:void <init>(com.nxly.lite.PlayerActivity,boolean):0:0 -> <init>
+    3:12:void onSuccess(java.util.List):0:0 -> a
+    3:12:void onSuccess(java.lang.Object):0 -> a
+    13:14:java.util.List com.nxly.lite.PlayerActivity.access$900(com.nxly.lite.PlayerActivity):0:0 -> a
+    13:14:void onSuccess(java.util.List):0 -> a
+    13:14:void onSuccess(java.lang.Object):0 -> a
+    15:26:void onSuccess(java.util.List):0:0 -> a
+    15:26:void onSuccess(java.lang.Object):0 -> a
+    27:30:android.widget.LinearLayout com.nxly.lite.PlayerActivity.access$1000(com.nxly.lite.PlayerActivity):0:0 -> a
+    27:30:void onSuccess(java.util.List):0 -> a
+    27:30:void onSuccess(java.lang.Object):0 -> a
+    31:33:void onSuccess(java.util.List):0:0 -> a
+    31:33:void onSuccess(java.lang.Object):0 -> a
+    34:42:void com.nxly.lite.PlayerActivity.access$1100(com.nxly.lite.PlayerActivity,java.lang.String):0:0 -> a
+    34:42:void onSuccess(java.util.List):0 -> a
+    34:42:void onSuccess(java.lang.Object):0 -> a
+    43:98:int com.nxly.lite.PlayerActivity.pickBestLiteQualityIndex(java.util.List):0:0 -> a
+    43:98:int com.nxly.lite.PlayerActivity.access$1300(com.nxly.lite.PlayerActivity,java.util.List):0 -> a
+    43:98:void onSuccess(java.util.List):0 -> a
+    43:98:void onSuccess(java.lang.Object):0 -> a
+    99:100:int com.nxly.lite.PlayerActivity.access$1202(com.nxly.lite.PlayerActivity,int):0:0 -> a
+    99:100:void onSuccess(java.util.List):0 -> a
+    99:100:void onSuccess(java.lang.Object):0 -> a
+    101:104:void onSuccess(java.util.List):0:0 -> a
+    101:104:void onSuccess(java.lang.Object):0 -> a
+    105:108:int com.nxly.lite.PlayerActivity.loadSavedPosition():0:0 -> a
+    105:108:int com.nxly.lite.PlayerActivity.access$1400(com.nxly.lite.PlayerActivity):0 -> a
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    105:108:void onSuccess(java.util.List):0 -> a
+    105:108:void onSuccess(java.lang.Object):0 -> a
+    109:160:int com.nxly.lite.PlayerActivity.loadSavedPosition():0:0 -> a
+    109:160:int com.nxly.lite.PlayerActivity.access$1400(com.nxly.lite.PlayerActivity):0 -> a
+    109:160:void onSuccess(java.util.List):0 -> a
+    109:160:void onSuccess(java.lang.Object):0 -> a
+    161:164:void com.nxly.lite.PlayerActivity.access$1500(com.nxly.lite.PlayerActivity,int):0:0 -> a
+    161:164:void onSuccess(java.util.List):0 -> a
+    161:164:void onSuccess(java.lang.Object):0 -> a
+    10:13:android.widget.LinearLayout com.nxly.lite.PlayerActivity.access$1000(com.nxly.lite.PlayerActivity):0:0 -> b
+    10:13:void onError(java.lang.String):0 -> b
+    14:30:void onError(java.lang.String):0:0 -> b
+    31:34:void com.nxly.lite.PlayerActivity.access$1100(com.nxly.lite.PlayerActivity,java.lang.String):0:0 -> b
+    31:34:void onError(java.lang.String):0 -> b
+com.nxly.lite.PlayerActivity$4 -> a.U:
+# {"id":"sourceFile","fileName":"PlayerActivity.java"}
+    com.nxly.lite.PlayerActivity this$0 -> a
+    1:6:void <init>(com.nxly.lite.PlayerActivity):0:0 -> <init>
+    3:4:int com.nxly.lite.PlayerActivity.access$1602(com.nxly.lite.PlayerActivity,int):0:0 -> onProgress
+    3:4:void onProgress(int,int):0 -> onProgress
+    5:6:void onProgress(int,int):0:0 -> onProgress
+    7:12:int com.nxly.lite.PlayerActivity.access$1702(com.nxly.lite.PlayerActivity,int):0:0 -> onProgress
+    7:12:void onProgress(int,int):0 -> onProgress
+    13:14:void onProgress(int,int):0:0 -> onProgress
+    15:18:void com.nxly.lite.PlayerActivity.access$1800(com.nxly.lite.PlayerActivity,int,int):0:0 -> onProgress
+    15:18:void onProgress(int,int):0 -> onProgress
+com.nxly.lite.WatchHistory -> a.W:
+# {"id":"sourceFile","fileName":"WatchHistory.java"}
+    1:51:com.nxly.lite.WatchHistory$Entry findBySubject(android.content.Context,java.lang.String):0:0 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/content/Context;Ljava/lang/String;)La/V;"}
+    1:175:java.util.List getAll(android.content.Context):0:0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/content/Context;)Ljava/util/ArrayList;"}
+    1:60:void remove(android.content.Context,java.lang.String):0:0 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/app/Activity;Ljava/lang/String;)V"}
+    1:1:void writeAll(android.content.Context,java.util.List):0:0 -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/content/Context;Ljava/util/ArrayList;)V"}
+com.nxly.lite.WatchHistory$Entry -> a.V:
+# {"id":"sourceFile","fileName":"WatchHistory.java"}
+    java.lang.String subjectId -> a
+    java.lang.String detailPath -> b
+    java.lang.String title -> c
+    java.lang.String coverUrl -> d
+    boolean isSeries -> e
+    int season -> f
+    int episode -> g
+    int positionMs -> h
+    int durationMs -> i
+    long updatedAt -> j
+    1:29:void <init>():0:0 -> <init>
+    6:73:java.lang.String com.nxly.lite.WatchHistory.formatTime(int):0:0 -> a
+    6:73:java.lang.String getSubtitle():0 -> a
+    74:120:java.lang.String getSubtitle():0:0 -> a

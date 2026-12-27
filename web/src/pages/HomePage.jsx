@@ -4,6 +4,7 @@ import { Play, Download, Trophy, Clock, Smartphone, Tv, Monitor, X } from 'lucid
 import HeroSlider from '../components/HeroSlider';
 import MediaRow from '../components/MediaRow';
 import MediaCard, { MediaCardSkeleton } from '../components/MediaCard';
+import { SponsorBanner } from '../components/SponsorAd';
 import { api, buildWatchUrl, getCoverUrl } from '../lib/api';
 import { storage } from '../lib/storage';
 
@@ -229,6 +230,9 @@ export default function HomePage() {
           )}
 
           {/* Live Sports Matches Strip (Drives App Downloads!) */}
+          <section className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2 pb-1">
+            <SponsorBanner placement="player_webview" title="Home" />
+          </section>
           {liveSports.length > 0 && (
             <section className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4">
               <div className="flex items-center justify-between mb-3.5">

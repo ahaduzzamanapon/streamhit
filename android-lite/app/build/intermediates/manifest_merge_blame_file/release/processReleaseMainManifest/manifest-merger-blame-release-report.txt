@@ -1,0 +1,79 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.nxly.lite"
+4    android:versionCode="3"
+5    android:versionName="1.0.2-lite" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="21"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:4:5-67
+11-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:5:5-79
+12-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:5:22-76
+13    <uses-permission android:name="android.permission.WAKE_LOCK" />
+13-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:6:5-68
+13-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:6:22-65
+14
+15    <application
+15-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:8:5-39:19
+16        android:allowBackup="false"
+16-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:9:9-36
+17        android:extractNativeLibs="true"
+18        android:hardwareAccelerated="true"
+18-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:10:9-43
+19        android:label="NXLY Lite"
+19-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:11:9-34
+20        android:largeHeap="false"
+20-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:12:9-34
+21        android:theme="@style/AppTheme"
+21-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:13:9-40
+22        android:usesCleartextTraffic="true" >
+22-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:14:9-44
+23        <activity
+23-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:16:9-25:20
+24            android:name="com.nxly.lite.MainActivity"
+24-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:17:13-41
+25            android:configChanges="orientation|screenSize|keyboardHidden"
+25-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:18:13-74
+26            android:exported="true"
+26-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:19:13-36
+27            android:windowSoftInputMode="stateHidden|adjustPan" >
+27-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:20:13-64
+28            <intent-filter>
+28-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:21:13-24:29
+29                <action android:name="android.intent.action.MAIN" />
+29-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:22:17-69
+29-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:22:25-66
+30
+31                <category android:name="android.intent.category.LAUNCHER" />
+31-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:23:17-77
+31-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:23:27-74
+32            </intent-filter>
+33        </activity>
+34        <activity
+34-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:27:9-30:40
+35            android:name="com.nxly.lite.DetailActivity"
+35-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:28:13-43
+36            android:configChanges="orientation|screenSize|keyboardHidden"
+36-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:29:13-74
+37            android:exported="false" />
+37-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:30:13-37
+38        <activity
+38-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:32:9-37:50
+39            android:name="com.nxly.lite.PlayerActivity"
+39-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:33:13-43
+40            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize"
+40-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:34:13-93
+41            android:exported="false"
+41-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:35:13-37
+42            android:screenOrientation="sensorLandscape"
+42-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:36:13-56
+43            android:theme="@style/PlayerTheme" />
+43-->E:\P\movie bot\android-lite\app\src\main\AndroidManifest.xml:37:13-47
+44    </application>
+45
+46</manifest>

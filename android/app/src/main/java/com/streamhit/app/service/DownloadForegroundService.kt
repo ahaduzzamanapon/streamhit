@@ -53,11 +53,12 @@ class DownloadForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private lateinit var notificationManager: NotificationManager
     private var lastUpdateMs = 0L
+    private var cachedTapPendingIntent: PendingIntent? = null
 
     override fun onCreate() {
         super.onCreate()
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        createNotificationChannel()
+        try { createNotificationChannel() } catch (_: Throwable) {}
 
         // Acquire WakeLock to prevent CPU sleep during background downloads
         try {
@@ -149,16 +150,20 @@ class DownloadForegroundService : Service() {
                         val progress = current.progressPercent
                         val queueInfo = if (pendingDownloads.isNotEmpty()) " • ${pendingDownloads.size} in queue" else ""
                         val infoText = "$progress% • ${DownloadItem.formatFileSize(current.downloadedBytes)} / ${DownloadItem.formatFileSize(current.totalBytes)}$queueInfo"
-                        val updatedNotification = buildNotification(title, progress, infoText)
-                        try { notificationManager.notify(NOTIFICATION_ID, updatedNotification) } catch (_: Throwable) {}
+                        try {
+                            val updatedNotification = buildNotification(title, progress, infoText)
+                            notificationManager.notify(NOTIFICATION_ID, updatedNotification)
+                        } catch (_: Throwable) {}
                     }
                 } else if (pendingDownloads.isNotEmpty()) {
                     // Pending downloads remain in queue! Promote next if queue stalled
                     MediaDownloadManager.processQueue(applicationContext)
                     val firstPending = pendingDownloads.first()
                     val infoText = "Waiting in queue (${pendingDownloads.size} remaining)"
-                    val updatedNotification = buildNotification(firstPending.title, 0, infoText)
-                    try { notificationManager.notify(NOTIFICATION_ID, updatedNotification) } catch (_: Throwable) {}
+                    try {
+                        val updatedNotification = buildNotification(firstPending.title, 0, infoText)
+                        notificationManager.notify(NOTIFICATION_ID, updatedNotification)
+                    } catch (_: Throwable) {}
                 } else {
                     // Only show completion notification if a download actually just finished
                     newlyCompleted.firstOrNull()?.let {
@@ -171,18 +176,25 @@ class DownloadForegroundService : Service() {
         }
     }
 
-    private fun buildNotification(title: String, progress: Int, contentText: String): android.app.Notification {
-        val tapIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("OPEN_TAB", "DOWNLOADS")
+    private fun getOrCreateTapPendingIntent(): PendingIntent? {
+        cachedTapPendingIntent?.let { return it }
+        return try {
+            val tapIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("OPEN_TAB", "DOWNLOADS")
+            }
+            PendingIntent.getActivity(
+                this,
+                0,
+                tapIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+            ).also { cachedTapPendingIntent = it }
+        } catch (_: Throwable) {
+            null
         }
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            tapIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        )
+    }
 
+    private fun buildNotification(title: String, progress: Int, contentText: String): android.app.Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
@@ -190,7 +202,7 @@ class DownloadForegroundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(pendingIntent)
+        getOrCreateTapPendingIntent()?.let { builder.setContentIntent(it) }
 
         if (progress in 0..100) {
             builder.setProgress(100, progress, false)
@@ -202,27 +214,29 @@ class DownloadForegroundService : Service() {
     }
 
     private fun showCompletionNotification(title: String) {
-        val tapIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("OPEN_TAB", "DOWNLOADS")
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            1,
-            tapIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        )
+        try {
+            val tapIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("OPEN_TAB", "DOWNLOADS")
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                1,
+                tapIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+            )
 
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Download Complete! 🍿")
-            .setContentText("$title is ready for offline playback")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
+            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Download Complete! 🍿")
+                .setContentText("$title is ready for offline playback")
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
 
-        try { notificationManager.notify(COMPLETE_NOTIFICATION_ID, notification) } catch (_: Throwable) {}
+            notificationManager.notify(COMPLETE_NOTIFICATION_ID, notification)
+        } catch (_: Throwable) {}
     }
 
     private fun createNotificationChannel() {

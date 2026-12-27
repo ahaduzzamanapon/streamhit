@@ -105,12 +105,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.streamhit.app.ui.components.BackgroundDownloadPermissionDialog
 import com.streamhit.app.ui.components.SponsorSupportDialog
+import com.streamhit.app.ui.components.BrowserStayVerifyDialog
 import com.streamhit.app.ui.sponsor.SponsorWebViewActivity
 import com.streamhit.app.util.BackgroundDownloadHelper
 import com.streamhit.app.util.SponsorAdManager
 import com.streamhit.app.ui.details.DownloadQualityBottomSheet
 import com.streamhit.app.ui.details.SeriesDownloadBottomSheet
-import com.streamhit.app.ui.components.WatchLockShareDialog
 import com.streamhit.app.ui.components.AppShareDialog
 import com.streamhit.app.ui.theme.*
 import kotlinx.coroutines.async
@@ -371,8 +371,14 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        SponsorAdManager.onHostResumed(this)
+    }
+
     override fun onPause() {
         super.onPause()
+        SponsorAdManager.onHostPaused()
         com.streamhit.app.util.SubtitleTtsManager.onPause()
     }
 
@@ -587,15 +593,6 @@ fun AdaptivePlayerScreen(
     var audioSyncOffsetMs by remember { mutableLongStateOf(0L) }
     var showAudioSyncDialog by remember { mutableStateOf(false) }
     var showTranslatorDialog by remember { mutableStateOf(false) }
-
-    // 20-minute forced watch lock / share-to-continue state
-    val prefs = remember { context.getSharedPreferences("streamhit_unlock_prefs", Context.MODE_PRIVATE) }
-    val contentKey = remember(subjectId, detailPath, initialVideoTitle) {
-        val raw = subjectId.ifBlank { detailPath }.ifBlank { initialVideoTitle }
-        raw.replace("[^a-zA-Z0-9_]".toRegex(), "_")
-    }
-    var hasSharedToUnlock by remember { mutableStateOf(prefs.getBoolean("unlock_$contentKey", false)) }
-    var showWatchLockDialog by remember { mutableStateOf(false) }
 
     // Inline Ad WebView human verification pause lock
     var isAdHumanVerificationRequired by remember { mutableStateOf(false) }
@@ -1912,12 +1909,6 @@ fun AdaptivePlayerScreen(
                     p.pause()
                 }
 
-                // 20-minute forced watch lock / share-to-continue for Movies and TV Series
-                if (!isLiveStream && !hasSharedToUnlock && pos >= 20 * 60 * 1000L) {
-                    p.pause()
-                    showWatchLockDialog = true
-                }
-
                 // Automated periodic sponsor ad gate (Mid-roll)
                 val intervalMinutes = SponsorAdManager.getPlaybackIntervalMinutes(SponsorAdManager.PLACEMENT_PLAYER_INTERVAL)
                 val intervalMs = intervalMinutes * 60 * 1000L
@@ -2293,19 +2284,6 @@ fun AdaptivePlayerScreen(
             )
         }
 
-        if (showWatchLockDialog) {
-            WatchLockShareDialog(
-                movieTitle = currentVideoTitle.ifBlank { detail?.title ?: initialVideoTitle },
-                onShareSuccess = {
-                    hasSharedToUnlock = true
-                    prefs.edit().putBoolean("unlock_$contentKey", true).apply()
-                    showWatchLockDialog = false
-                    exoPlayer?.play()
-                    Toast.makeText(context, "Thank you! Resuming video playback 🍿", Toast.LENGTH_SHORT).show()
-                }
-            )
-        }
-
         // ── PLAYBACK FAILED / RELOAD OVERLAY ──
         if (hasPlaybackError) {
             PlayerErrorReloadOverlay(
@@ -2448,10 +2426,17 @@ fun AdaptivePlayerScreen(
             SponsorSupportDialog(
                 videoTitle = currentVideoTitle,
                 onSupportClick = {
-                    val intent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                        putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_PLAYER_INTERVAL))
-                    }
-                    periodicSponsorLauncher.launch(intent)
+                    SponsorAdManager.launchSponsor(
+                        context = context,
+                        placement = SponsorAdManager.PLACEMENT_PLAYER_INTERVAL,
+                        eventTitle = currentVideoTitle,
+                        onUnlockedDirectly = {
+                            lastMidrollAdTimestampMs = System.currentTimeMillis()
+                            showPeriodicSponsorDialog = false
+                            exoPlayer?.play()
+                        },
+                        launchWebView = { intent -> periodicSponsorLauncher.launch(intent) }
+                    )
                 },
                 onCancel = {
                     lastMidrollAdTimestampMs = System.currentTimeMillis()
@@ -2466,16 +2451,49 @@ fun AdaptivePlayerScreen(
             SponsorSupportDialog(
                 videoTitle = "${currentVideoTitle} (${pendingPlayerDownloadRes?.displayResolution})",
                 onSupportClick = {
-                    val intent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                        putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_DOWNLOAD_SINGLE))
-                        putExtra("EXTRA_IS_DOWNLOAD_AD", true)
-                    }
-                    playerDownloadSponsorLauncher.launch(intent)
+                    SponsorAdManager.launchSponsor(
+                        context = context,
+                        placement = SponsorAdManager.PLACEMENT_DOWNLOAD_SINGLE,
+                        isDownloadAd = true,
+                        eventTitle = "${currentVideoTitle} (${pendingPlayerDownloadRes?.displayResolution})",
+                        onUnlockedDirectly = {
+                            val res = pendingPlayerDownloadRes
+                            pendingPlayerDownloadRes = null
+                            showPlayerDownloadSponsorDialog = false
+                            if (res != null) {
+                                MediaDownloadManager.startDownload(
+                                    context = context,
+                                    subjectId = detail?.subjectId ?: subjectId,
+                                    detailPath = detail?.detailPath ?: detailPath,
+                                    title = "${detail?.title ?: currentVideoTitle} (${res.displayResolution})",
+                                    coverUrl = detail?.coverUrl ?: initialCoverUrl,
+                                    quality = res.displayResolution,
+                                    downloadUrl = res.url,
+                                    isSeries = false
+                                )
+                                Toast.makeText(context, "Download started: ${res.displayResolution}", Toast.LENGTH_SHORT).show()
+                                if (!BackgroundDownloadHelper.isBatteryOptimizationIgnored(context) && !BackgroundDownloadHelper.hasPromptedInitialPermission(context)) {
+                                    showPlayerBgPermissionDialog = true
+                                }
+                            }
+                        },
+                        launchWebView = { intent -> playerDownloadSponsorLauncher.launch(intent) }
+                    )
                 },
                 onCancel = {
                     showPlayerDownloadSponsorDialog = false
                     pendingPlayerDownloadRes = null
                 }
+            )
+        }
+
+        // External browser stay-time verification prompt (Android Phone mode)
+        val playerBrowserGate = SponsorAdManager.pendingBrowserCheck
+        if (playerBrowserGate != null && playerBrowserGate.needsReopenPrompt) {
+            BrowserStayVerifyDialog(
+                remainingSeconds = playerBrowserGate.remainingSeconds.coerceAtLeast(1),
+                onReopen = { SponsorAdManager.reopenPendingBrowser(context) },
+                onCancel = { SponsorAdManager.cancelPendingBrowser() }
             )
         }
 

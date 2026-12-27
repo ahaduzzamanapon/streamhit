@@ -28,13 +28,24 @@ function PageFallback() {
 }
 
 function ScrollAndHeartbeat() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (!pathname.startsWith('/watch') && !pathname.startsWith('/sports')) {
+    if (!pathname.startsWith('/watch')) {
       api.setWatching(false);
     }
-  }, [pathname]);
+    const qs = new URLSearchParams(search);
+    if (pathname === '/') api.setPageLabel('Home');
+    else if (pathname === '/movies') api.setPageLabel('Movies');
+    else if (pathname === '/tv') api.setPageLabel('TV Series');
+    else if (pathname === '/anime') api.setPageLabel('Anime');
+    else if (pathname.startsWith('/sports') || pathname.startsWith('/live-events')) api.setPageLabel('Live Sports');
+    else if (pathname.startsWith('/search')) {
+      const q = (qs.get('q') || qs.get('keyword') || '').trim();
+      api.setPageLabel(q ? `Search: ${q}` : 'Search');
+    } else if (pathname.startsWith('/watchlist')) api.setPageLabel('My List');
+    else if (pathname.startsWith('/download') || pathname === '/app') api.setPageLabel('Download App');
+  }, [pathname, search]);
 
   useEffect(() => {
     api.sendHeartbeat();

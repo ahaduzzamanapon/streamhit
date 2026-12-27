@@ -30,7 +30,10 @@ fun DownloadQualityBottomSheet(
     onDismiss: () -> Unit,
     onDownloadSelected: (StreamResource) -> Unit
 ) {
-    var selectedIndex by remember { mutableStateOf(0) }
+    val sortedResources = remember(resources) {
+        resources.sortedBy { it.resolution ?: Int.MAX_VALUE }
+    }
+    var selectedIndex by remember(sortedResources) { mutableStateOf(0) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -91,7 +94,7 @@ fun DownloadQualityBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (resources.isEmpty()) {
+            if (sortedResources.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -102,7 +105,7 @@ fun DownloadQualityBottomSheet(
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    resources.forEachIndexed { index, res ->
+                    sortedResources.forEachIndexed { index, res ->
                         val isSelected = selectedIndex == index
                         Row(
                             modifier = Modifier
@@ -165,7 +168,7 @@ fun DownloadQualityBottomSheet(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            val selectedRes = resources.getOrNull(selectedIndex) ?: resources.firstOrNull()
+            val selectedRes = sortedResources.getOrNull(selectedIndex) ?: sortedResources.firstOrNull()
             GlassPrimaryButton(
                 onClick = {
                     if (selectedRes != null) {
@@ -185,7 +188,7 @@ fun DownloadQualityBottomSheet(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (selectedRes != null) "Download • ${selectedRes.displaySize}" else "Download",
+                    text = if (selectedRes != null) "Download ${selectedRes.displayResolution} • ${selectedRes.displaySize}" else "Download",
                     color = Color(0xFF031018),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Black

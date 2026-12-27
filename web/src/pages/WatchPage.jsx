@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import VideoPlayer from '../components/VideoPlayer';
 import MediaCard from '../components/MediaCard';
+import { SponsorBanner, SponsorGateModal, triggerDownloadSponsor } from '../components/SponsorAd';
 import { api, getCoverUrl, formatBytes, buildDetailUrl, buildWatchUrl } from '../lib/api';
 import { storage } from '../lib/storage';
 
@@ -70,6 +71,7 @@ export default function WatchPage({ type = 'movie' }) {
   const [resources, setResources] = useState([]);
   const [activeResource, setActiveResource] = useState(null);
   const [loadingRes, setLoadingRes] = useState(true);
+  const [gateUnlocked, setGateUnlocked] = useState(false);
   const [captions, setCaptions] = useState([]);
   const [recs, setRecs] = useState([]);
   const [inWatchlist, setInWatchlist] = useState(false);
@@ -269,10 +271,13 @@ export default function WatchPage({ type = 'movie' }) {
     ? `${detail.title}${isTv ? ` — S${season} E${String(episode).padStart(2, '0')}` : ''}`
     : 'Loading...';
 
-  // Report live Web watching status to Admin console while stream is active
+  // Report live Web watching status to Admin console while on WatchPage
   useEffect(() => {
     if (detail && activeResource) {
       api.setWatching(true, playerTitle, activeDpath || detail.detailPath || '');
+    } else if (detail) {
+      api.setWatching(false);
+      api.setPageLabel(`Loading: ${playerTitle}`);
     } else {
       api.setWatching(false);
     }
@@ -281,6 +286,12 @@ export default function WatchPage({ type = 'movie' }) {
 
   return (
     <div className="min-h-screen pt-20 pb-10 max-w-[1440px] mx-auto px-4 sm:px-6">
+      {!gateUnlocked && (
+        <SponsorGateModal
+          title={playerTitle}
+          onUnlock={() => setGateUnlocked(true)}
+        />
+      )}
       {/* Top Breadcrumb */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <button
@@ -312,13 +323,13 @@ export default function WatchPage({ type = 'movie' }) {
         <div className={`${theaterMode ? 'xl:col-span-12' : 'xl:col-span-8'} space-y-4`}>
           <VideoPlayer
             resources={resources}
-            activeResource={activeResource}
+            activeResource={gateUnlocked ? activeResource : null}
             onSelectResource={handleSelectQuality}
             captions={captions}
             poster={getCoverUrl(detail)}
             title={playerTitle}
             initialTime={initialResumeSec}
-            loadingResources={loadingRes}
+            loadingResources={loadingRes || !gateUnlocked}
             onRetryFresh={() => fetchEpisodeStreams(true)}
             onProgress={(cur, dur) => {
               if (!detail) return;
@@ -398,6 +409,7 @@ export default function WatchPage({ type = 'movie' }) {
                     target="_blank"
                     rel="noreferrer"
                     download
+                    onClick={() => triggerDownloadSponsor(playerTitle)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-emerald-400 hover:text-[#041019] border border-white/10 text-xs font-bold text-white transition-colors"
                   >
                     <Download className="w-4 h-4" /> Download
@@ -436,10 +448,13 @@ export default function WatchPage({ type = 'movie' }) {
               </p>
             )}
           </div>
+
+          <SponsorBanner placement="player_webview" title={playerTitle} />
         </div>
 
         {/* Right Resources Sidebar */}
         <aside className={`${theaterMode ? 'xl:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-5' : 'xl:col-span-4 space-y-5'}`}>
+          <SponsorBanner placement="player_webview" title={playerTitle} variant="sidebar" />
           {/* Audio Dub Switcher */}
           {detail?.dubs?.length > 1 && (
             <div className="p-4 rounded-2xl bg-[#0c1222] border border-white/10">

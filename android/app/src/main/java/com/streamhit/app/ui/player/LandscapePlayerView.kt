@@ -91,6 +91,7 @@ fun LandscapePlayerView(
     var initialTouchY by remember { mutableFloatStateOf(0f) }
     var isHorizontalScrub by remember { mutableStateOf(false) }
     var isVerticalSwipe by remember { mutableStateOf(false) }
+    var ignoreGestureForEdge by remember { mutableStateOf(false) }
     var scrubStartPos by remember { mutableLongStateOf(0L) }
     var showSeekOverlay by remember { mutableStateOf(false) }
     var seekTargetTime by remember { mutableLongStateOf(0L) }
@@ -172,11 +173,30 @@ fun LandscapePlayerView(
                         return@setOnTouchListener true
                     }
 
-                    gestureDetector.onTouchEvent(event)
-
                     val displayMetrics = view.context.resources.displayMetrics
                     val widthPx = displayMetrics.widthPixels.toFloat()
                     val heightPx = displayMetrics.heightPixels.toFloat()
+                    val density = displayMetrics.density
+                    val topEdgeIgnorePx = 64f * density
+                    val bottomEdgeIgnorePx = 28f * density
+
+                    if (event.action == MotionEvent.ACTION_DOWN) {
+                        ignoreGestureForEdge = event.y < topEdgeIgnorePx || event.y > (heightPx - bottomEdgeIgnorePx)
+                        if (ignoreGestureForEdge) {
+                            isHorizontalScrub = false
+                            isVerticalSwipe = false
+                            return@setOnTouchListener false
+                        }
+                    } else if (ignoreGestureForEdge) {
+                        if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
+                            ignoreGestureForEdge = false
+                            isHorizontalScrub = false
+                            isVerticalSwipe = false
+                        }
+                        return@setOnTouchListener false
+                    }
+
+                    gestureDetector.onTouchEvent(event)
 
                     when (event.action) {
                         MotionEvent.ACTION_DOWN -> {

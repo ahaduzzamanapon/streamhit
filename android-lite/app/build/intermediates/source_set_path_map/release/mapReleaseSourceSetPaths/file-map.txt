@@ -1,0 +1,8 @@
+com.nxly.lite.app-pngs-0 E:\P\movie bot\android-lite\app\build\generated\res\pngs\release
+com.nxly.lite.app-resValues-1 E:\P\movie bot\android-lite\app\build\generated\res\resValues\release
+com.nxly.lite.app-packageReleaseResources-2 E:\P\movie bot\android-lite\app\build\intermediates\incremental\release\packageReleaseResources\merged.dir
+com.nxly.lite.app-packageReleaseResources-3 E:\P\movie bot\android-lite\app\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
+com.nxly.lite.app-merged-not-compiled-resources-4 E:\P\movie bot\android-lite\app\build\intermediates\merged-not-compiled-resources\release
+com.nxly.lite.app-release-5 E:\P\movie bot\android-lite\app\build\intermediates\merged_res\release\mergeReleaseResources
+com.nxly.lite.app-main-6 E:\P\movie bot\android-lite\app\src\main\res
+com.nxly.lite.app-release-7 E:\P\movie bot\android-lite\app\src\release\res

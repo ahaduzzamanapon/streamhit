@@ -72,8 +72,8 @@ fun SeriesDownloadBottomSheet(
     }
     var dubDropdownExpanded by remember { mutableStateOf(false) }
 
-    val availableResolutions = listOf(480, 720, 1080)
-    var selectedResolution by remember { mutableIntStateOf(720) }
+    val availableResolutions = listOf(360, 480, 720, 1080)
+    var selectedResolution by remember { mutableIntStateOf(480) }
 
     val currentSeason = seasons.firstOrNull { it.seasonNumber == selectedSeasonNum } ?: seasons.firstOrNull()
     val episodeList = remember(currentSeason) {
@@ -151,8 +151,11 @@ fun SeriesDownloadBottomSheet(
                         }
                     }
 
-                    val matchingRes = resList.firstOrNull { it.resolution == selectedResolution }
-                        ?: resList.maxByOrNull { it.resolution ?: 720 }
+                    // Never silently jump up to 1080p/4K when exact quality isn't available!
+                    val validResList = resList.filter { it.url.isNotBlank() }
+                    val matchingRes = validResList.firstOrNull { (it.resolution ?: 0) == selectedResolution }
+                        ?: validResList.filter { (it.resolution ?: Int.MAX_VALUE) <= selectedResolution }.maxByOrNull { it.resolution ?: 0 }
+                        ?: validResList.minByOrNull { it.resolution ?: Int.MAX_VALUE }
                         ?: resList.firstOrNull()
 
                     if (matchingRes != null && matchingRes.url.isNotBlank()) {
@@ -440,7 +443,8 @@ fun SeriesDownloadBottomSheet(
                     val estSizeMb = when (selectedResolution) {
                         1080 -> 240
                         720 -> 160
-                        else -> 95
+                        480 -> 95
+                        else -> 55
                     }
 
                     Row(
@@ -633,11 +637,17 @@ fun SeriesDownloadBottomSheet(
             SponsorSupportDialog(
                 videoTitle = "${detail.title} (S${selectedSeasonNum})",
                 onSupportClick = {
-                    val intent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                        putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_DOWNLOAD_SINGLE))
-                        putExtra("EXTRA_IS_DOWNLOAD_AD", true)
-                    }
-                    downloadSponsorLauncher.launch(intent)
+                    SponsorAdManager.launchSponsor(
+                        context = context,
+                        placement = SponsorAdManager.PLACEMENT_DOWNLOAD_SINGLE,
+                        isDownloadAd = true,
+                        eventTitle = "${detail.title} (S${selectedSeasonNum})",
+                        onUnlockedDirectly = {
+                            showDownloadSponsorDialog = false
+                            executeBatchDownload(pendingEpisodesToDownload)
+                        },
+                        launchWebView = { intent -> downloadSponsorLauncher.launch(intent) }
+                    )
                 },
                 onCancel = {
                     showDownloadSponsorDialog = false
@@ -650,11 +660,19 @@ fun SeriesDownloadBottomSheet(
             SponsorSupportDialog(
                 videoTitle = "3 Simultaneous Downloads",
                 onSupportClick = {
-                    val intent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                        putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_DOWNLOAD_TURBO))
-                        putExtra("EXTRA_IS_DOWNLOAD_AD", true)
-                    }
-                    turboUnlockLauncher.launch(intent)
+                    SponsorAdManager.launchSponsor(
+                        context = context,
+                        placement = SponsorAdManager.PLACEMENT_DOWNLOAD_TURBO,
+                        isDownloadAd = true,
+                        eventTitle = "3 Simultaneous Downloads",
+                        onUnlockedDirectly = {
+                            showTurboUnlockDialog = false
+                            MediaDownloadManager.unlockTurbo(context)
+                            MediaDownloadManager.setMaxConcurrentDownloads(context, 3)
+                            Toast.makeText(context, "🎉 3 Simultaneous Downloads Unlocked!", Toast.LENGTH_LONG).show()
+                        },
+                        launchWebView = { intent -> turboUnlockLauncher.launch(intent) }
+                    )
                 },
                 onCancel = {
                     showTurboUnlockDialog = false

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.streamhit.app.ui.theme.*
+import com.streamhit.app.util.DeviceUtils
 import com.streamhit.app.util.SponsorAdManager
 import kotlinx.coroutines.delay
 
@@ -38,6 +40,8 @@ fun SponsorSupportDialog(
     onSupportClick: () -> Unit,
     onCancel: () -> Unit
 ) {
+    val context = LocalContext.current
+
     // If user is VIP Premium or Ads are disabled by Master Switch, bypass immediately!
     if (com.streamhit.app.util.ReferralManager.isUserPremium() || !SponsorAdManager.isEnabled) {
         LaunchedEffect(Unit) {
@@ -45,6 +49,24 @@ fun SponsorSupportDialog(
         }
         return
     }
+
+    // Track browser gate cancellation so parent dialog state cleans up cleanly
+    val initialCancelSeq = remember { SponsorAdManager.browserGateCancelSeq }
+    LaunchedEffect(SponsorAdManager.browserGateCancelSeq) {
+        if (SponsorAdManager.browserGateCancelSeq != initialCancelSeq) {
+            onCancel()
+        }
+    }
+
+    // Hide visually while waiting for external browser stay verification
+    if (SponsorAdManager.pendingBrowserCheck != null) {
+        return
+    }
+
+    val showBrowserStayNotice = !DeviceUtils.isTvDevice(context) &&
+        SponsorAdManager.phoneOpenInBrowser &&
+        SponsorAdManager.phoneBrowserStaySeconds > 0
+    val requiredStaySec = SponsorAdManager.phoneBrowserStaySeconds
 
     // 3-second automatic redirect countdown (no click required)
     var countdown by remember { mutableIntStateOf(3) }
@@ -162,6 +184,43 @@ fun SponsorSupportDialog(
                     modifier = Modifier.padding(horizontal = 6.dp)
                 )
 
+                if (showBrowserStayNotice) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF00F5D4).copy(alpha = 0.14f))
+                            .border(
+                                width = 1.5.dp,
+                                color = Color(0xFF00F5D4).copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "STAY ${requiredStaySec} SECONDS",
+                                color = Color(0xFF00F5D4),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
+                                letterSpacing = 0.6.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Please stay on the sponsor page in your browser for at least ${requiredStaySec} seconds to unlock.",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Auto-countdown linear progress
@@ -209,6 +268,121 @@ fun SponsorSupportDialog(
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BrowserStayVerifyDialog(
+    remainingSeconds: Int,
+    onReopen: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .glassDialogSurface(
+                    shape = RoundedCornerShape(28.dp),
+                    accentStart = AccentGold,
+                    accentEnd = AccentPink
+                )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFFFF7A00), Color(0xFFFF2A54))
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "${remainingSeconds}s",
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = "STAY ${remainingSeconds} MORE SECONDS",
+                    color = Color(0xFF00F5D4),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "You returned too early. Please stay on the sponsor page in your browser for $remainingSeconds more second(s) to unlock.",
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 13.5.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(Color(0xFFFF2A54), Color(0xFFFF7A00))
+                            )
+                        )
+                        .clickable { onReopen() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Open Sponsor Again",
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Open Sponsor Again (${remainingSeconds}s)",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                TextButton(onClick = onCancel) {
+                    Text(
+                        text = "Cancel",
+                        color = TextSecondary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
         }

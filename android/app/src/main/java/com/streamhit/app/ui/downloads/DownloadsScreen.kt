@@ -729,11 +729,19 @@ fun DownloadsScreen(
         SponsorSupportDialog(
             videoTitle = "3 Simultaneous Downloads",
             onSupportClick = {
-                val intent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                    putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_DOWNLOAD_TURBO))
-                    putExtra("EXTRA_IS_DOWNLOAD_AD", true)
-                }
-                turboSponsorLauncher.launch(intent)
+                SponsorAdManager.launchSponsor(
+                    context = context,
+                    placement = SponsorAdManager.PLACEMENT_DOWNLOAD_TURBO,
+                    isDownloadAd = true,
+                    eventTitle = "3 Simultaneous Downloads",
+                    onUnlockedDirectly = {
+                        showTurboSponsorDialog = false
+                        MediaDownloadManager.unlockTurbo(context)
+                        MediaDownloadManager.setMaxConcurrentDownloads(context, 3)
+                        Toast.makeText(context, "🎉 3 Simultaneous Downloads Unlocked!", Toast.LENGTH_LONG).show()
+                    },
+                    launchWebView = { intent -> turboSponsorLauncher.launch(intent) }
+                )
             },
             onCancel = {
                 showTurboSponsorDialog = false

@@ -61,6 +61,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.streamhit.app.service.AppFirebaseMessagingService
 import com.streamhit.app.ui.components.AppShareDialog
 import com.streamhit.app.ui.components.SponsorSupportDialog
+import com.streamhit.app.ui.components.BrowserStayVerifyDialog
 import com.streamhit.app.ui.components.AppNoticeDialog
 import com.streamhit.app.ui.components.ReferralFirstLaunchDialog
 import com.streamhit.app.util.SponsorAdManager
@@ -160,8 +161,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        SponsorAdManager.onHostPaused()
+    }
+
     override fun onResume() {
         super.onResume()
+        // Verify external browser sponsor stay time before unlocking
+        SponsorAdManager.onHostResumed(this)
         // Synchronize latest dynamic sponsor settings and in-app popup from admin panel
         SponsorAdManager.fetchRemoteConfig(this)
         AppNoticePopupManager.fetchRemoteConfig(this)
@@ -1202,10 +1210,13 @@ fun MainAppScreen(
                 SponsorSupportDialog(
                     videoTitle = "NXLY Stream VIP Access",
                     onSupportClick = {
-                        val sponsorIntent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                            putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_APP_LAUNCH))
-                        }
-                        appLaunchSponsorLauncher.launch(sponsorIntent)
+                        SponsorAdManager.launchSponsor(
+                            context = context,
+                            placement = SponsorAdManager.PLACEMENT_APP_LAUNCH,
+                            eventTitle = "App Launch",
+                            onUnlockedDirectly = { showAppLaunchSponsorDialog = false },
+                            launchWebView = { intent -> appLaunchSponsorLauncher.launch(intent) }
+                        )
                     },
                     onCancel = {
                         showAppLaunchSponsorDialog = false
@@ -1223,16 +1234,38 @@ fun MainAppScreen(
                 SponsorSupportDialog(
                     videoTitle = req.title,
                     onSupportClick = {
-                        val sponsorIntent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                            putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(req.placement))
-                        }
-                        sponsorActivityLauncher.launch(sponsorIntent)
+                        SponsorAdManager.launchSponsor(
+                            context = context,
+                            placement = req.placement,
+                            eventTitle = req.title,
+                            onUnlockedDirectly = {
+                                pendingPlayRequest?.let { toPlay ->
+                                    pendingPlayRequest = null
+                                    onPlayVideo(
+                                        toPlay.url, toPlay.title, toPlay.subjectId, toPlay.detailPath,
+                                        toPlay.coverUrl, toPlay.seasonNum, toPlay.episodeNum, toPlay.startPositionMs,
+                                        toPlay.dubLanguage, toPlay.dubSubjectId, toPlay.dubDetailPath, toPlay.dubName
+                                    )
+                                }
+                            },
+                            launchWebView = { intent -> sponsorActivityLauncher.launch(intent) }
+                        )
                     },
                     onCancel = {
                         val title = pendingPlayRequest?.title ?: ""
                         pendingPlayRequest = null
                         SponsorAdManager.recordSponsorEvent(context, "cancel", title)
                     }
+                )
+            }
+
+            // External browser stay-time verification prompt (Android Phone mode)
+            val browserGate = SponsorAdManager.pendingBrowserCheck
+            if (browserGate != null && browserGate.needsReopenPrompt) {
+                BrowserStayVerifyDialog(
+                    remainingSeconds = browserGate.remainingSeconds.coerceAtLeast(1),
+                    onReopen = { SponsorAdManager.reopenPendingBrowser(context) },
+                    onCancel = { SponsorAdManager.cancelPendingBrowser() }
                 )
             }
         }

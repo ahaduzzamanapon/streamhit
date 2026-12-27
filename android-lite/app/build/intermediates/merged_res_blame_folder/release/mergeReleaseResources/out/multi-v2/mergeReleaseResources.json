@@ -1,0 +1,28 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.nxly.lite.app-release-5:/values_values.arsc.flat",
+            "map": [
+                {
+                    "source": "E:\\P\\movie bot\\android-lite\\app\\src\\main\\res\\values\\styles.xml",
+                    "from": {
+                        "startLines": "2,12",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,577",
+                        "endLines": "10,16",
+                        "endColumns": "12,12",
+                        "endOffsets": "571,893"
+                    },
+                    "to": {
+                        "startLines": "2,11",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,576",
+                        "endLines": "10,15",
+                        "endColumns": "12,12",
+                        "endOffsets": "571,892"
+                    }
+                }
+            ]
+        }
+    ]
+}

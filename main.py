@@ -1846,8 +1846,8 @@ def _init_active_db():
                             ELSE last_watched_title 
                         END
                     WHERE is_watching = 1
-                       OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies', 'Live TV', 'Live Sports', 'Browsing Watch Page', 'Browsing Player', 'Browsing Sports', 'Browsing TV'))
-                       OR (daily_active_seconds >= 60 AND (device_id NOT LIKE 'web_%' AND app_version != 'Web'))
+                       OR (current_watching != '' AND current_watching NOT IN ('Browsing Site', 'Browsing Homepage', 'Browsing', 'Searching Movies', 'Live TV', 'Live Sports', 'Browsing Watch Page', 'Browsing Player', 'Browsing Sports', 'Browsing TV') AND device_id NOT LIKE 'web_%' AND LOWER(app_version) NOT LIKE '%web%')
+                       OR (daily_active_seconds >= 60 AND (device_id NOT LIKE 'web_%' AND LOWER(app_version) NOT LIKE '%web%'))
                 """)
             except Exception as _mig_err:
                 pass
@@ -2029,7 +2029,7 @@ def generate_unique_referral_code() -> str:
             return code
     return secrets.token_hex(3).upper()
 
-NEW_DEVICE_WELCOME_VIP_DAYS = 10
+NEW_DEVICE_WELCOME_VIP_DAYS = 3
 
 def get_global_vip_pause_state() -> dict:
     try:
@@ -2109,7 +2109,7 @@ def sync_referral_user(device_id: str, device_model: str = "") -> dict:
                 referred_by = row["referred_by_code"] or ""
             else:
                 ref_code = generate_unique_referral_code()
-                # Grant 10-day welcome VIP once per fresh device; web_ IDs are excluded.
+                # Grant 3-day welcome VIP once per fresh device; web_ IDs are excluded.
                 is_app_device = not device_id.lower().startswith("web_")
                 initial_premium = (now + (NEW_DEVICE_WELCOME_VIP_DAYS * 86400)) if is_app_device else 0.0
                 conn.execute(
@@ -2538,6 +2538,11 @@ def get_sponsor_ad_stats():
     
     placements = get_sponsor_placements_config()
     player_webview = get_player_webview_ad_config()
+    phone_open_in_browser = get_sponsor_setting("phone_open_in_browser", "1") == "1"
+    try:
+        phone_browser_stay_seconds = max(0, min(120, int(get_sponsor_setting("phone_browser_stay_seconds", "10"))))
+    except Exception:
+        phone_browser_stay_seconds = 10
     
     return {
         "code": 0,
@@ -2556,6 +2561,8 @@ def get_sponsor_ad_stats():
         "daily_stats": daily_stats,
         "sponsor_url": sponsor_url,
         "enabled": enabled,
+        "phone_open_in_browser": phone_open_in_browser,
+        "phone_browser_stay_seconds": phone_browser_stay_seconds,
         "duration": duration_clicked,
         "duration_clicked": duration_clicked,
         "duration_no_click": duration_no_click,
@@ -2673,7 +2680,8 @@ def record_app_device(
     country: str = "",
     country_code: str = "",
     from_heartbeat: bool = False,
-    is_foreground_action: bool = False
+    is_foreground_action: bool = False,
+    page_label: str = ""
 ):
     if not device_id:
         return
@@ -2709,7 +2717,7 @@ def record_app_device(
                 session_start = now
                 daily_active_seconds = 30.0
                 today_date = today_str
-                c_watching = (clean_title or "Watching Video") if is_real_watch else ""
+                c_watching = ((clean_title or "Watching Video") if is_real_watch else (page_label or "")[:100]) if is_web else ((clean_title or "Watching Video") if is_real_watch else "")
                 w_path = watching_detail_path if is_real_watch else ""
                 w_flag = 1 if is_real_watch else 0
                 c_name = country
@@ -2755,8 +2763,8 @@ def record_app_device(
                         w_flag = 1
                         last_title = clean_title if clean_title not in _NON_MEDIA_LABELS else prev_last_title
                     else:
-                        # Explicitly NOT watching (paused, exited player, or browsing home) -> CLEAR immediately!
-                        c_watching = ""
+                        # Explicitly NOT watching (paused, exited player, or browsing) -> clear watching flag; keep lightweight web page_label
+                        c_watching = (page_label or "")[:100] if is_web else ""
                         w_path = ""
                         w_flag = 0
                         last_title = prev_last_title
@@ -3180,7 +3188,7 @@ def get_app_users_list(limit: int = 5000, country_filter: str = ""):
                 if any(bad in last_title.lower() for bad in ("%7b", "{", "http", "pbcdn", "image", ".jpg", ".png", "url")):
                     last_title = ""
 
-                eff_title = (raw_cur or last_title or "Watching Video") if user_is_watching else ""
+                eff_title = (raw_cur or last_title or "Watching Video") if user_is_watching else (raw_cur if (is_online and u_type == "web") else "")
 
                 # Resolve VIP info (direct referral_device_id -> direct device_id -> exact model+time fallback)
                 ref_rec = None
@@ -3351,10 +3359,18 @@ async def api_ad_config():
         for k in placements:
             placements[k]["enabled"] = False
             
+    phone_open_in_browser = get_sponsor_setting("phone_open_in_browser", "1") == "1"
+    try:
+        phone_browser_stay_seconds = max(0, min(120, int(get_sponsor_setting("phone_browser_stay_seconds", "10"))))
+    except Exception:
+        phone_browser_stay_seconds = 10
+
     return {
         "code": 0,
         "sponsor_url": sponsor_url,
         "enabled": enabled,
+        "phone_open_in_browser": phone_open_in_browser,
+        "phone_browser_stay_seconds": phone_browser_stay_seconds,
         "duration": duration_clicked,
         "duration_clicked": duration_clicked,
         "duration_no_click": duration_no_click,
@@ -4288,7 +4304,7 @@ async def contact_page(request: Request):
     host = request.headers.get("host", "")
     return serve_html("public/contact.html", host=host)
 
-CURRENT_APK_VERSION = "1.0.38"
+CURRENT_APK_VERSION = "1.0.39"
 
 def _resolve_latest_apk_path(preferred_names: list[str]) -> str:
     apk_dir = os.path.join(base_dir, "public", "uploads", "apks")
@@ -5000,6 +5016,7 @@ async def api_heartbeat(request: Request):
     detail_path = str(data.get("detail_path") or "").strip()
     is_watching_raw = str(data.get("is_watching") or "0").strip()
     is_watching = 1 if is_watching_raw in ("1", "true", "True") else 0
+    page_label = re.sub(r"[<>&\"']", "", str(data.get("page_label") or "")).strip()[:100]
 
     record_app_device(
         device_id=device_id,
@@ -5014,6 +5031,7 @@ async def api_heartbeat(request: Request):
         country_code=c_code,
         from_heartbeat=True,
         is_foreground_action=True,
+        page_label=page_label,
     )
     return {"code": 0, "message": "success", "session_id": device_id}
 

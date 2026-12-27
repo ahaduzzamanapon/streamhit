@@ -1272,11 +1272,42 @@ fun DetailsScreen(
             SponsorSupportDialog(
                 videoTitle = "${detail?.title ?: ""} (${pendingDownloadRes?.displayResolution})",
                 onSupportClick = {
-                    val intent = Intent(context, SponsorWebViewActivity::class.java).apply {
-                        putExtra("EXTRA_TARGET_URL", SponsorAdManager.getPlacementUrl(SponsorAdManager.PLACEMENT_DOWNLOAD_SINGLE))
-                        putExtra("EXTRA_IS_DOWNLOAD_AD", true)
-                    }
-                    downloadSponsorLauncher.launch(intent)
+                    SponsorAdManager.launchSponsor(
+                        context = context,
+                        placement = SponsorAdManager.PLACEMENT_DOWNLOAD_SINGLE,
+                        isDownloadAd = true,
+                        eventTitle = "${detail?.title ?: ""} (${pendingDownloadRes?.displayResolution})",
+                        onUnlockedDirectly = {
+                            val res = pendingDownloadRes
+                            pendingDownloadRes = null
+                            showDownloadSponsorDialog = false
+                            val item = detail
+                            if (res != null && item != null) {
+                                val sId = item.subjectId.ifEmpty { subjectId }
+                                val dPath = item.detailPath.ifEmpty { detailPath }
+                                val downloadId = com.streamhit.app.data.local.MediaDownloadManager.startDownload(
+                                    context = context,
+                                    subjectId = sId,
+                                    detailPath = dPath,
+                                    title = item.title,
+                                    coverUrl = item.coverUrl,
+                                    quality = res.displayResolution,
+                                    downloadUrl = res.url,
+                                    isSeries = false
+                                )
+                                if (downloadId != -1L) {
+                                    isDownloadingActive = true
+                                    Toast.makeText(context, "Downloading ${res.displayResolution} ${item.title}", Toast.LENGTH_SHORT).show()
+                                    if (!BackgroundDownloadHelper.isBatteryOptimizationIgnored(context) && !BackgroundDownloadHelper.hasPromptedInitialPermission(context)) {
+                                        showBgPermissionDialog = true
+                                    }
+                                } else {
+                                    Toast.makeText(context, "Failed to start download.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        launchWebView = { intent -> downloadSponsorLauncher.launch(intent) }
+                    )
                 },
                 onCancel = {
                     showDownloadSponsorDialog = false

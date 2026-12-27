@@ -46,7 +46,7 @@ export default function Footer() {
               <li><Link to="/tv" className="hover:text-emerald-400 transition-colors">TV Series</Link></li>
               <li><Link to="/anime" className="hover:text-emerald-400 transition-colors">Anime</Link></li>
               <li><Link to="/sports" className="hover:text-emerald-400 transition-colors">Live Sports</Link></li>
-              <li><a href="https://videodownloader.nxly.online/" target="_blank" rel="noopener" className="hover:text-emerald-400 transition-colors">Video Downloader</a></li>
+              <li><a href="https://videodownloader.nxly.online/" className="hover:text-emerald-400 transition-colors">Video Downloader</a></li>
               <li><Link to="/download" className="hover:text-emerald-400 transition-colors inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
             </ul>
           </div>

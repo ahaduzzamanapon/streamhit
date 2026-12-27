@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Trophy, Radio, RefreshCw, Tv, Download, Smartphone, Monitor, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { api } from '../lib/api';
+import { SponsorBanner } from '../components/SponsorAd';
 
 function trackDownloadPixel(platform, href) {
   try {
@@ -40,6 +41,14 @@ export default function SportsPage() {
     document.title = 'Live Cricket, Football & Live TV — Watch Free on NXLY Stream App';
     loadSports(false);
   }, []);
+
+  useEffect(() => {
+    if (selectedMatch?.title) {
+      api.setPageLabel(`Sports: ${selectedMatch.title}`);
+    } else {
+      api.setPageLabel('Live Sports');
+    }
+  }, [selectedMatch?.title]);
 
   const categories = useMemo(() => {
     const set = new Set(['ALL', 'LIVE']);
@@ -168,6 +177,9 @@ export default function SportsPage() {
           </div>
         </div>
       </div>
+
+      {/* Sponsor Banner */}
+      <SponsorBanner placement="livetv" title={selectedMatch?.title || 'Live Sports'} className="mb-6" />
 
       {/* Category Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-5">

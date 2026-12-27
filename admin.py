@@ -539,11 +539,11 @@ async def admin_upload_apk(request: Request, file: UploadFile = File(...)):
 async def public_get_app_version():
     from main import get_db_pool
     default_version = {
-        "versionCode": 38,
-        "versionName": "1.0.38",
-        "apkUrl": "https://nxly.online/uploads/apks/NXLY-Stream-v1.0.38.apk",
-        "mustUpdate": False,
-        "releaseNotes": "✨ নতুন আপডেট v1.0.38: প্রিমিয়াম Animated Glassmorphism UI, আরও স্মুথ প্যারালাক্স ব্যানার ও গ্লাস নেভিগেশন, উন্নত প্লেব্যাক ও হাই-স্পিড স্ট্রিমিং!"
+        "versionCode": 39,
+        "versionName": "1.0.39",
+        "apkUrl": "https://nxly.online/uploads/apks/NXLY-Stream-v1.0.39.apk",
+        "mustUpdate": True,
+        "releaseNotes": "✨ জরুরি আপডেট v1.0.39:\n\n✅ ডাউনলোড কোয়ালিটি ফিক্স (360p সিলেক্ট করলে এখন সঠিক 360p ডাউনলোড হবে)।\n✅ Landscape প্লেয়ারে নোটিফিকেশন বার টানলে সাউন্ড/ব্রাইটনেস কমা ফিক্স।\n✅ ২০ মিনিটের ফোর্সড শেয়ার পপআপ রিমুভ ও প্লেয়ারের নিচের অ্যাডের সাউন্ড মিউট।\n✅ ফোনে স্পন্সর ব্রাউজার সাপোর্ট + ৪৫ সেকেন্ড অ্যাড কুলডাউন (র‍্যাম রিসেট ফিক্স)।\n✅ লাইভ ক্র্যাশ রিপোর্টারের DeadSystemException ফিক্স ও আরও স্মুথ পারফরম্যান্স।"
     }
     fallback_data = {
         "version": default_version,
@@ -990,6 +990,14 @@ async def admin_save_ad_config(request: Request):
         set_sponsor_setting("sponsor_url", str(data["sponsor_url"]).strip())
     if "enabled" in data:
         set_sponsor_setting("enabled", "1" if data["enabled"] else "0")
+    if "phone_open_in_browser" in data:
+        set_sponsor_setting("phone_open_in_browser", "1" if data["phone_open_in_browser"] else "0")
+    if "phone_browser_stay_seconds" in data:
+        try:
+            stay_sec = max(0, min(120, int(data["phone_browser_stay_seconds"])))
+            set_sponsor_setting("phone_browser_stay_seconds", str(stay_sec))
+        except Exception:
+            pass
     if "duration" in data:
         try:
             dur = max(3, min(300, int(data["duration"])))

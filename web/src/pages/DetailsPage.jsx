@@ -18,6 +18,7 @@ import {
 import { api, getCoverUrl, getGenreList, getYear, formatBytes, buildWatchUrl, buildDetailUrl } from '../lib/api';
 import { storage } from '../lib/storage';
 import MediaCard from '../components/MediaCard';
+import { SponsorBanner, triggerDownloadSponsor } from '../components/SponsorAd';
 
 function parseEpisodes(seasonObj) {
   if (!seasonObj) return [];
@@ -110,6 +111,7 @@ export default function DetailsPage({ type = 'movie' }) {
         setDetail(d);
         if (d) {
           document.title = `Watch ${d.title} Free HD Online — NXLY Stream`;
+          api.setPageLabel(`Viewing: ${d.title}`);
           setInWatchlist(storage.isInWatchlist(d.subjectId));
           const dubs = d.dubs || [];
           const matched = dubs.find((x) => String(x.subjectId) === String(d.subjectId)) || dubs.find((x) => x.original) || dubs[0] || null;
@@ -448,6 +450,7 @@ export default function DetailsPage({ type = 'movie' }) {
           )}
 
           {/* Available Streaming Resources & Direct Downloads */}
+          <SponsorBanner placement="player_webview" title={detail?.title || 'Details'} className="mb-5" />
           <div className="p-5 rounded-2xl bg-[#0c1222] border border-white/10">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
@@ -500,6 +503,7 @@ export default function DetailsPage({ type = 'movie' }) {
                           target="_blank"
                           rel="noreferrer"
                           download
+                          onClick={() => triggerDownloadSponsor(detail?.title || 'Details')}
                           className="p-2 rounded-lg bg-white/5 hover:bg-emerald-400 hover:text-[#041019] text-slate-300 transition-colors ml-2"
                           title={`Download ${qLabel}`}
                         >

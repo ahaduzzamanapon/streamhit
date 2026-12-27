@@ -1,0 +1,2 @@
+com.nxly.lite:style/PlayerTheme = 0x7f010001
+com.nxly.lite:style/AppTheme = 0x7f010000

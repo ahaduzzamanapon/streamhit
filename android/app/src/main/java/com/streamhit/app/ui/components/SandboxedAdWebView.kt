@@ -37,6 +37,81 @@ private val AlertRed = Color(0xFFFF1E3C)
 private val AlertRedDark = Color(0xFFB80024)
 private val AlertYellow = Color(0xFFFFE600)
 
+// Mutes all audio/video inside the inline ad WebView (existing + dynamically injected + Web Audio API)
+internal const val MUTE_ALL_MEDIA_JS = """
+(function() {
+  try {
+    function muteEl(el) {
+      if (!el) return;
+      try {
+        el.muted = true;
+        el.defaultMuted = true;
+        el.volume = 0;
+        if (el.tagName === 'AUDIO') {
+          el.pause();
+        }
+      } catch (e) {}
+    }
+
+    function muteDoc(doc) {
+      if (!doc || !doc.querySelectorAll) return;
+      var media = doc.querySelectorAll('audio, video');
+      for (var i = 0; i < media.length; i++) {
+        muteEl(media[i]);
+      }
+      var frames = doc.querySelectorAll('iframe');
+      for (var j = 0; j < frames.length; j++) {
+        try {
+          if (frames[j].contentDocument) muteDoc(frames[j].contentDocument);
+        } catch (e) {}
+      }
+    }
+
+    if (!window.__nxlyMutedPatched) {
+      window.__nxlyMutedPatched = true;
+
+      if (window.HTMLMediaElement && HTMLMediaElement.prototype.play) {
+        var origPlay = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function() {
+          muteEl(this);
+          if (this.tagName === 'AUDIO') {
+            return Promise.resolve();
+          }
+          return origPlay.apply(this, arguments);
+        };
+      }
+
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx && AudioCtx.prototype) {
+        var origResume = AudioCtx.prototype.resume;
+        AudioCtx.prototype.resume = function() {
+          try { if (this.suspend) this.suspend(); } catch (e) {}
+          return Promise.resolve();
+        };
+        if (AudioCtx.prototype.createGain) {
+          var origCreateGain = AudioCtx.prototype.createGain;
+          AudioCtx.prototype.createGain = function() {
+            var g = origCreateGain.apply(this, arguments);
+            try { g.gain.value = 0; } catch (e) {}
+            return g;
+          };
+        }
+      }
+
+      try {
+        var root = document.documentElement || document.body;
+        if (root && window.MutationObserver) {
+          var obs = new MutationObserver(function() { muteDoc(document); });
+          obs.observe(root, { childList: true, subtree: true });
+        }
+      } catch (e) {}
+    }
+
+    muteDoc(document);
+  } catch (e) {}
+})();
+"""
+
 // Inspects visible DOM state for human-verification interstitials (e.g., AdEx "Verify you are human",
 // Cloudflare, reCAPTCHA/hCaptcha) without clicking, solving, or bypassing anything:
 //   "0"         -> Normal ad page (no human verification active)
@@ -255,6 +330,13 @@ fun SandboxedAdWebView(
         }
     }
 
+    fun muteWebViewAudio(wv: WebView?) {
+        if (wv == null || webViewFailed) return
+        try {
+            wv.evaluateJavascript(MUTE_ALL_MEDIA_JS, null)
+        } catch (_: Throwable) {}
+    }
+
     fun inspectWebViewForVerification(wv: WebView?) {
         if (wv == null || webViewFailed) return
         if (System.currentTimeMillis() < verificationCooldownUntilMs) return
@@ -292,11 +374,12 @@ fun SandboxedAdWebView(
         }
     }
 
-    // Periodically inspect visible DOM every 800ms to detect verification arrival & completion promptly
+    // Periodically inspect visible DOM every 800ms to keep ads muted and detect verification arrival & completion
     LaunchedEffect(activeWebView, webViewFailed) {
         val wv = activeWebView ?: return@LaunchedEffect
         while (!webViewFailed) {
             delay(800L)
+            muteWebViewAudio(wv)
             inspectWebViewForVerification(wv)
         }
     }
@@ -412,7 +495,7 @@ fun SandboxedAdWebView(
                                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                                 useWideViewPort = true
                                 loadWithOverviewMode = true
-                                mediaPlaybackRequiresUserGesture = false
+                                mediaPlaybackRequiresUserGesture = true
                                 javaScriptCanOpenWindowsAutomatically = false
                                 setSupportMultipleWindows(true)
                                 cacheMode = WebSettings.LOAD_DEFAULT
@@ -534,9 +617,15 @@ fun SandboxedAdWebView(
                                     return isBlockedExternalNavigation(url, uri)
                                 }
 
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                    super.onPageStarted(view, url, favicon)
+                                    muteWebViewAudio(view)
+                                }
+
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
                                     try { CookieManager.getInstance().flush() } catch (_: Throwable) {}
+                                    muteWebViewAudio(view)
                                     inspectWebViewForVerification(view)
                                 }
 

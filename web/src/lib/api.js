@@ -314,6 +314,29 @@ export const api = {
   },
 
   _watchState: { isWatching: false, title: '', detailPath: '' },
+  _pageLabel: 'Home',
+
+  getSessionId() {
+    try {
+      let sid = sessionStorage.getItem('nxly_web_sid');
+      if (!sid) {
+        sid = `web_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+        sessionStorage.setItem('nxly_web_sid', sid);
+      }
+      return sid;
+    } catch {
+      return '';
+    }
+  },
+
+  setPageLabel(label = '') {
+    const clean = String(label || '').trim().slice(0, 100);
+    if (this._pageLabel === clean) return;
+    this._pageLabel = clean;
+    if (!this._watchState.isWatching) {
+      this.sendHeartbeat(true);
+    }
+  },
 
   setWatching(isWatching, title = '', detailPath = '') {
     const next = {
@@ -336,7 +359,7 @@ export const api = {
       if (!force && typeof document !== 'undefined' && document.visibilityState === 'hidden' && !this._watchState.isWatching) {
         return;
       }
-      const sid = sessionStorage.getItem('nxly_web_sid') || undefined;
+      const sid = this.getSessionId() || undefined;
       fetch('/api/heartbeat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -346,6 +369,7 @@ export const api = {
           is_watching: this._watchState.isWatching ? 1 : 0,
           current_watching: this._watchState.isWatching ? this._watchState.title : '',
           detail_path: this._watchState.isWatching ? this._watchState.detailPath : '',
+          page_label: this._pageLabel || '',
         }),
         keepalive: true,
       })
