@@ -1301,6 +1301,83 @@
                     </div>
                 </div>
 
+                <!-- Website Network Ads (Monetag In-Page Push, Vignette Banner & AdSense) -->
+                <div class="card" style="margin-top:18px; border:1px solid rgba(16,245,160,0.3); background:linear-gradient(135deg, rgba(16,245,160,0.05), rgba(14,165,233,0.05));">
+                    <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+                        <div>
+                            <h2 style="color:#10F5A0;">🌐 Website Network Ads (Monetag + AdSense — All Pages)</h2>
+                            <div class="subtitle">ওয়েবসাইটের সব পেজে চলা Monetag নন-রিডাইরেক্ট অ্যাডস ও AdSense এখান থেকে ১ ক্লিকে ON/OFF করুন (উপরের Master Switch OFF করলে সব অ্যাড একসাথে বন্ধ হয়ে যাবে)</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                            <span id="webAdsStatusBadge" class="badge-pill" style="color:#10F5A0; border-color:rgba(16,245,160,0.4);">ALL ACTIVE</span>
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; color:#E2E8F0; font-weight:700;">
+                                <span>Enable Web Network Ads</span>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" id="toggle_web_ads_enabled" checked onchange="saveWebAdsSettings(true)">
+                                    <span class="slider"></span>
+                                </label>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-top:14px;">
+                        <!-- Monetag In-Page Push -->
+                        <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                                <div>
+                                    <div style="font-size:13px; font-weight:700; color:#FFFFFF;">🔔 Monetag In-Page Push</div>
+                                    <div style="font-size:11px; color:#94A3B8;">পেজের কোণায় ছোট ব্যানার — কোনো রিডাইরেক্ট করে না</div>
+                                </div>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" id="toggle_web_monetag_ipp" checked onchange="saveWebAdsSettings(true)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <label style="font-size:11px; font-weight:600; color:#A0AEC0;">Zone ID:</label>
+                            <input type="text" id="input_web_monetag_ipp_zone" class="form-control" value="12586057" placeholder="12586057" style="margin-top:4px; font-family:monospace; font-weight:700; color:#00F5D4;">
+                        </div>
+
+                        <!-- Monetag Vignette Banner -->
+                        <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                                <div>
+                                    <div style="font-size:13px; font-weight:700; color:#FFFFFF;">🖼️ Monetag Vignette Banner</div>
+                                    <div style="font-size:11px; color:#94A3B8;">হাই-CPM ইন-পেজ ব্যানার — এক্সটার্নাল রিডাইরেক্ট নেই</div>
+                                </div>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" id="toggle_web_monetag_vignette" checked onchange="saveWebAdsSettings(true)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <label style="font-size:11px; font-weight:600; color:#A0AEC0;">Zone ID:</label>
+                            <input type="text" id="input_web_monetag_vignette_zone" class="form-control" value="12586096" placeholder="12586096" style="margin-top:4px; font-family:monospace; font-weight:700; color:#00F5D4;">
+                        </div>
+
+                        <!-- Google AdSense -->
+                        <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                                <div>
+                                    <div style="font-size:13px; font-weight:700; color:#FFFFFF;">📢 Google AdSense</div>
+                                    <div style="font-size:11px; color:#94A3B8;">অটো ডিসপ্লে অ্যাডস (ca-pub-8135122441154292)</div>
+                                </div>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" id="toggle_web_adsense" checked onchange="saveWebAdsSettings(true)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div style="font-size:11px; color:#64748B; margin-top:10px;">
+                                ✅ সব পেজ (Home, Movies, TV, Anime, Watch, Sports, Download, About, Contact, DMCA) এখান থেকেই কন্ট্রোল হয়।
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+                        <button type="button" class="btn-primary" onclick="saveWebAdsSettings(false)" style="padding:10px 24px; font-size:13.5px; background:linear-gradient(135deg, #10F5A0, #06B6D4); color:#041016; font-weight:800;">
+                            💾 Save Website Ads Settings
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Player Page Embedded Rotating WebView Ad Card -->
                 <div class="card" style="margin-top:18px; border:1px solid rgba(0,245,212,0.28); background:linear-gradient(135deg, rgba(0,245,212,0.04), rgba(59,130,246,0.04));">
                     <div class="card-header" style="flex-wrap:wrap; gap:12px;">
@@ -3517,6 +3594,24 @@
                         intervalEl.value = intVal;
                     }
 
+                    // Populate Website Network Ads (Monetag IPP + Vignette + AdSense)
+                    if (d.web_ads) {
+                        const wa = d.web_ads;
+                        const waEn = document.getElementById('toggle_web_ads_enabled');
+                        const ippEn = document.getElementById('toggle_web_monetag_ipp');
+                        const ippZone = document.getElementById('input_web_monetag_ipp_zone');
+                        const vigEn = document.getElementById('toggle_web_monetag_vignette');
+                        const vigZone = document.getElementById('input_web_monetag_vignette_zone');
+                        const adsEn = document.getElementById('toggle_web_adsense');
+                        if (waEn) waEn.checked = !!wa.enabled;
+                        if (ippEn) ippEn.checked = !!wa.monetag_ipp_enabled;
+                        if (ippZone && !ippZone.matches(':focus')) ippZone.value = wa.monetag_ipp_zone || '12586057';
+                        if (vigEn) vigEn.checked = !!wa.monetag_vignette_enabled;
+                        if (vigZone && !vigZone.matches(':focus')) vigZone.value = wa.monetag_vignette_zone || '12586096';
+                        if (adsEn) adsEn.checked = !!wa.adsense_enabled;
+                        updateWebAdsStatusBadge(wa, d.enabled);
+                    }
+
                     // Populate Player Bottom WebView Ad Rotator
                     if (d.player_webview) {
                         const pw = d.player_webview;
@@ -3643,6 +3738,7 @@
             }
 
             const pwPayload = collectPlayerWebViewPayload();
+            const webAdsPayload = collectWebAdsPayload();
             const phoneBrowserToggle = document.getElementById('toggle_phone_open_in_browser');
             const phoneOpenInBrowser = phoneBrowserToggle ? phoneBrowserToggle.checked : true;
             const phoneStayInput = document.getElementById('inputPhoneBrowserStaySeconds');
@@ -3665,7 +3761,8 @@
                         phone_browser_stay_seconds: phoneBrowserStaySeconds,
                         enabled: _currentAdEnabled,
                         placements: placements,
-                        player_webview: pwPayload
+                        player_webview: pwPayload,
+                        web_ads: webAdsPayload
                     })
                 });
                 const d = await res.json();
@@ -3678,6 +3775,70 @@
                 }
             } catch(e) {
                 alert('Error updating sponsor settings: ' + e);
+            }
+        }
+
+        // ── WEBSITE NETWORK ADS (MONETAG + ADSENSE) HELPERS ──────────────────
+        function collectWebAdsPayload() {
+            const waEn = document.getElementById('toggle_web_ads_enabled');
+            const ippEn = document.getElementById('toggle_web_monetag_ipp');
+            const ippZone = document.getElementById('input_web_monetag_ipp_zone');
+            const vigEn = document.getElementById('toggle_web_monetag_vignette');
+            const vigZone = document.getElementById('input_web_monetag_vignette_zone');
+            const adsEn = document.getElementById('toggle_web_adsense');
+            return {
+                enabled: waEn ? waEn.checked : true,
+                monetag_ipp_enabled: ippEn ? ippEn.checked : true,
+                monetag_ipp_zone: (ippZone ? ippZone.value : '12586057').replace(/\D+/g, '') || '12586057',
+                monetag_vignette_enabled: vigEn ? vigEn.checked : true,
+                monetag_vignette_zone: (vigZone ? vigZone.value : '12586096').replace(/\D+/g, '') || '12586096',
+                adsense_enabled: adsEn ? adsEn.checked : true
+            };
+        }
+
+        function updateWebAdsStatusBadge(wa, masterEnabled) {
+            const badge = document.getElementById('webAdsStatusBadge');
+            if (!badge) return;
+            const activeMaster = (typeof masterEnabled === 'boolean') ? masterEnabled : _currentAdEnabled;
+            if (!activeMaster) {
+                badge.innerText = 'OFF (MASTER OFF)';
+                badge.style.color = '#F87171';
+                badge.style.borderColor = 'rgba(248,113,113,0.4)';
+                return;
+            }
+            if (!wa || !wa.enabled) {
+                badge.innerText = 'WEB ADS OFF';
+                badge.style.color = '#94A3B8';
+                badge.style.borderColor = 'rgba(148,163,184,0.35)';
+                return;
+            }
+            const activeCount = [wa.monetag_ipp_enabled, wa.monetag_vignette_enabled, wa.adsense_enabled].filter(Boolean).length;
+            badge.innerText = activeCount > 0 ? `${activeCount}/3 NETWORKS ON` : 'ALL NETWORKS OFF';
+            badge.style.color = activeCount > 0 ? '#10F5A0' : '#FBBF24';
+            badge.style.borderColor = activeCount > 0 ? 'rgba(16,245,160,0.4)' : 'rgba(251,191,36,0.4)';
+        }
+
+        async function saveWebAdsSettings(silentToggle = false) {
+            const payload = collectWebAdsPayload();
+            updateWebAdsStatusBadge(payload, _currentAdEnabled);
+            try {
+                const res = await fetch('/api/admin/ad/config', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ web_ads: payload })
+                });
+                const d = await res.json();
+                if (d.code === 0) {
+                    showToast(silentToggle ? '✅ Website Ads স্ট্যাটাস আপডেট হয়েছে!' : '✅ Website Ads সেটিংস সেভ হয়েছে!');
+                    loadAdStats();
+                } else {
+                    alert('Failed to update Website Ads settings.');
+                }
+            } catch(e) {
+                alert('Error updating Website Ads settings: ' + e);
             }
         }
 

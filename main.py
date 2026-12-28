@@ -1569,9 +1569,26 @@ async def lifespan(app: FastAPI):
         except Exception:
             pass
 
+class SmartGZipMiddleware:
+    """Apply GZip only to compressible text/JSON responses; bypass video/binary streams so
+    /fetch never wastes CPU compressing MP4 bytes or strips Content-Length."""
+    SKIP_PREFIXES = ("/fetch", "/api/proxy/", "/download/", "/uploads/", "/app.apk")
+
+    def __init__(self, app, minimum_size: int = 1000):
+        self.app = app
+        self.gzip_app = GZipMiddleware(app, minimum_size=minimum_size)
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            path = scope.get("path", "")
+            if any(path.startswith(p) for p in self.SKIP_PREFIXES):
+                await self.app(scope, receive, send)
+                return
+        await self.gzip_app(scope, receive, send)
+
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(SmartGZipMiddleware, minimum_size=1000)
 
 # ── Active User Tracking & GeoIP ───────────────────────────────────────────
 import sqlite3
@@ -1982,6 +1999,45 @@ def get_player_webview_ad_config() -> dict:
         "refresh_seconds": refresh_seconds,
         "urls": urls
     }
+
+def get_web_ads_config() -> dict:
+    master_enabled = get_sponsor_setting("enabled", "1") == "1"
+    web_enabled = get_sponsor_setting("web_ads_enabled", "1") == "1"
+    ipp_enabled = get_sponsor_setting("web_monetag_ipp_enabled", "1") == "1"
+    ipp_zone = re.sub(r"\D+", "", get_sponsor_setting("web_monetag_ipp_zone", "12586057") or "") or "12586057"
+    vignette_enabled = get_sponsor_setting("web_monetag_vignette_enabled", "1") == "1"
+    vignette_zone = re.sub(r"\D+", "", get_sponsor_setting("web_monetag_vignette_zone", "12586096") or "") or "12586096"
+    adsense_enabled = get_sponsor_setting("web_adsense_enabled", "1") == "1"
+    return {
+        "enabled": web_enabled,
+        "effective_enabled": master_enabled and web_enabled,
+        "monetag_ipp_enabled": ipp_enabled,
+        "monetag_ipp_zone": ipp_zone,
+        "monetag_vignette_enabled": vignette_enabled,
+        "monetag_vignette_zone": vignette_zone,
+        "adsense_enabled": adsense_enabled,
+    }
+
+def render_web_ads_scripts_html() -> str:
+    cfg = get_web_ads_config()
+    if not cfg.get("effective_enabled"):
+        return ""
+    tags = []
+    if cfg.get("adsense_enabled"):
+        tags.append(
+            '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8135122441154292" crossorigin="anonymous"></script>'
+        )
+    if cfg.get("monetag_ipp_enabled") and cfg.get("monetag_ipp_zone"):
+        z = cfg["monetag_ipp_zone"]
+        tags.append(
+            f"<script>(function(s){{s.dataset.zone='{z}',s.src='https://nap5k.com/tag.min.js'}})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>"
+        )
+    if cfg.get("monetag_vignette_enabled") and cfg.get("monetag_vignette_zone"):
+        z = cfg["monetag_vignette_zone"]
+        tags.append(
+            f"<script>(function(s){{s.dataset.zone='{z}',s.src='https://n6wxm.com/vignette.min.js'}})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>"
+        )
+    return "\n    ".join(tags)
 
 # ─── REFERRAL PROGRAM & VIP 3-DAY PASS ENGINE ─────────────────────────────────
 def init_referral_db():
@@ -2538,6 +2594,7 @@ def get_sponsor_ad_stats():
     
     placements = get_sponsor_placements_config()
     player_webview = get_player_webview_ad_config()
+    web_ads = get_web_ads_config()
     phone_open_in_browser = get_sponsor_setting("phone_open_in_browser", "1") == "1"
     try:
         phone_browser_stay_seconds = max(0, min(120, int(get_sponsor_setting("phone_browser_stay_seconds", "10"))))
@@ -2569,6 +2626,7 @@ def get_sponsor_ad_stats():
         "playback_interval_minutes": playback_interval_minutes,
         "placements": placements,
         "player_webview": player_webview,
+        "web_ads": web_ads,
         "recent_clicks": recent_clicks
     }
 
@@ -3350,6 +3408,7 @@ async def api_ad_config():
         playback_interval_minutes = 25
     placements = get_sponsor_placements_config()
     player_webview = get_player_webview_ad_config()
+    web_ads = get_web_ads_config()
     # If WebView ad rotator is enabled but no custom multi-URLs saved yet, fallback to global sponsor_url so WebView appears immediately
     if player_webview["enabled"] and not player_webview["urls"] and sponsor_url and sponsor_url.startswith(("http://", "https://")):
         player_webview = {**player_webview, "urls": [sponsor_url]}
@@ -3358,6 +3417,15 @@ async def api_ad_config():
     if not enabled:
         for k in placements:
             placements[k]["enabled"] = False
+        player_webview = {**player_webview, "enabled": False}
+        web_ads = {
+            **web_ads,
+            "enabled": False,
+            "effective_enabled": False,
+            "monetag_ipp_enabled": False,
+            "monetag_vignette_enabled": False,
+            "adsense_enabled": False,
+        }
             
     phone_open_in_browser = get_sponsor_setting("phone_open_in_browser", "1") == "1"
     try:
@@ -3377,6 +3445,7 @@ async def api_ad_config():
         "playback_interval_minutes": playback_interval_minutes,
         "placements": placements,
         "player_webview": player_webview,
+        "web_ads": web_ads,
         "dialog_title": "VIP Sponsor Center",
         "dialog_message": f"Support NXLY Stream! Wait {duration_clicked} seconds to auto-continue, or click to support directly.",
         "button_text": f"🚀 Continue to Sponsor ({duration_clicked}s)",
@@ -3859,7 +3928,13 @@ def serve_html(filename: str, meta_replacements=None, host: str = ""):
 
     if meta_replacements:
         for k, v in meta_replacements.items(): html = html.replace(k, v)
-    return HTMLResponse(content=html)
+    if "<!-- WEB_ADS_PLACEHOLDER -->" in html:
+        ads_html = "" if filename == "public/admin.html" else render_web_ads_scripts_html()
+        html = html.replace("<!-- WEB_ADS_PLACEHOLDER -->", ads_html)
+    resp = HTMLResponse(content=html)
+    if filename != "public/admin.html":
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
 
 def _extract_cover_url(it: dict, default: str = "/default-cover.png") -> str:
     if not it or not isinstance(it, dict):
@@ -4053,6 +4128,7 @@ def serve_react_spa(title: str = "", description: str = "", canonical_url: str =
         "<!-- CANONICAL_PLACEHOLDER -->": f'<link rel="canonical" href="{html.escape(final_url)}">',
         "<!-- SCHEMA_PLACEHOLDER -->": schema or "",
         "<!-- BOOT_DATA_PLACEHOLDER -->": boot_script,
+        "<!-- WEB_ADS_PLACEHOLDER -->": render_web_ads_scripts_html(),
     }
     with open(spa_path, "r", encoding="utf-8") as f:
         content = f.read()
@@ -5882,9 +5958,9 @@ def get_fetch_client():
         )
     return _fetch_client
 
-def _cap_video_range_header(range_header: str, first_window: int = 2 * 1024 * 1024, next_window: int = 3670016) -> str:
-    """Cap open-ended browser Range requests: fast 2MB initial chunk for instant first frame,
-    then smooth 3.5MB chunks for uninterrupted playback and instant seeking."""
+def _cap_video_range_header(range_header: str, first_window: int = 3 * 1024 * 1024, next_window: int = 8 * 1024 * 1024) -> str:
+    """Cap open-ended browser Range requests: fast 3MB initial chunk for instant first frame,
+    then large 8MB chunks for smooth continuous playback with minimal round-trip stalls."""
     if not range_header:
         return f"bytes=0-{first_window - 1}"
     m = re.match(r"bytes=(\d+)-(\d*)", range_header.strip())
@@ -5896,9 +5972,38 @@ def _cap_video_range_header(range_header: str, first_window: int = 2 * 1024 * 10
     if not end_str:
         return f"bytes={start}-{start + win - 1}"
     end = int(end_str)
-    if (end - start) > (4 * 1024 * 1024):
+    if (end - start) > (8 * 1024 * 1024):
         return f"bytes={start}-{start + win - 1}"
     return f"bytes={start}-{end}"
+
+def _build_download_disposition(raw_name: str, source_url: str, content_type: str = "video/mp4") -> str:
+    ext = ".mp4"
+    url_path = urllib.parse.urlparse(source_url).path.lower()
+    for cand in (".mkv", ".webm", ".mov", ".mp4"):
+        if url_path.endswith(cand):
+            ext = cand
+            break
+    if "webm" in (content_type or "").lower() and ext == ".mp4":
+        ext = ".webm"
+
+    normalized = str(raw_name or "").replace("—", "-").replace("–", "-")
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f\r\n]+', " ", normalized).strip(" .")
+    cleaned = re.sub(r"\s+", " ", cleaned)[:150].strip(" .")
+    if not cleaned:
+        cleaned = "NXLY Stream Video"
+    if not re.search(r"\.(mp4|mkv|webm|mov)$", cleaned, re.IGNORECASE):
+        cleaned = f"{cleaned}{ext}"
+
+    ascii_fallback = re.sub(r"[^\x20-\x7e]+", "", cleaned)
+    ascii_fallback = re.sub(r'["\\]+', "", ascii_fallback)
+    ascii_fallback = re.sub(r"\s+", " ", ascii_fallback).strip(" .")
+    if not ascii_fallback or ascii_fallback.startswith("."):
+        ascii_fallback = f"NXLY_Stream_Video{ext}"
+    elif not re.search(r"\.(mp4|mkv|webm|mov)$", ascii_fallback, re.IGNORECASE):
+        ascii_fallback = f"{ascii_fallback}{ext}"
+
+    utf8_encoded = urllib.parse.quote(cleaned, safe="")
+    return f'attachment; filename="{ascii_fallback}"; filename*=UTF-8\'\'{utf8_encoded}'
 
 @app.api_route("/fetch", methods=["GET", "HEAD"])
 async def handle_fetch(request: Request, source_url: str):
@@ -5908,6 +6013,7 @@ async def handle_fetch(request: Request, source_url: str):
     qp = dict(request.query_params)
     qp.pop("source_url", None)
     is_full_download = qp.pop("dl", None) == "1"
+    dl_name = (qp.pop("nxly_name", None) or qp.pop("filename", None) or "").strip()
     if qp:
         source_url += "&" + urllib.parse.urlencode(qp)
         
@@ -5972,14 +6078,18 @@ async def handle_fetch(request: Request, source_url: str):
     response_headers = {
         "Content-Type": resp.headers.get("Content-Type", "video/mp4"),
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
+        "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges, Content-Disposition",
         "X-Accel-Buffering": "no",
         "Accept-Ranges": resp.headers.get("Accept-Ranges", "bytes"),
-        "Cache-Control": "public, max-age=1800" if real_status == 206 else "no-cache"
+        "Cache-Control": "public, max-age=1800, no-transform" if real_status == 206 else "no-cache, no-transform"
     }
+    if is_full_download:
+        response_headers["Content-Disposition"] = _build_download_disposition(
+            dl_name, source_url, response_headers["Content-Type"]
+        )
     if resp.headers.get("Content-Range"):
         response_headers["Content-Range"] = resp.headers.get("Content-Range")
-    if resp.headers.get("Content-Length") and real_status == 206:
+    if resp.headers.get("Content-Length"):
         response_headers["Content-Length"] = resp.headers.get("Content-Length")
     
     # For HEAD requests (used by FFmpeg probe), return headers immediately
@@ -5990,7 +6100,7 @@ async def handle_fetch(request: Request, source_url: str):
 
     async def stream_generator():
         try:
-            async for chunk in resp.aiter_bytes(chunk_size=65536):
+            async for chunk in resp.aiter_bytes(chunk_size=262144):
                 yield chunk
         finally:
             await resp.aclose()

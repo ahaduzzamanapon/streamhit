@@ -156,6 +156,28 @@ export function buildWatchUrl(item, se = null, ep = null, quality = null) {
 
 const _prefetched = new Set();
 
+export function buildDownloadUrl(rawUrl, title = '', resolution = '') {
+  if (!rawUrl) return { href: '', filename: 'NXLY Stream Video.mp4' };
+  const cleanTitle = String(title || 'NXLY Stream Video')
+    .replace(/[—–]/g, '-')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const resTag = resolution ? (Number(resolution) >= 2160 ? '4K' : `${resolution}p`) : '';
+  const baseName =
+    resTag && !cleanTitle.toLowerCase().includes(resTag.toLowerCase())
+      ? `${cleanTitle} (${resTag})`
+      : cleanTitle;
+  const filename = `${baseName || 'NXLY Stream Video'}.mp4`;
+  if (rawUrl.includes('/fetch?')) {
+    return {
+      href: `${rawUrl}&dl=1&nxly_name=${encodeURIComponent(filename)}`,
+      filename,
+    };
+  }
+  return { href: rawUrl, filename };
+}
+
 export const api = {
   // Synchronous instant cache readers (0ms first frame before background revalidation!)
   getCachedBanners() {

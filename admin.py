@@ -1062,6 +1062,28 @@ async def admin_save_ad_config(request: Request):
                 set_sponsor_setting("player_webview_urls", json.dumps(cleaned_urls))
         except Exception as e:
             print(f"[AdminAdConfig] Player WebView save error: {e}")
+    if "web_ads" in data and isinstance(data["web_ads"], dict):
+        try:
+            import re
+            wa = data["web_ads"]
+            if "enabled" in wa:
+                set_sponsor_setting("web_ads_enabled", "1" if wa["enabled"] else "0")
+            if "monetag_ipp_enabled" in wa:
+                set_sponsor_setting("web_monetag_ipp_enabled", "1" if wa["monetag_ipp_enabled"] else "0")
+            if "monetag_ipp_zone" in wa:
+                z = re.sub(r"\D+", "", str(wa["monetag_ipp_zone"] or ""))
+                if z:
+                    set_sponsor_setting("web_monetag_ipp_zone", z)
+            if "monetag_vignette_enabled" in wa:
+                set_sponsor_setting("web_monetag_vignette_enabled", "1" if wa["monetag_vignette_enabled"] else "0")
+            if "monetag_vignette_zone" in wa:
+                z = re.sub(r"\D+", "", str(wa["monetag_vignette_zone"] or ""))
+                if z:
+                    set_sponsor_setting("web_monetag_vignette_zone", z)
+            if "adsense_enabled" in wa:
+                set_sponsor_setting("web_adsense_enabled", "1" if wa["adsense_enabled"] else "0")
+        except Exception as e:
+            print(f"[AdminAdConfig] Web Ads save error: {e}")
     return {"code": 0, "status": "ok"}
 
 @router.post("/api/admin/vip/pause-toggle")

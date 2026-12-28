@@ -15,7 +15,7 @@ import {
   Loader2,
   ArrowLeft,
 } from 'lucide-react';
-import { api, getCoverUrl, getGenreList, getYear, formatBytes, buildWatchUrl, buildDetailUrl } from '../lib/api';
+import { api, getCoverUrl, getGenreList, getYear, formatBytes, buildWatchUrl, buildDetailUrl, buildDownloadUrl } from '../lib/api';
 import { storage } from '../lib/storage';
 import MediaCard from '../components/MediaCard';
 import { SponsorBanner, triggerDownloadSponsor } from '../components/SponsorAd';
@@ -477,7 +477,13 @@ export default function DetailsPage({ type = 'movie' }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {resources.map((res, idx) => {
                   const qLabel = res.resolution >= 2160 ? '4K UHD' : `${res.resolution}p HD`;
-                  const dlUrl = res.resourceLink ? `${res.resourceLink}&dl=1` : res.url;
+                  const dlTitle = detail?.title
+                    ? isTv
+                      ? `${detail.title} - S${selectedSeason} E${String(selectedEp).padStart(2, '0')}`
+                      : detail.title
+                    : 'NXLY Stream Video';
+                  const dl = buildDownloadUrl(res.resourceLink || res.url, dlTitle, res.resolution);
+                  const isExternal = !dl.href.includes('/fetch?');
                   return (
                     <div
                       key={`${res.resourceId}-${res.resolution}-${idx}`}
@@ -497,15 +503,15 @@ export default function DetailsPage({ type = 'movie' }) {
                           </div>
                         </div>
                       </Link>
-                      {dlUrl && (
+                      {dl.href && (
                         <a
-                          href={dlUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          download
-                          onClick={() => triggerDownloadSponsor(detail?.title || 'Details')}
+                          href={dl.href}
+                          target={isExternal ? '_blank' : undefined}
+                          rel={isExternal ? 'noreferrer' : undefined}
+                          download={dl.filename}
+                          onClick={() => triggerDownloadSponsor(dlTitle)}
                           className="p-2 rounded-lg bg-white/5 hover:bg-emerald-400 hover:text-[#041019] text-slate-300 transition-colors ml-2"
-                          title={`Download ${qLabel}`}
+                          title={`Download ${dl.filename}`}
                         >
                           <Download className="w-4 h-4" />
                         </a>

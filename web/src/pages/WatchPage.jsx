@@ -16,7 +16,7 @@ import {
 import VideoPlayer from '../components/VideoPlayer';
 import MediaCard from '../components/MediaCard';
 import { SponsorBanner, SponsorGateModal, triggerDownloadSponsor } from '../components/SponsorAd';
-import { api, getCoverUrl, formatBytes, buildDetailUrl, buildWatchUrl } from '../lib/api';
+import { api, getCoverUrl, formatBytes, buildDetailUrl, buildWatchUrl, buildDownloadUrl } from '../lib/api';
 import { storage } from '../lib/storage';
 
 function pickFastDefaultResource(list, requestedQ = 0) {
@@ -403,18 +403,23 @@ export default function WatchPage({ type = 'movie' }) {
                     {inWatchlist ? 'Saved' : 'Watchlist'}
                   </button>
                 )}
-                {activeResource?.resourceLink && (
-                  <a
-                    href={`${activeResource.resourceLink}&dl=1`}
-                    target="_blank"
-                    rel="noreferrer"
-                    download
-                    onClick={() => triggerDownloadSponsor(playerTitle)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-emerald-400 hover:text-[#041019] border border-white/10 text-xs font-bold text-white transition-colors"
-                  >
-                    <Download className="w-4 h-4" /> Download
-                  </a>
-                )}
+                {activeResource?.resourceLink && (() => {
+                  const dl = buildDownloadUrl(activeResource.resourceLink, playerTitle, activeResource.resolution);
+                  const isExternal = !dl.href.includes('/fetch?');
+                  return (
+                    <a
+                      href={dl.href}
+                      target={isExternal ? '_blank' : undefined}
+                      rel={isExternal ? 'noreferrer' : undefined}
+                      download={dl.filename}
+                      onClick={() => triggerDownloadSponsor(playerTitle)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-emerald-400 hover:text-[#041019] border border-white/10 text-xs font-bold text-white transition-colors"
+                      title={`Download ${dl.filename}`}
+                    >
+                      <Download className="w-4 h-4" /> Download
+                    </a>
+                  );
+                })()}
               </div>
             </div>
 
