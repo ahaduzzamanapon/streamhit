@@ -1,23 +1,13 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 335,
-  "last_updated": "09:37 PM 28-12-2026 BST",
+  "total_channels": 337,
+  "last_updated": "06:27 AM 29-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
     "Kids"
   ],
   "channels": [
-    {
-      "id": "AnandaTV.bd@SD",
-      "name": "Ananda TV (720p)",
-      "category": "Bangladesh",
-      "logo": "https://i.imgur.com/jkbo7Qe.png",
-      "stream_url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/anandatv.stream/live-orgin/anandatv.stream/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
     {
       "id": "AzanTV.ca@SD",
       "name": "Azan TV",
@@ -34,26 +24,6 @@
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/gxL05Y4.png",
       "stream_url": "https://boishakhi.sonarbanglatv.com/boishakhi/boishakhitv/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ChannelS.bd@SD",
-      "name": "Channel S (Bangladesh) (720p)",
-      "category": "Bangladesh",
-      "logo": "https://www.channels.com.bd/storage/project_files/logo/2024-05-14a_n17156821814310.png",
-      "stream_url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/channels.stream/live-orgin/channels.stream/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "ChannelS.uk@SD",
-      "name": "Channel S (United Kingdom) (576p)",
-      "category": "Bangladesh",
-      "logo": "https://i.imgur.com/hJxFLvF.png",
-      "stream_url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI/chsukoff.stream/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -89,6 +59,16 @@
       }
     },
     {
+      "id": "M3UWorld4K.bd@HD",
+      "name": "M3U World 4K (1080p)",
+      "category": "Bangladesh",
+      "logo": "https://i.imgur.com/9V6lrgV.png",
+      "stream_url": "https://m3uworld4k.paid4k.workers.dev/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "MadaniChannelBangla.bd@SD",
       "name": "Madani Channel Bangla (1080p)",
       "category": "Bangladesh",
@@ -104,16 +84,6 @@
       "category": "Bangladesh",
       "logo": "https://www.jagobd.com/wp-content/uploads/2016/02/moviebangla.jpg?x50681",
       "stream_url": "http://alvetv.com/moviebanglatv/8080/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "MyTV.bd@SD",
-      "name": "My TV (Bangladesh) (480p)",
-      "category": "Bangladesh",
-      "logo": "https://i.imgur.com/475qK5T.png",
-      "stream_url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/mytv-up-off.stream/live-orgin/mytv-up-off.stream/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -164,6 +134,16 @@
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/MBm2gPz.jpeg",
       "stream_url": "https://stream.shariarsuvo.com/hls5/rajdhanicable.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "RupashiBanglaTV.bd@SD",
+      "name": "Rupashi Bangla TV (720p)",
+      "category": "Bangladesh",
+      "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Rupashi_Bangla.png",
+      "stream_url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/ruposhibangla.stream/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -694,6 +674,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/d2ZVpVo.png",
       "stream_url": "http://186.33.57.100:8000/play/a2o3/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DiemaSport.bg@SD",
+      "name": "Diema Sport (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/NFsWTVp.png",
+      "stream_url": "https://cdn.bulgariatv.workers.dev/diemasport.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1534,16 +1524,6 @@
       "category": "Sports",
       "logo": "https://yt3.googleusercontent.com/ytc/AIdro_m_xSJFydxZ9QBU-85OuchjmzS0Bo0_Tukmk7to8hBfyl8=s512-c-k-c0x00ffffff-no-rj",
       "stream_url": "https://a-cdn.klowdtv.com/live2/lsn_720p/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "LazioStyleChannel.it@HD",
-      "name": "Lazio Style Channel HD (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/vDB8HFq.png",
-      "stream_url": "https://distribution.sportitalialive.it/origin/laziostyle_abr/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2609,16 +2589,6 @@
       }
     },
     {
-      "id": "Sportitalia.it@SD",
-      "name": "Sportitalia (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/0CJGGgd.png",
-      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "SportitaliaSolocalcio.it@SD",
       "name": "Sportitalia Solocalcio (1080p)",
       "category": "Sports",
@@ -3059,11 +3029,31 @@
       }
     },
     {
+      "id": "TyCSportsUSA.ar@SD",
+      "name": "TyC Sports USA",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/TyC_Sports_logo.svg/960px-TyC_Sports_logo.svg.png",
+      "stream_url": "http://45.170.130.224:8000/play/a020/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "Unbeaten.us@SD",
       "name": "Unbeaten (1080p)",
       "category": "Sports",
       "logo": "https://i.imgur.com/LmkNt3v.png",
       "stream_url": "https://d1t5afz6qed3xk.cloudfront.net/Unbeaten.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "VTVPlus.uy@SD",
+      "name": "VTV Plus (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/nlHDv90.png",
+      "stream_url": "http://186.33.57.100:8000/play/a1st/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3124,6 +3114,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/K4GDwMp.png",
       "stream_url": "http://88.212.7.14/live/wsport_atk/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "WAPATV42.pr@HD",
+      "name": "WAPA-TV 4.2 (720p) [Not 24/7]",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/5WNBFmp.png",
+      "stream_url": "https://wapa.hostless.app/WAPA-TV-4-2.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3254,6 +3254,26 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/V562tpO.png",
       "stream_url": "https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "beINSports2.qa@France",
+      "name": "beIN Sports 2 France",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/vUJZSvs.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=941422",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "beINSportsEnglish2.qa@SD",
+      "name": "beIN Sports English 2",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/dWNbCyx.png",
+      "stream_url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=1313540",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
