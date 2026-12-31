@@ -1,7 +1,7 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 322,
-  "last_updated": "05:26 AM 31-12-2026 BST",
+  "total_channels": 319,
+  "last_updated": "08:09 AM 31-12-2026 BST",
   "categories": [
     "Bangladesh",
     "Sports",
@@ -44,6 +44,16 @@
       "category": "Bangladesh",
       "logo": "https://i.imgur.com/lRpkGHj.png",
       "stream_url": "https://ekusheyserver.com/etvlivesn.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "M3UWorld4K.bd@HD",
+      "name": "M3U World 4K (1080p)",
+      "category": "Bangladesh",
+      "logo": "https://i.imgur.com/9V6lrgV.png",
+      "stream_url": "https://m3uworld4k.paid4k.workers.dev/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -579,6 +589,26 @@
       }
     },
     {
+      "id": "CanalPlusSport1.cz@SD",
+      "name": "Canal+ Sport 1",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/Q3WjH1Q.png",
+      "stream_url": "http://176.65.153.99:3001/play/a015/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "CanalPlusSport2.cz@HD",
+      "name": "Canal+ Sport 2",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/4/40/Canal%2B_Sport_2_PL.png?utm_source=pl.wikipedia.org&utm_campaign=index&utm_content=original",
+      "stream_url": "http://176.65.153.99:3002/play/a01q/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "ClaroSports.mx@SD",
       "name": "Claro Sports (1080p)",
       "category": "Sports",
@@ -639,6 +669,16 @@
       }
     },
     {
+      "id": "DAZNHeldinnenxPlutoTV.de@DACH",
+      "name": "DAZN Heldinnen x Pluto TV",
+      "category": "Sports",
+      "logo": "https://images.pluto.tv/channels/64afe50c5dc16600087f3227/colorLogoPNG.png",
+      "stream_url": "https://jmp2.uk/plu-64afe50c5dc16600087f3227.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "DDSports.in@SD",
       "name": "DD Sports (1080p)",
       "category": "Sports",
@@ -664,6 +704,46 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/d2ZVpVo.png",
       "stream_url": "http://186.33.57.100:8000/play/a2o3/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DiemaSport.bg@SD",
+      "name": "Diema Sport (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/NFsWTVp.png",
+      "stream_url": "https://cdn.bulgariatv.workers.dev/diemasport.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DigiSport2.ro@SD",
+      "name": "Digi Sport 2 (576i)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/KWDUi3v.png",
+      "stream_url": "https://rundle.tv/proxy5.php?src=https://cdn.kandariki.shop/duk2/2x0ujysjf.asp",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DigiSport3.ro@SD",
+      "name": "Digi Sport 3 (576i)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/T1ci5UK.png",
+      "stream_url": "https://rundle.tv/proxy5.php?src=https://cdn.scottystreen.shop/duk3/ufs0c7l08c5leog.asp",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DigiSport4.ro@SD",
+      "name": "Digi Sport 4 (1080i)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/Knj9I6f.png",
+      "stream_url": "https://rundle.tv/proxy5.php?src=https://cdn.scottystreen.shop/duk4/v0zs285gok8g40g85.asp",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1939,126 +2019,6 @@
       }
     },
     {
-      "id": "PlutoTVEsportes.us@BR",
-      "name": "Pluto TV Esportes",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/5f32d2db0af67400077f29c4/colorLogoSVG_1780355759776.svg",
-      "stream_url": "https://jmp2.uk/plu-5f32d2db0af67400077f29c4.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVFishing.se@DK",
-      "name": "Pluto TV Fishing",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/619e1874e0d3a7000729a036/colorLogoPNG.png",
-      "stream_url": "https://jmp2.uk/plu-619e1874e0d3a7000729a036.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVHandboldHighlights.se@DK",
-      "name": "Pluto TV Handbold Highlights",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/68dfa431cc3c6cd904053100/colorLogoPNG_1761838112979.png",
-      "stream_url": "https://jmp2.uk/plu-68dfa431cc3c6cd904053100.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVHandboldLive.se@DK",
-      "name": "Pluto TV Handbold Live",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/6618f54baec96800081525ec/colorLogoPNG_1762173655031.png",
-      "stream_url": "https://jmp2.uk/plu-6618f54baec96800081525ec.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVHandbollHighlights.se@SE",
-      "name": "Pluto TV Handboll Highlights",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/68dfa3e2cc3c6cd904052c41/colorLogoPNG_1761838923264.png",
-      "stream_url": "https://jmp2.uk/plu-68dfa3e2cc3c6cd904052c41.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVHandbollLive.se@SE",
-      "name": "Pluto TV Handboll Live",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/686faf533ffa5e0c912688e7/colorLogoPNG_1762169254016.png",
-      "stream_url": "https://jmp2.uk/plu-686faf533ffa5e0c912688e7.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVSnooker900.se@SE",
-      "name": "Pluto TV Snooker 900 (Sweden) (720p)",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/68ac5543a1ac0c90f2c8943e/colorLogoPNG_1760517341343.png",
-      "stream_url": "https://jmp2.uk/plu-68ac56363efb41cd979a8005.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVSnooker900.se@DK",
-      "name": "Pluto TV Snooker 900 (Sweden) DK (720p)",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/68ac5543a1ac0c90f2c8943e/colorLogoPNG_1760517341343.png",
-      "stream_url": "https://jmp2.uk/plu-68ac55bb3efb41cd979a65ec.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVSnooker900.se@NO",
-      "name": "Pluto TV Snooker 900 (Sweden) NO (720p)",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/68ac5543a1ac0c90f2c8943e/colorLogoPNG_1760517341343.png",
-      "stream_url": "https://jmp2.uk/plu-68ac55fe3efb41cd979a6877.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVSnooker900.us@CA",
-      "name": "Pluto TV Snooker 900 (United States)",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/639b4f75d3d35c0007d37b30/colorLogoPNG_1759333260607.png",
-      "stream_url": "https://jmp2.uk/plu-639b4f75d3d35c0007d37b30.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVSport.de@IT",
-      "name": "Pluto TV Sport (Germany)",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/608030eff4b6f70007e1684c/colorLogoPNG_1746816937164.png",
-      "stream_url": "https://jmp2.uk/plu-608030eff4b6f70007e1684c.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVSport.se@SE",
-      "name": "Pluto TV Sport (Sweden)",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/6357f3de3643ba0007bc0b50/colorLogoPNG_1746816938506.png",
-      "stream_url": "https://jmp2.uk/plu-62cd74e38f6f0d000798cd93.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "PremierSports.ph@SD",
       "name": "Premier Sports (1080p) [Geo-blocked]",
       "category": "Sports",
@@ -2499,21 +2459,21 @@
       }
     },
     {
-      "id": "Sportitalia.it@SD",
-      "name": "Sportitalia (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/0CJGGgd.png",
-      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "SportitaliaSolocalcio.it@SD",
       "name": "Sportitalia Solocalcio (1080p)",
       "category": "Sports",
       "logo": "https://i.imgur.com/hu56Ya5.png",
       "stream_url": "https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "Sportivnyy.ru@SD",
+      "name": "Sportivnyy (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/ujS6mMo.png",
+      "stream_url": "https://live-3.otcnet.ru/sportivny/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2719,16 +2679,6 @@
       }
     },
     {
-      "id": "TVMsportPlus.mt@SD",
-      "name": "TVMsport+ (720p) [Geo-blocked]",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/YIreFti.png",
-      "stream_url": "http://stream.smashmalta.com:25461/smash/public/29",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "TVRSport.ro@SD",
       "name": "TVR Sport (1440p)",
       "category": "Sports",
@@ -2844,6 +2794,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/tsljAnY.png",
       "stream_url": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "TennisChannel.us@Plus2",
+      "name": "Tennis Channel +2 (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/tsljAnY.png",
+      "stream_url": "https://jmp2.uk/plu-681109b688b9d85d0938c6ba.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -3054,6 +3014,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/98kLMjj.png",
       "stream_url": "https://d2e00kr7m9coe4.cloudfront.net/scheduler/scheduleMaster/406.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "WorldPokerTour.us@Germany",
+      "name": "World Poker Tour Germany",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/98kLMjj.png",
+      "stream_url": "https://jmp2.uk/plu-5ad9b7aae738977e2c312132.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
