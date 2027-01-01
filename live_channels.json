@@ -1,23 +1,13 @@
 {
   "playlist_name": "All-in-One Live TV & Sports",
-  "total_channels": 311,
-  "last_updated": "11:56 PM 01-01-2027 BST",
+  "total_channels": 309,
+  "last_updated": "05:19 AM 02-01-2027 BST",
   "categories": [
     "Bangladesh",
     "Sports",
     "Kids"
   ],
   "channels": [
-    {
-      "id": "AzanTV.ca@SD",
-      "name": "Azan TV",
-      "category": "Bangladesh",
-      "logo": "https://i.imgur.com/JlqS6I4.jpeg",
-      "stream_url": "https://dbcanada.sonarbanglatv.com/azantv/atv/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
     {
       "id": "BoishakhiTV.bd@SD",
       "name": "Boishakhi TV",
@@ -659,6 +649,16 @@
       }
     },
     {
+      "id": "DAZNHeldinnenxPlutoTV.de@DACH",
+      "name": "DAZN Heldinnen x Pluto TV",
+      "category": "Sports",
+      "logo": "https://images.pluto.tv/channels/64afe50c5dc16600087f3227/colorLogoPNG.png",
+      "stream_url": "https://jmp2.uk/plu-64afe50c5dc16600087f3227.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "DDSports.in@SD",
       "name": "DD Sports (1080p)",
       "category": "Sports",
@@ -674,6 +674,16 @@
       "category": "Sports",
       "logo": "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_DD_SPORTS_HD/images/LOGO_HD/LOGO_HD_image.png",
       "stream_url": "https://cdn.pishow.tv/ott/live/1161/master.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "DSportsUruguayPremium.uy@SD",
+      "name": "DSports Uruguay Premium (1080p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/d2ZVpVo.png",
+      "stream_url": "http://186.33.57.100:8000/play/a2o3/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -774,6 +784,16 @@
       "category": "Sports",
       "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/ESPN_6_logo.svg/960px-ESPN_6_logo.svg.png",
       "stream_url": "http://38.250.174.39:8199/play/a01a/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "ESPN7LatinAmerica.us@SD",
+      "name": "ESPN 7 Latin America (1080p)",
+      "category": "Sports",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/ESPN_7_logo.svg/960px-ESPN_7_logo.svg.png",
+      "stream_url": "http://190.60.32.178:8178/play/a0hs/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1249,6 +1269,16 @@
       }
     },
     {
+      "id": "FightBox.nl@Rossiya",
+      "name": "FightBox Rossiya",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/mRsnztA.png",
+      "stream_url": "http://194.213.121.1:4321/udp/228.0.0.229:1234",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "Fite.us@SD",
       "name": "Fite (1080p)",
       "category": "Sports",
@@ -1364,16 +1394,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/tS7Ub7i.png",
       "stream_url": "https://6f972d29.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X0dsb3J5S2lja2JveGluZ19ITFM/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "GolfChannelLatinAmerica.us@SD",
-      "name": "Golf Channel Latin America (1080p)",
-      "category": "Sports",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Golf_Channel_Logo_2018.png/960px-Golf_Channel_Logo_2018.png",
-      "stream_url": "http://15.204.246.24:8080/GolfChannelHD/index.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1554,6 +1574,16 @@
       "category": "Sports",
       "logo": "https://static.wikia.nocookie.net/logopedia/images/d/d6/M4_Sport_2025.svg/revision/latest?cb=20250725212653",
       "stream_url": "http://88.212.7.14/live/uatlmvixrr/index.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "MEGOGOSport.ua@SD",
+      "name": "MEGOGO Sport",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/5JmT4mW.png",
+      "stream_url": "http://194.213.121.1:4321/udp/228.0.0.19:1234",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -1849,26 +1879,6 @@
       }
     },
     {
-      "id": "PBRRidePass.us@SD",
-      "name": "PBR RidePass (720p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/gUxH97E.png",
-      "stream_url": "https://jmp2.uk/plu-60d39387706fe50007fda8e8.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PFLMMA.us@SD",
-      "name": "PFL MMA (720p)",
-      "category": "Sports",
-      "logo": "https://provider-static.plex.tv/epg/cms/production/96dd0531-b500-4bd4-93ca-763cbf46defe/1500x1000_PFL_SHIELD_DARK_BG_-_Allie_Dinsmore.png",
-      "stream_url": "https://jmp2.uk/plu-64f6180130ab3300083d896b.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "PGATour.us@SD",
       "name": "PGA Tour (1080p)",
       "category": "Sports",
@@ -1924,36 +1934,6 @@
       "category": "Sports",
       "logo": "https://pickleballtv.com/wp-content/themes/bootscore-child-main/img/logo/full-logo.svg",
       "stream_url": "https://amg27547-amg27547c1-amgplt0022.playout.now3.amagi.tv/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVCompetition.us@SD",
-      "name": "Pluto TV Competition",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/603fde9026ecbf0007752c2c/colorLogoPNG.png",
-      "stream_url": "https://jmp2.uk/plu-603fde9026ecbf0007752c2c.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVDeportes.us@LatAm",
-      "name": "Pluto TV Deportes",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/5dcde07af1c85b0009b18651/colorLogoPNG_1766080575034.png",
-      "stream_url": "https://jmp2.uk/plu-5dcde07af1c85b0009b18651.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "PlutoTVESports.us@LatAm",
-      "name": "Pluto TV E-Sports",
-      "category": "Sports",
-      "logo": "https://images.pluto.tv/channels/5ff3934600d4c7000733ff49/colorLogoPNG.png",
-      "stream_url": "https://jmp2.uk/plu-5ff3934600d4c7000733ff49.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2269,16 +2249,6 @@
       }
     },
     {
-      "id": "SetantaSportsPlusGeorgia.ge@SD",
-      "name": "Setanta Sports+ Georgia (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/ZtoZQUV.png",
-      "stream_url": "http://85.117.61.84/setanta2/index.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
       "id": "SkyRacing1.au@SD",
       "name": "Sky Racing 1 (720p)",
       "category": "Sports",
@@ -2394,16 +2364,6 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/UxflVoU.png",
       "stream_url": "http://88.212.7.14/live/sport2_cz_avc_25p/playlist.m3u8",
-      "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-      }
-    },
-    {
-      "id": "Sportitalia.it@SD",
-      "name": "Sportitalia (1080p)",
-      "category": "Sports",
-      "logo": "https://i.imgur.com/0CJGGgd.png",
-      "stream_url": "https://distribution.sportitalialive.it/sportitalia/sihd_abr2/playlist.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
@@ -2739,6 +2699,16 @@
       }
     },
     {
+      "id": "TennisChannel.us@Plus2",
+      "name": "Tennis Channel +2 (720p)",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/tsljAnY.png",
+      "stream_url": "https://jmp2.uk/plu-681109b688b9d85d0938c6ba.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
       "id": "TennisChannel2.us@SD",
       "name": "Tennis Channel 2 (1080p)",
       "category": "Sports",
@@ -2934,6 +2904,16 @@
       "category": "Sports",
       "logo": "https://i.imgur.com/98kLMjj.png",
       "stream_url": "https://d2e00kr7m9coe4.cloudfront.net/scheduler/scheduleMaster/406.m3u8",
+      "headers": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "id": "WorldPokerTour.us@Germany",
+      "name": "World Poker Tour Germany",
+      "category": "Sports",
+      "logo": "https://i.imgur.com/98kLMjj.png",
+      "stream_url": "https://jmp2.uk/plu-5ad9b7aae738977e2c312132.m3u8",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
       }
